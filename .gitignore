@@ -1,0 +1,60 @@
+# --- Defold: кэш редактора и сборки ---
+/build
+/.internal
+/.editor_settings
+.externalToolPaths
+.externalToolBuilders
+.lock-wscript
+.project
+.cproject
+builtins
+
+# --- Бандлы и готовые сборки ---
+/bundle
+/bundles
+/dist_html5
+*.apk
+*.aab
+*.ipa
+*.dSYM
+
+# --- Подписи, ключи, секреты (никогда не в git) ---
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+*.mobileprovision
+*.provisionprofile
+.env
+.env.*
+
+# --- Инструменты ---
+node_modules/
+__pycache__/
+*.pyc
+
+# --- Локальные настройки Claude Code на конкретной машине ---
+.claude/settings.local.json
+
+# --- ОС и временные файлы ---
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+
+# --- Превью, контактные листы и скриншоты (генерируются скриптами заново) ---
+/stage*.png
+/preview_*.png
+/*_preview.png
+/screen_test.png
+/screenshots/
+/tools/preview_*
+/tools/level2_shots/
+/tools/level2_gfx/
+/tools/menu_shots/
+/tools/screenshots/
+
+# --- Старые бэкапы (история теперь в git) ---
+/backup_before_chomp.zip

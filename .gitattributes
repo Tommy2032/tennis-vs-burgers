@@ -1,0 +1,122 @@
+# Все текстовые файлы хранятся и выкладываются с LF на любой ОС
+* text=auto eol=lf
+
+# --- Текстовые форматы Defold (protobuf text) ---
+*.animationset      text eol=lf
+*.atlas             text eol=lf
+*.camera            text eol=lf
+*.collection        text eol=lf
+*.collectionfactory text eol=lf
+*.collectionproxy   text eol=lf
+*.collisionobject   text eol=lf
+*.cubemap           text eol=lf
+*.display_profiles  text eol=lf
+*.factory           text eol=lf
+*.font              text eol=lf
+*.gamepads          text eol=lf
+*.go                text eol=lf
+*.gui               text eol=lf
+*.input_binding     text eol=lf
+*.label             text eol=lf
+*.material          text eol=lf
+*.mesh              text eol=lf
+*.model             text eol=lf
+*.particlefx        text eol=lf
+*.render            text eol=lf
+*.sound             text eol=lf
+*.sprite            text eol=lf
+*.spinemodel        text eol=lf
+*.spinescene        text eol=lf
+*.texture_profiles  text eol=lf
+*.tilemap           text eol=lf
+*.tilesource        text eol=lf
+*.project           text eol=lf
+*.appmanifest       text eol=lf
+*.manifest          text eol=lf
+*.buffer            text eol=lf
+.defignore          text eol=lf
+
+# --- Код и шейдеры ---
+*.lua           text eol=lf
+*.script        text eol=lf
+*.gui_script    text eol=lf
+*.render_script text eol=lf
+*.editor_script text eol=lf
+*.fp            text eol=lf
+*.vp            text eol=lf
+*.glsl          text eol=lf
+*.js            text eol=lf
+*.py            text eol=lf
+*.sh            text eol=lf
+
+# --- Прочий текст ---
+*.json text eol=lf
+*.md   text eol=lf
+*.txt  text eol=lf
+*.svg  text eol=lf
+*.html text eol=lf
+*.css  text eol=lf
+*.xml  text eol=lf
+*.yml  text eol=lf
+*.yaml text eol=lf
+
+# PowerShell-скрипты: CRLF, чтобы Windows PowerShell 5.1 их не ломал
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# --- Бинарные файлы ---
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.webp  binary
+*.psd   binary
+*.car   binary
+*.ogg   binary
+*.wav   binary
+*.mp3   binary
+*.ttf   binary
+*.otf   binary
+*.fbx   binary
+*.glb   binary
+*.dae   binary
+*.zip   binary
+*.wasm  binary
+
+# Подсветка на GitHub (https://github.com/github/linguist/issues/5091)
+*.animationset linguist-language=JSON5
+*.atlas linguist-language=JSON5
+*.camera linguist-language=JSON5
+*.collection linguist-language=JSON5
+*.collectionfactory linguist-language=JSON5
+*.collectionproxy linguist-language=JSON5
+*.collisionobject linguist-language=JSON5
+*.cubemap linguist-language=JSON5
+*.display_profiles linguist-language=JSON5
+*.factory linguist-language=JSON5
+*.font linguist-language=JSON5
+*.gamepads linguist-language=JSON5
+*.go linguist-language=JSON5
+*.gui linguist-language=JSON5
+*.input_binding linguist-language=JSON5
+*.label linguist-language=JSON5
+*.material linguist-language=JSON5
+*.mesh linguist-language=JSON5
+*.model linguist-language=JSON5
+*.particlefx linguist-language=JSON5
+*.render linguist-language=JSON5
+*.sound linguist-language=JSON5
+*.sprite linguist-language=JSON5
+*.spinemodel linguist-language=JSON5
+*.spinescene linguist-language=JSON5
+*.texture_profiles linguist-language=JSON5
+*.tilemap linguist-language=JSON5
+*.tilesource linguist-language=JSON5
+*.buffer linguist-language=JSON
+*.fp linguist-language=GLSL
+*.vp linguist-language=GLSL
+*.editor_script linguist-language=Lua
+*.render_script linguist-language=Lua
+*.script linguist-language=Lua
+*.gui_script linguist-language=Lua
