@@ -1,6 +1,6 @@
 # Новая машина: как начать работать с проектом
 
-Репозиторий: приватный, `https://github.com/<login>/tennis-vs-burgers`.
+Репозиторий: приватный, `https://github.com/Tommy2032/tennis-vs-burgers`.
 
 ## 1. Поставить инструменты
 
@@ -41,12 +41,12 @@ ssh-keygen -t ed25519 -C "tommy2032@bk.ru"
 gh ssh-key add ~/.ssh/id_ed25519.pub --title "<имя машины>"
 ```
 
-(или вставить содержимое `~/.ssh/id_ed25519.pub` в GitHub → Settings → SSH and GPG keys) и клонировать по адресу `git@github.com:<login>/tennis-vs-burgers.git`.
+(или вставить содержимое `~/.ssh/id_ed25519.pub` в GitHub → Settings → SSH and GPG keys) и клонировать по адресу `git@github.com:Tommy2032/tennis-vs-burgers.git`.
 
 ## 4. Склонировать
 
 ```bash
-gh repo clone <login>/tennis-vs-burgers "Scroll to Fit"
+gh repo clone Tommy2032/tennis-vs-burgers "Scroll to Fit"
 ```
 
 Имя папки может быть любым. Не клонируйте в папку, которую синхронизирует OneDrive/Dropbox: они конфликтуют с `.git`.
