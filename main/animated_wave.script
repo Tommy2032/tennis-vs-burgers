@@ -1,0 +1,57 @@
+-- animated_wave.script
+-- Senior Defold Technical Artist: Brute-Force Shoreline Wave Animation
+
+go.property("speed", 180.0) -- Matches background.script default scroll speed (180 px/s)
+
+local lanes  = require "main.lanes"
+local visual = require "main.visual_config"
+local SHORE_OFFSET = 17  -- wave sprite x relative to the shoreline (was 60 for the shore at 43)
+
+function init(self)
+    -- Level 1 is a forest road: no shoreline, no ocean sound
+    self.off = require("main.game_mode").is_level1()
+    if self.off then return end
+    local pos = go.get_position()
+
+    -- 1. Ground layer: above the background, below shadows and every object
+    pos.z = visual.Z_WAVES
+
+    -- 2. Sit on the shoreline from lanes.lua; stretch with the background tiles
+    pos.x = lanes.zones[lanes.SEA].x_max + SHORE_OFFSET
+    -- editor y picks the slot: -640 -> below, 640 -> first, 1920 -> second tile
+    pos.y = visual.TILE_H * (math.floor(pos.y / 1280) + 0.5)
+    go.set_scale(vmath.vector3(1, visual.GROUND_SCALE, 1))
+    self.base_x = pos.x
+    
+    go.set_position(pos)
+
+    -- 3. Foam is drawn by water.fp now (no sprite here)
+    -- 4. Play ambient looping ocean wave sound (only on wave1)
+    if string.find(tostring(msg.url()), "wave1") then
+        pcall(function()
+            msg.post("#wave_sound", "play_sound", { gain = 0.5 })
+        end)
+    end
+
+    -- Sync speed with background if set, or fall back to property
+    print(string.format("[Wave Debug] Forced spawn for '%s' at X: %.1f, Y: %.1f, Z: %.2f", tostring(msg.url()), pos.x, pos.y, pos.z))
+end
+
+function update(self, dt)
+    if self.off then return end
+    local pos = go.get_position()
+    pos.y = pos.y - (self.speed * dt)
+    
+    -- Loop seamlessly based on the (scaled) tile height
+    if pos.y <= visual.TILE_WRAP_Y then
+        pos.y = pos.y + (visual.TILE_H * visual.GROUND_TILES)
+    end
+    
+    go.set_position(pos)
+end
+
+function on_message(self, message_id, message, sender)
+    if message_id == hash("set_scroll_speed") then
+        self.speed = message.speed or self.speed
+    end
+end

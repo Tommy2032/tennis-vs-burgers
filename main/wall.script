@@ -1,0 +1,113 @@
+-- wall.script
+-- Downward movement, dynamic aperture generation, horizontal-only fit evaluation, and stylish pastel gates
+
+go.property("travel_duration", 2.0)
+go.property("player_y", 200.0)
+
+local TOLERANCE = 0.08
+local PERFECT_THRESHOLD = 0.05
+
+-- Palette colors
+local GATE_TINT = vmath.vector4(0.38, 0.48, 0.45, 1.0)       -- Soft pastel sage/slate
+local GUIDE_TINT = vmath.vector4(1.0, 0.85, 0.55, 0.40)      -- Translucent warm golden aperture guide
+local CRASH_TINT = vmath.vector4(1.0, 0.32, 0.32, 1.0)      -- Vibrant coral red
+local PERFECT_TINT = vmath.vector4(0.98, 0.88, 0.45, 1.0)    -- Soft luminous gold
+
+local function evaluate_fit(self)
+    local player_scale = go.get_scale("/player")
+    local err = math.abs(player_scale.x - self.target_x)
+
+    -- 1. CRASH: Player width exceeds target aperture plus tolerance
+    if player_scale.x > self.target_x + TOLERANCE then
+        print(string.format("[Wall] CRASH! Player Width: %.2f > Aperture: %.2f + %.2f", 
+            player_scale.x, self.target_x, TOLERANCE))
+
+        msg.post("/game_manager#game_manager", "game_over")
+
+        -- Stop downward travel and flash gates red
+        go.cancel_animations(".", "position.y")
+        pcall(function()
+            go.set("left_obstacle#sprite", "tint", CRASH_TINT)
+            go.set("right_obstacle#sprite", "tint", CRASH_TINT)
+            go.set("guide#sprite", "tint", vmath.vector4(1.0, 0.2, 0.2, 0.8))
+        end)
+
+    -- 2. PERFECT FIT: Player width matches the aperture within 0.05
+    elseif err <= PERFECT_THRESHOLD then
+        print(string.format("[Wall] PERFECT FIT! Width err: %.3f <= %.2f", err, PERFECT_THRESHOLD))
+        
+        msg.post("/game_manager#game_manager", "perfect_fit")
+        pcall(function()
+            msg.post("/player#player", "perfect_fit")
+        end)
+
+        -- Flash golden accent on gates and guide
+        pcall(function()
+            go.set("left_obstacle#sprite", "tint", PERFECT_TINT)
+            go.set("right_obstacle#sprite", "tint", PERFECT_TINT)
+            go.set("guide#sprite", "tint", vmath.vector4(1.0, 1.0, 1.0, 0.8))
+        end)
+
+    -- 3. NORMAL PASS: Fits comfortably within aperture
+    else
+        print(string.format("[Wall] NORMAL PASS. Width err: %.3f", err))
+        msg.post("/game_manager#game_manager", "pass")
+    end
+end
+
+function init(self)
+    -- Random aperture: target_y in [0.4, 2.5], target_x = 1.0 / target_y
+    self.target_y = math.random(40, 250) / 100.0
+    self.target_x = 1.0 / self.target_y
+    self.has_checked = false
+
+    -- Calculate opening aperture in world units (screen width = 640, base sprite = 128 px)
+    local opening_w = self.target_x * 128
+    local wall_w = math.max(10, (640 - opening_w) / 2)
+
+    -- Parent children so they move smoothly with root wall
+    pcall(function()
+        go.set_parent("left_obstacle", go.get_id())
+        go.set_parent("right_obstacle", go.get_id())
+        go.set_parent("guide", go.get_id())
+    end)
+
+    -- 1. Left gate half
+    local left_pos = vmath.vector3(wall_w / 2, 0, 0)
+    pcall(function()
+        go.set_position(left_pos, "left_obstacle")
+        go.set_scale(vmath.vector3(wall_w / 128, self.target_y, 1.0), "left_obstacle")
+        go.set("left_obstacle#sprite", "tint", GATE_TINT)
+    end)
+
+    -- 2. Right gate half
+    local right_pos = vmath.vector3(640 - (wall_w / 2), 0, 0)
+    pcall(function()
+        go.set_position(right_pos, "right_obstacle")
+        go.set_scale(vmath.vector3(wall_w / 128, self.target_y, 1.0), "right_obstacle")
+        go.set("right_obstacle#sprite", "tint", GATE_TINT)
+    end)
+
+    -- 3. Subtle translucent aperture guide line bridging the gap
+    pcall(function()
+        go.set_position(vmath.vector3(320, 0, -0.05), "guide")
+        -- Thin dashed/translucent line showing aperture width
+        go.set_scale(vmath.vector3(opening_w / 128, 0.05, 1.0), "guide")
+        go.set("guide#sprite", "tint", GUIDE_TINT)
+    end)
+
+    -- Animate downwards past bottom of screen (-100) and delete recursively
+    go.animate(".", "position.y", go.PLAYBACK_ONCE_FORWARD, -100, go.EASING_LINEAR, self.travel_duration, 0, function()
+        go.delete(".", true)
+    end)
+end
+
+function update(self, dt)
+    if self.has_checked then return end
+
+    local current_y = go.get_position().y
+    if current_y <= self.player_y then
+        self.has_checked = true
+        evaluate_fit(self)
+    end
+end

@@ -1,0 +1,36 @@
+name: "l2_hud_sprite"
+tags: "l2hud"
+vertex_program: "/main/level2/l2_sprite.vp"
+fragment_program: "/main/level2/l2_sprite.fp"
+vertex_space: VERTEX_SPACE_WORLD
+vertex_constants {
+  name: "view_proj"
+  type: CONSTANT_TYPE_VIEWPROJ
+}
+fragment_constants {
+  name: "tint"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 1.0
+    y: 1.0
+    z: 1.0
+    w: 0.0
+  }
+}
+fragment_constants {
+  name: "fog"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 0.169
+    y: 0.227
+    z: 0.322
+    w: 1.0
+  }
+}
+samplers {
+  name: "texture_sampler"
+  wrap_u: WRAP_MODE_CLAMP_TO_EDGE
+  wrap_v: WRAP_MODE_CLAMP_TO_EDGE
+  filter_min: FILTER_MODE_MIN_NEAREST
+  filter_mag: FILTER_MODE_MAG_NEAREST
+}

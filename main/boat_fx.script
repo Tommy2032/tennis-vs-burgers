@@ -1,0 +1,14 @@
+-- boat_fx.script: one-shot hook impact effect. kind 1 = water splash, 2 = sand puff.
+
+go.property("kind", 1)
+
+function init(self)
+    local use, other, id = "#splash", "#sand", "splash"
+    if self.kind == 2 then use, other, id = "#sand", "#splash", "sand" end
+    msg.post(other, "disable")
+    msg.post(use, "play_animation", { id = hash(id) })
+end
+
+function on_message(self, message_id)
+    if message_id == hash("animation_done") then go.delete() end
+end

@@ -1,0 +1,1010 @@
+-- intro.gui_script: the story intro (Tom's room at night -> lightning -> the burger breaks in -> level 1).
+--
+-- Everything is built in code from main/intro/intro_art.lua (layout generated with the art by tools/render_intro.js)
+-- and main/intro/intro_config.lua (timings, colours, volumes). The order of events is the director() below; it runs on
+-- cutscene_manager, so every "cs:wait(T.x)" is a number from the config.
+--
+-- Screen fit: the root node "stage" uses ADJUST_FIT, so in stage units the visible area always contains 720x1280 and
+-- is wider (landscape/tablet) or taller (9:21) than that. The art covers the visible area (cropped evenly) but never
+-- crops more than cfg.ESSENTIAL_H of the canvas vertically; UI is laid out from the visible edges with safe margins.
+--
+-- Messages to the loader: "intro_done" once the screen is black (level 1 can start), "intro_release" after the audio tail.
+local cfg = require "main.intro.intro_config"
+local art = require "main.intro.intro_art"
+local L = require "main.localization"
+local Cutscene = require "main.intro.cutscene_manager"
+local audio_settings = require "main.audio_settings"
+local intro_state = require "main.intro.intro_state"
+local gui_compat = require "main.gui_compat"
+
+local T, C, A, PC, AU = cfg.T, cfg.C, cfg.ANIM, cfg.P, cfg.AUDIO
+local LOADER = "controller:/loader#loader"
+local SFX = "/sfx#"
+local CANVAS_W, CANVAS_H = art.canvas.w, art.canvas.h
+local PT = art.points
+local WIN = PT.window
+
+local H_TOUCH, H_NEXT, H_OK, H_BACK, H_SKIP = hash("touch"), hash("intro_next"), hash("skin_ok"), hash("skin_back"), hash("intro_skip")
+local DESKTOP = { Windows = true, Darwin = true, Linux = true }
+
+local v3, v4 = vmath.vector3, vmath.vector4
+local ROT = gui.PROP_EULER and "euler.z" or "rotation.z"
+local function set_rot(node, deg)
+    if gui.set_euler then gui.set_euler(node, v3(0, 0, deg)) else gui.set_rotation(node, v3(0, 0, deg)) end
+end
+local function set_alpha(node, a) local c = gui.get_color(node); c.w = a; gui.set_color(node, c) end
+local function rand(a, b) return a + math.random() * (b - a) end
+
+-- canvas (y down, origin top-left) -> art-local (y up, origin = canvas centre)
+local function cpos(x, y) return v3(x - CANVAS_W / 2, CANVAS_H / 2 - y, 0) end
+
+-- ═════════════════════════════════════════════ NODE HELPERS ═════════════════════════════════════════════
+
+local function group(parent, pos)
+    local n = gui.new_box_node(pos or v3(), v3(1, 1, 0))
+    gui.set_visible(n, false)                 -- renders nothing, children still render
+    if parent then gui.set_parent(n, parent, false) end
+    return n
+end
+
+local function box(parent, pos, size, color)
+    local n = gui.new_box_node(pos or v3(), size or v3(1, 1, 0))
+    gui.set_color(n, color or v4(1))
+    if parent then gui.set_parent(n, parent, false) end
+    return n
+end
+
+-- Sprite from the intro atlases at its texture size, scaled to design units (1/res).
+-- opts.pivot: gui.PIVOT_*; opts.pos: art-local position (default: centre of the layer box, or of the pivot point)
+local function sprite(parent, name, opts)
+    opts = opts or {}
+    local info = art.layers[name]
+    local n = gui.new_box_node(v3(), v3(1, 1, 0))
+    gui.set_texture(n, name == "intro_room" and "intro_room" or "intro")
+    gui.play_flipbook(n, name)
+    gui.set_size_mode(n, gui.SIZE_MODE_AUTO)
+    local s = 1 / (info and info.res or 1)
+    gui.set_scale(n, v3(s * (opts.sx or 1), s * (opts.sy or 1), 1))
+    if opts.pivot then gui.set_pivot(n, opts.pivot) end
+    if parent then gui.set_parent(n, parent, false) end
+    if opts.pos then
+        gui.set_position(n, opts.pos)
+    elseif info and info.x then
+        gui.set_position(n, cpos(info.x + info.w / 2, info.y + info.h / 2))
+    end
+    if opts.color then gui.set_color(n, opts.color) end
+    if opts.add then gui.set_blend_mode(n, gui.BLEND_ADD) end
+    return n
+end
+
+-- A layer placed under a group whose origin is a pivot point (canvas px, py): the sprite keeps its canvas placement
+local function pivoted(parent, name, px, py, opts)
+    local g = group(parent, cpos(px, py))
+    local info = art.layers[name]
+    opts = opts or {}
+    opts.pos = cpos(info.x + info.w / 2, info.y + info.h / 2) - cpos(px, py)
+    local s = sprite(g, name, opts)
+    return g, s
+end
+
+local function text(parent, font, pos, scale, color, pivot)
+    local n = gui.new_text_node(pos, "")
+    gui.set_font(n, font)
+    gui.set_scale(n, v3(scale, scale, 1))
+    gui.set_color(n, color)
+    if pivot then gui.set_pivot(n, pivot) end
+    if parent then gui.set_parent(n, parent, false) end
+    return n
+end
+
+-- ═════════════════════════════════════════════ UTF-8 / TEXT ═════════════════════════════════════════════
+
+local SILENT = { ["."] = true, [","] = true, ["!"] = true, ["?"] = true, ["…"] = true }   -- no blip
+
+local function utf8_chars(s)
+    local t = {}
+    for ch in s:gmatch("[%z\1-\127\194-\244][\128-\191]*") do t[#t + 1] = ch end
+    return t
+end
+
+local function text_width(self, s, scale)
+    gui.set_text(self.measure, s)
+    local m = L.metrics(self.measure)
+    return (m and m.width or #s * 30) * scale
+end
+
+-- Greedy word wrap into at most cfg.TEXT_MAX_LINES lines; shrinks the scale if it does not fit.
+-- Lines are joined with "\n" so the typewriter never makes words jump between lines.
+local function wrap(self, s, max_w)
+    local words = {}
+    for w in s:gmatch("%S+") do words[#words + 1] = w end
+    local scale = cfg.TEXT_SCALE
+    while true do
+        local lines, line = {}, ""
+        for _, w in ipairs(words) do
+            local test = line == "" and w or (line .. " " .. w)
+            if line ~= "" and text_width(self, test, scale) > max_w then
+                lines[#lines + 1] = line
+                line = w
+            else
+                line = test
+            end
+        end
+        if line ~= "" then lines[#lines + 1] = line end
+        local widest = 0
+        for _, l in ipairs(lines) do widest = math.max(widest, text_width(self, l, scale)) end
+        if (#lines <= cfg.TEXT_MAX_LINES and widest <= max_w) or scale <= cfg.TEXT_MIN_SCALE then
+            return table.concat(lines, "\n"), scale, #lines
+        end
+        scale = math.max(cfg.TEXT_MIN_SCALE, scale * 0.93)
+    end
+end
+
+-- ═════════════════════════════════════════════ AUDIO ═════════════════════════════════════════════
+
+local function sfx(name, gain, opts)
+    opts = opts or {}
+    pcall(sound.play, SFX .. name, { gain = gain or 1, speed = opts.speed or 1, delay = opts.delay or 0, pan = opts.pan or 0 })
+end
+
+-- Looping sounds fade towards a target gain (update_loops), and stop at 0
+local function loop_to(self, name, target, rate)
+    local l = self.loops[name]
+    if not l then
+        if target <= 0 then return end
+        l = { gain = 0, target = 0, playing = false }
+        self.loops[name] = l
+    end
+    l.target = target
+    l.rate = rate or AU.fade
+end
+
+local function update_loops(self, dt)
+    for name, l in pairs(self.loops) do
+        if l.gain < l.target then l.gain = math.min(l.target, l.gain + l.rate * dt)
+        elseif l.gain > l.target then l.gain = math.max(l.target, l.gain - l.rate * dt) end
+        if l.gain > 0.002 then
+            if not l.playing then
+                l.playing = true
+                pcall(sound.play, SFX .. name, { gain = l.gain })
+            else
+                pcall(sound.set_gain, SFX .. name, l.gain)
+            end
+        elseif l.playing then
+            l.playing = false
+            pcall(sound.stop, SFX .. name)
+        end
+    end
+end
+
+local function all_loops_to(self, target, seconds)
+    for name, l in pairs(self.loops) do
+        loop_to(self, name, target, math.max(l.gain, 0.01) / math.max(seconds, 0.01))
+    end
+end
+
+-- ═════════════════════════════════════════════ SCENE ═════════════════════════════════════════════
+
+local function build_scene(self)
+    self.stage = group(nil, v3(360, 640, 0))
+    gui.set_adjust_mode(self.stage, gui.ADJUST_FIT)
+
+    self.backdrop = box(self.stage, v3(), v3(4000, 4000, 0), C.black)     -- letterbox around the art
+    self.shake = group(self.stage)
+    self.cam = group(self.shake)
+    self.art = group(self.cam)
+    local a = self.art
+
+    -- window: sky, rain behind the glass, the burger, lightning glow, glass (the room on top has a hole there)
+    self.sky = sprite(a, "intro_sky")
+    self.rain_win = {}
+    for i = 1, PC.rain_window do
+        local n = sprite(a, "intro_rain", { color = C.rain })
+        set_rot(n, PC.rain_angle)
+        self.rain_win[i] = { node = n, x = rand(WIN.x, WIN.x + WIN.w), y = rand(WIN.y - 60, WIN.y + WIN.h), len = rand(0.6, 1.2) }
+        gui.set_scale(n, v3(1, self.rain_win[i].len, 1))
+    end
+    self.burger_win_grp = group(a, cpos(PT.burger[1], PT.burger[2]))
+    self.burger_win = sprite(self.burger_win_grp, "intro_burger", { pos = v3(), color = C.burger_silhouette })
+    self.burger_eyes_win = {}
+    for i, e in ipairs({ PT.burger_eye_l, PT.burger_eye_r }) do
+        local n = sprite(self.burger_win_grp, "intro_soft", { pos = cpos(e[1], e[2]) - cpos(PT.burger[1], PT.burger[2]), color = C.burger_eyes, add = true })
+        gui.set_scale(n, v3(0.9, 0.6, 1))
+        self.burger_eyes_win[i] = n
+    end
+    gui.set_enabled(self.burger_win_grp, false)
+    self.sky_flash = box(a, cpos(WIN.x + WIN.w / 2, WIN.y + WIN.h / 2), v3(WIN.w, WIN.h, 0), v4(C.sky_flash.x, C.sky_flash.y, C.sky_flash.z, 0))
+    gui.set_blend_mode(self.sky_flash, gui.BLEND_ADD)
+    self.glass = sprite(a, "intro_glass")
+    self.broken = sprite(a, "intro_window_broken")
+    gui.set_enabled(self.broken, false)
+
+    self.room = sprite(a, "intro_room", { color = C.room_tint })
+    self.clock = sprite(a, "intro_clock")
+    self.clock_hand = sprite(a, "intro_clock_hand", { pos = cpos(PT.clock[1], PT.clock[2]) })   -- sprite centre = axis
+    set_rot(self.clock_hand, -150)
+
+    -- warm light pools (additive), under the characters
+    self.pool_wall = sprite(a, "intro_soft", { pos = cpos(250, 700), color = C.lamp_pool, add = true })
+    gui.set_scale(self.pool_wall, v3(9, 9, 1))
+    self.pool_desk = sprite(a, "intro_soft", { pos = cpos(PT.desk_light[1], PT.desk_light[2]), color = C.lamp_pool, add = true })
+    gui.set_scale(self.pool_desk, v3(8, 2.6, 1))
+
+    -- Tom, back to front: chair, legs, torso, head, (table), arms
+    local tint = C.tom_tint
+    self.chair = sprite(a, "intro_chair", { color = tint })
+    self.legs = sprite(a, "intro_tom_legs", { color = tint })
+    self.torso_grp = pivoted(a, "intro_tom_torso", 330, 1010, { color = tint })
+    self.head_grp, self.head = pivoted(a, "intro_tom_head", PT.head_pivot[1], PT.head_pivot[2], { color = tint })
+    local hp = cpos(PT.head_pivot[1], PT.head_pivot[2])
+    local function hpos(p) return cpos(p[1], p[2]) - hp end
+    self.head_turn = sprite(self.head_grp, "intro_tom_head_turn", { pos = cpos(330, 711) - hp, color = tint })
+    gui.set_enabled(self.head_turn, false)
+    self.face = group(self.head_grp)
+    self.eyes = {}
+    for i, p in ipairs({ PT.eye_l, PT.eye_r }) do
+        local e = { base = hpos(p) }
+        e.white = sprite(self.face, "intro_eye", { pos = e.base, color = tint })
+        gui.set_scale(e.white, v3(0.45, 0.45, 1))
+        e.iris = sprite(self.face, "intro_iris", { pos = e.base + v3(0, -3, 0), color = tint })
+        gui.set_scale(e.iris, v3(0.4, 0.4, 1))
+        e.pupil = sprite(self.face, "intro_dot", { pos = e.base + v3(0, -3, 0), color = v4(0.05, 0.03, 0.02, 1) })
+        gui.set_scale(e.pupil, v3(0.22, 0.22, 1))
+        e.shine = sprite(self.face, "intro_dot", { pos = e.base + v3(-2.5, 0, 0), color = v4(1, 1, 1, 0.9) })
+        gui.set_scale(e.shine, v3(0.09, 0.09, 1))
+        e.lid = sprite(self.face, "intro_lid", { pos = e.base + v3(0, 19, 0), pivot = gui.PIVOT_N, color = tint })
+        e.brow = sprite(self.face, "intro_brow", { pos = hpos(i == 1 and PT.brow_l or PT.brow_r), color = tint })
+        if i == 2 then gui.set_scale(e.brow, v3(-0.5, 0.5, 1)) end
+        e.brow_base = gui.get_position(e.brow)
+        self.eyes[i] = e
+    end
+    self.mouth = sprite(self.face, "intro_mouth_calm", { pos = hpos(PT.mouth), color = tint })
+    self.sweat = sprite(self.head_grp, "intro_sweat", { pos = hpos(PT.sweat), color = v4(1, 1, 1, 0) })
+
+    self.table = sprite(a, "intro_table", { color = tint })
+    self.papers = {}
+    for i, p in ipairs(PT.papers) do
+        local n = sprite(a, i == 2 and "intro_paper_b" or "intro_paper", { pos = cpos(p[1], p[2]), color = tint })
+        gui.set_scale(n, v3(0.62 / 1.5, 0.36 / 1.5, 1))
+        set_rot(n, p[3])
+        self.papers[i] = { node = n, x = p[1], y = p[2], rot = p[3], flying = false }
+    end
+    self.ring = sprite(a, "intro_ring", { color = tint })
+    self.arm_l_grp = pivoted(a, "intro_tom_arm_l", PT.shoulder_l[1], PT.shoulder_l[2], { color = tint })
+    self.arm_r_grp = pivoted(a, "intro_tom_arm_r", PT.shoulder_r[1], PT.shoulder_r[2], { color = tint })
+    -- parts that move together when Tom startles / rolls back on the chair
+    self.tom_parts = {}
+    for _, n in ipairs({ self.chair, self.legs, self.torso_grp, self.head_grp, self.arm_l_grp, self.arm_r_grp }) do
+        self.tom_parts[#self.tom_parts + 1] = { node = n, base = gui.get_position(n) }
+    end
+    self.tom_offset = group(a)                        -- animated dummy: its position is the shared offset
+
+    -- hanging lamp with its light cone; swings around the cord attachment
+    self.lamp_grp, self.lamp = pivoted(a, "intro_lamp", PT.lamp_pivot[1], PT.lamp_pivot[2])
+    local bulb = cpos(PT.lamp_bulb[1], PT.lamp_bulb[2]) - cpos(PT.lamp_pivot[1], PT.lamp_pivot[2])
+    self.cone = sprite(self.lamp_grp, "intro_cone", { pos = bulb, pivot = gui.PIVOT_N, color = C.lamp_cone, add = true })
+    gui.set_scale(self.cone, v3(1.5, 1.6, 1))
+    self.bulb_glow = sprite(self.lamp_grp, "intro_soft", { pos = bulb, color = C.lamp_glow, add = true })
+    gui.set_scale(self.bulb_glow, v3(3.2, 2.2, 1))
+
+    -- dust in the lamp light
+    self.dust = {}
+    for i = 1, PC.dust do
+        local n = sprite(a, "intro_soft", { color = C.dust, add = true })
+        local s = rand(0.06, 0.12)
+        gui.set_scale(n, v3(s, s, 1))
+        self.dust[i] = { node = n, x = rand(110, 360), y = rand(500, 940), ph = rand(0, 6.28), sp = rand(0.15, 0.4) }
+    end
+
+    -- the burger that breaks through (in front of everything), glass shards, rain blowing in
+    self.burger_front_grp = group(a, cpos(PT.burger[1], PT.burger[2]))
+    self.burger_front = sprite(self.burger_front_grp, "intro_burger", { pos = v3(), color = C.burger_lit })
+    for _, e in ipairs({ PT.burger_eye_l, PT.burger_eye_r }) do
+        local n = sprite(self.burger_front_grp, "intro_soft", { pos = cpos(e[1], e[2]) - cpos(PT.burger[1], PT.burger[2]), color = C.burger_eyes, add = true })
+        gui.set_scale(n, v3(0.9, 0.6, 1))
+    end
+    gui.set_enabled(self.burger_front_grp, false)
+    self.shards = {}
+    for i = 1, PC.shards do
+        local n = sprite(a, "intro_shard_" .. (i % 3 + 1))
+        gui.set_enabled(n, false)
+        self.shards[i] = { node = n, alive = false }
+    end
+    self.rain_in = {}
+    for i = 1, PC.rain_inside do
+        local n = sprite(a, "intro_rain", { color = C.rain_inside })
+        set_rot(n, PC.rain_inside_angle)
+        gui.set_enabled(n, false)
+        self.rain_in[i] = { node = n }
+    end
+
+    -- overlays (cover the visible area; sized in layout)
+    self.dark = box(self.cam, v3(), v3(1, 1, 0), v4(C.dark.x, C.dark.y, C.dark.z, 0))
+    self.vignette = sprite(self.cam, "intro_vignette", { pos = v3(), color = v4(1, 1, 1, 0.55) })
+    gui.set_size_mode(self.vignette, gui.SIZE_MODE_MANUAL)
+    self.flash = box(self.shake, v3(), v3(1, 1, 0), v4(C.flash.x, C.flash.y, C.flash.z, 0))
+end
+
+-- ═════════════════════════════════════════════ UI ═════════════════════════════════════════════
+
+local function build_ui(self)
+    self.ui = group(self.stage)
+    self.panel_grp = group(self.ui)
+    self.panel_grad = sprite(self.panel_grp, "intro_grad", { color = C.panel_grad })
+    gui.set_size_mode(self.panel_grad, gui.SIZE_MODE_MANUAL)
+    self.panel = sprite(self.panel_grp, "intro_panel", { color = C.panel })
+    gui.set_size_mode(self.panel, gui.SIZE_MODE_MANUAL)
+    gui.set_slice9(self.panel, v4(16, 16, 16, 16))
+    self.plate = sprite(self.panel_grp, "intro_panel", { color = C.accent, pivot = gui.PIVOT_SW })
+    gui.set_size_mode(self.plate, gui.SIZE_MODE_MANUAL)
+    gui.set_slice9(self.plate, v4(14, 14, 14, 14))
+    self.name = text(self.panel_grp, "bold", v3(), cfg.NAME_SCALE, C.name_text, gui.PIVOT_W)
+    gui.set_outline(self.name, v4(0, 0, 0, 0))
+    gui.set_shadow(self.name, v4(0, 0, 0, 0))
+    self.line = text(self.panel_grp, "bold", v3(), cfg.TEXT_SCALE, C.text, gui.PIVOT_NW)
+    gui.set_outline(self.line, C.text_outline)
+    gui.set_shadow(self.line, C.text_shadow)
+    gui.set_leading(self.line, cfg.TEXT_LEADING)
+    self.arrow = sprite(self.panel_grp, "intro_arrow", { color = v4(1, 1, 1, 0) })
+    for _, n in ipairs({ self.panel_grad, self.panel, self.plate, self.name, self.line, self.arrow }) do gui.set_inherit_alpha(n, true) end
+    set_alpha(self.panel_grp, 0)
+
+    self.measure = text(nil, "bold", v3(-9999, -9999, 0), 1, v4(0))
+    gui.set_enabled(self.measure, false)
+
+    -- hold-to-skip button: dark disc, progress ring, icon; hint text to its left
+    local r = cfg.SKIP_RADIUS
+    self.skip_grp = group(self.ui)
+    self.skip_hit = box(self.skip_grp, v3(), v3(r * 3.4, r * 3.4, 0), v4(0, 0, 0, 0))   -- generous invisible touch area
+    self.skip_bg = gui.new_pie_node(v3(), v3(r * 2, r * 2, 0))
+    gui.set_parent(self.skip_bg, self.skip_grp, false)
+    gui.set_color(self.skip_bg, C.skip_bg)
+    gui.set_perimeter_vertices(self.skip_bg, 48)
+    self.skip_ring = gui.new_pie_node(v3(), v3(r * 2 + 8, r * 2 + 8, 0))
+    gui.set_parent(self.skip_ring, self.skip_grp, false)
+    gui.set_color(self.skip_ring, C.skip_ring)
+    gui.set_inner_radius(self.skip_ring, r - 1)
+    gui.set_perimeter_vertices(self.skip_ring, 64)
+    gui.set_fill_angle(self.skip_ring, 0)
+    set_rot(self.skip_ring, 90)                      -- start at 12 o'clock, fill clockwise (negative angle)
+    self.skip_icon = sprite(self.skip_grp, "intro_skip_icon", { pos = v3(2, 0, 0) })
+    gui.set_scale(self.skip_icon, v3(0.36, 0.36, 1))
+    self.hint = text(self.skip_grp, "ui", v3(-r - 16, 0, 0), cfg.HINT_SCALE, C.hint, gui.PIVOT_E)
+    gui.set_shadow(self.hint, v4(0, 0, 0, 0.8))
+    for _, n in ipairs({ self.skip_bg, self.skip_ring, self.skip_icon, self.hint }) do gui.set_inherit_alpha(n, true) end
+    set_alpha(self.skip_grp, 0)
+
+    self.fade = box(self.stage, v3(), v3(4000, 4000, 0), v4(0, 0, 0, 1))   -- starts black (the menu faded out)
+end
+
+-- ═════════════════════════════════════════════ LAYOUT ═════════════════════════════════════════════
+
+local function visible_size()
+    local w, h = window.get_size()
+    if not w or w <= 0 or h <= 0 then return 720, 1280 end
+    local s = math.min(w / 720, h / 1280)
+    return w / s, h / s
+end
+
+local function layout(self)
+    local vw, vh = visible_size()
+    self.vw, self.vh = vw, vh
+    -- art: cover the screen, but keep at least ESSENTIAL_H canvas units of height visible
+    local s = math.min(math.max(vw / CANVAS_W, vh / CANVAS_H), vh / cfg.ESSENTIAL_H)
+    self.art_scale = s
+    gui.set_scale(self.art, v3(s, s, 1))
+    local cover = v3(vw + 120, vh + 120, 0)          -- a bit larger: the shake must not show edges
+    gui.set_size(self.dark, cover)
+    gui.set_size(self.flash, cover)
+    gui.set_size(self.vignette, v3(math.min(vw, CANVAS_W * s) * 1.15, math.min(vh, CANVAS_H * s) * 1.1, 0))
+
+    -- safe margins (5 % of the visible size)
+    local mx, my = vw * cfg.SAFE_MARGIN, vh * cfg.SAFE_MARGIN
+    local left, right, top, bottom = -vw / 2 + mx, vw / 2 - mx, vh / 2 - my, -vh / 2 + my
+
+    -- dialog panel at the bottom
+    local pw = math.min(right - left, cfg.PANEL_MAX_W)
+    local ph = cfg.PANEL_H
+    local pcx, pcy = 0, bottom + ph / 2
+    gui.set_position(self.panel, v3(pcx, pcy, 0))
+    gui.set_size(self.panel, v3(pw, ph, 0))
+    gui.set_position(self.panel_grad, v3(0, -vh / 2 + (pcy + ph / 2 + 90 + vh / 2) / 2, 0))
+    gui.set_size(self.panel_grad, v3(vw + 40, pcy + ph / 2 + 90 + vh / 2, 0))
+    local plate_x, plate_y = pcx - pw / 2 + 22, pcy + ph / 2 - 16
+    gui.set_position(self.plate, v3(plate_x, plate_y, 0))
+    gui.set_position(self.name, v3(plate_x + 18, plate_y + 22, 0))
+    self.text_left, self.text_top = pcx - pw / 2 + cfg.PANEL_PAD_X, pcy + ph / 2 - cfg.PANEL_PAD_TOP
+    self.text_w = pw - cfg.PANEL_PAD_X * 2
+    gui.set_position(self.line, v3(self.text_left, self.text_top, 0))
+    gui.set_position(self.arrow, v3(pcx + pw / 2 - 28, pcy - ph / 2 + 22, 0))
+    gui.set_scale(self.arrow, v3(0.5, 0.5, 1))
+
+    -- skip button top-right
+    gui.set_position(self.skip_grp, v3(right - cfg.SKIP_RADIUS, top - cfg.SKIP_RADIUS, 0))
+    self.skip_center = v3(right - cfg.SKIP_RADIUS, top - cfg.SKIP_RADIUS, 0)
+end
+
+local function refresh_texts(self)
+    gui.set_text(self.name, L.t(cfg.SPEAKER))
+    local m = L.metrics(self.name)
+    gui.set_size(self.plate, v3((m and m.width or 120) * cfg.NAME_SCALE + 36, 44, 0))
+    local key
+    if self.used_gamepad then key = "B"
+    elseif DESKTOP[self.system] then key = "ESC"
+    else key = L.t("intro_key_button") end
+    gui.set_text(self.hint, L.t("skip_hint", { key = key }))
+    L.fit(self.hint, cfg.HINT_SCALE, self.vw * 0.6)
+end
+
+-- ═════════════════════════════════════════════ DIALOG ═════════════════════════════════════════════
+
+local function say(self, key)
+    local wrapped, scale = wrap(self, L.t(key), self.text_w)
+    gui.set_scale(self.line, v3(scale, scale, 1))
+    local chars = utf8_chars(wrapped)
+    local letters = 0
+    for _, ch in ipairs(chars) do if not ch:match("^%s$") then letters = letters + 1 end end
+    self.dialog = {
+        key = key, chars = chars, shown = 0, typed = 0, state = "typing",
+        read = math.max(cfg.READ_MIN, math.min(cfg.READ_MAX, cfg.READ_BASE + letters * cfg.READ_PER_CHAR)),
+        age = 0, timer = 0, can_advance = false, blip_t = 0, flap_t = 0, done = false,
+    }
+    gui.set_text(self.line, "")
+    set_alpha(self.arrow, 0)
+end
+
+local function show_arrow(self, on)
+    if on then
+        gui.set_color(self.arrow, v4(1, 1, 1, 1))
+        gui.animate(self.arrow, "color.w", 0.15, gui.EASING_INOUTSINE, 0.45, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+    else
+        gui_compat.cancel(self.arrow, "color.w")
+        set_alpha(self.arrow, 0)
+    end
+end
+
+local function set_mouth(self, name)
+    if self.mouth_name ~= name then
+        self.mouth_name = name
+        gui.play_flipbook(self.mouth, name)
+    end
+end
+
+local function finish_typing(self)
+    local d = self.dialog
+    d.typed = #d.chars
+    gui.set_text(self.line, table.concat(d.chars))
+    d.state = "hold"
+    d.timer = 0                       -- read time counts from the moment the whole line is visible
+    set_mouth(self, "intro_mouth_calm")
+end
+
+local function update_dialog(self, dt)
+    local d = self.dialog
+    if not d or d.done then return end
+    d.age = d.age + dt
+    if d.state == "typing" then
+        d.shown = d.shown + cfg.TYPE_CPS * dt
+        local n = math.min(#d.chars, math.floor(d.shown))
+        d.blip_t = d.blip_t - dt
+        while d.typed < n do
+            d.typed = d.typed + 1
+            local ch = d.chars[d.typed]
+            if not ch:match("^%s$") and not SILENT[ch] and d.blip_t <= 0 then
+                sfx("intro_blip", cfg.BLIP_GAIN, { speed = 1 + rand(-cfg.BLIP_PITCH_JITTER, cfg.BLIP_PITCH_JITTER) })
+                d.blip_t = cfg.BLIP_MIN_INTERVAL
+            end
+        end
+        gui.set_text(self.line, table.concat(d.chars, "", 1, d.typed))
+        d.flap_t = d.flap_t + dt
+        if d.flap_t >= cfg.MOUTH_FLAP then
+            d.flap_t = 0
+            set_mouth(self, self.mouth_name == "intro_mouth_talk" and "intro_mouth_calm" or "intro_mouth_talk")
+        end
+        if d.typed >= #d.chars then finish_typing(self) end
+    elseif d.state == "hold" then
+        d.timer = d.timer + dt
+        if not d.can_advance and d.timer >= d.read then
+            d.can_advance = true      -- ▼ blinks: now a tap goes on
+            show_arrow(self, true)
+        end
+        if cfg.AUTO_ADVANCE and d.timer >= d.read + cfg.AUTO_EXTRA then
+            d.done = true
+            show_arrow(self, false)
+        end
+    end
+end
+
+-- tap / Space / Enter / A. While typing: completes the line (not in the first TYPE_SKIP_DELAY s).
+-- When the line is complete: goes on only once the read time has passed (▼ visible); earlier presses are ignored,
+-- so the dialog cannot be clicked through without reading.
+local function advance(self)
+    local d = self.dialog
+    if not d or d.done then return end
+    if d.state == "typing" then
+        if d.age >= cfg.TYPE_SKIP_DELAY then finish_typing(self) end
+    elseif d.can_advance then
+        d.done = true
+        show_arrow(self, false)
+    end
+end
+
+-- ═════════════════════════════════════════════ EFFECTS ═════════════════════════════════════════════
+
+local function fade_to(self, alpha, dur, easing, cb)
+    gui.animate(self.fade, "color.w", alpha, easing or gui.EASING_INOUTQUAD, dur, 0, cb)
+end
+
+local function lightning(self, strength)
+    strength = strength or 1
+    gui_compat.cancel(self.flash, "color.w")
+    set_alpha(self.flash, 0.9 * strength)
+    gui.animate(self.flash, "color.w", 0, gui.EASING_OUTQUAD, T.flash_decay, T.flash_on)
+    set_alpha(self.sky_flash, C.sky_flash.w * strength)
+    gui.animate(self.sky_flash, "color.w", 0, gui.EASING_INQUAD, T.flash_decay * 2.2, T.flash_on)
+    self.shake_amp = math.max(self.shake_amp, A.shake_flash * strength)
+end
+
+local function blink(self)
+    if self.scared then return end
+    for _, e in ipairs(self.eyes) do
+        gui.animate(e.lid, "scale.y", A.lid_closed, gui.EASING_INQUAD, A.blink_time * 0.5, 0, function()
+            gui.animate(e.lid, "scale.y", self.lid_rest, gui.EASING_OUTQUAD, A.blink_time * 0.5)
+        end)
+    end
+end
+
+local function look(self, dx, dy, dur)
+    for _, e in ipairs(self.eyes) do
+        local p = e.base + v3(dx, dy - 3, 0)
+        gui.animate(e.iris, "position", p, gui.EASING_INOUTSINE, dur or 0.25)
+        gui.animate(e.pupil, "position", p, gui.EASING_INOUTSINE, dur or 0.25)
+        gui.animate(e.shine, "position", p + v3(-2.5, 3, 0), gui.EASING_INOUTSINE, dur or 0.25)
+    end
+end
+
+local function start_idle(self)
+    -- breathing (torso scale), head bob, arms sway: set once, run forever
+    local tb = gui.get_scale(self.torso_grp)
+    gui.animate(self.torso_grp, "scale.y", tb.y * (1 + A.breath_amount), gui.EASING_INOUTSINE, A.breath_period / 2, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+    gui.animate(self.head_grp, ROT, 1.2, gui.EASING_INOUTSINE, A.breath_period * 1.3, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+    gui.animate(self.arm_l_grp, ROT, A.arm_sway, gui.EASING_INOUTSINE, A.breath_period * 0.9, 0.3, nil, gui.PLAYBACK_LOOP_PINGPONG)
+    gui.animate(self.arm_r_grp, ROT, -A.arm_sway, gui.EASING_INOUTSINE, A.breath_period * 1.1, 0.0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+    self.lid_rest = A.lid_rest
+    for _, e in ipairs(self.eyes) do gui.set_scale(e.lid, v3(0.5, self.lid_rest, 1)) end
+end
+
+local function tom_startle(self)
+    self.scared = true
+    -- flinch up, then roll back on the chair (smaller + higher = further away)
+    gui.animate(self.tom_offset, "position", v3(0, 16, 0), gui.EASING_OUTQUAD, 0.08, 0, function()
+        gui.animate(self.tom_offset, "position", v3(4, 10, 0), gui.EASING_OUTBACK, 0.4)
+    end)
+    for i, e in ipairs(self.eyes) do
+        gui_compat.cancel(e.lid, "scale.y")
+        gui.animate(e.lid, "scale.y", A.lid_scared, gui.EASING_OUTQUAD, 0.08)
+        gui.animate(e.pupil, "scale", v3(0.22 * A.pupil_scared, 0.22 * A.pupil_scared, 1), gui.EASING_OUTQUAD, 0.15)
+        gui.animate(e.white, "scale", v3(0.5, 0.52, 1), gui.EASING_OUTBACK, 0.2)
+        gui.animate(e.brow, "position", e.brow_base + v3(0, 9, 0), gui.EASING_OUTBACK, 0.15)
+        gui.animate(e.brow, ROT, i == 1 and 16 or -16, gui.EASING_OUTBACK, 0.15)   -- inner ends up: fear
+    end
+    set_mouth(self, "intro_mouth_scared")
+    gui_compat.cancel(self.torso_grp, "scale.y")
+    local tb = gui.get_scale(self.torso_grp)
+    gui.animate(self.torso_grp, "scale.y", tb.y * (1 + A.breath_amount * 1.6), gui.EASING_INOUTSINE, 0.22, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+end
+
+local function tom_turn(self)
+    gui.set_enabled(self.face, false)
+    gui.set_enabled(self.head, false)
+    gui.set_enabled(self.head_turn, true)
+    gui_compat.cancel(self.head_grp, ROT)
+    set_rot(self.head_grp, 4)
+    gui.animate(self.head_grp, ROT, -7, gui.EASING_OUTBACK, 0.25)
+    gui.animate(self.torso_grp, ROT, -2.5, gui.EASING_OUTBACK, 0.3)
+    gui.animate(self.arm_r_grp, ROT, 10, gui.EASING_OUTBACK, 0.25)
+    -- trembling + sweat
+    gui.animate(self.head_turn, "position.x", gui.get_position(self.head_turn).x + 1.5, gui.EASING_LINEAR, 0.05, 0.25, nil, gui.PLAYBACK_LOOP_PINGPONG)
+    local sp = gui.get_position(self.sweat)
+    gui.set_color(self.sweat, v4(1, 1, 1, 0))
+    gui.set_scale(self.sweat, v3(0.25, 0.25, 1))
+    gui.animate(self.sweat, "color.w", 1, gui.EASING_OUTQUAD, 0.2, 0.15)
+    gui.animate(self.sweat, "position.y", sp.y - 40, gui.EASING_INQUAD, 1.4, 0.3)
+end
+
+local function push_in(self)
+    local s = A.push_in_scale
+    local focus = cpos(450, 640) * self.art_scale                  -- between Tom's head and the window
+    gui.animate(self.cam, "scale", v3(s, s, 1), gui.EASING_INOUTSINE, T.push_in)
+    gui.animate(self.cam, "position", -focus * (s - 1), gui.EASING_INOUTSINE, T.push_in)
+end
+
+local function set_lamp(self, on)
+    if self.lamp_on == on then return end
+    self.lamp_on = on
+    local k = on and 1 or 0
+    set_alpha(self.cone, C.lamp_cone.w * k)
+    set_alpha(self.bulb_glow, C.lamp_glow.w * k)
+    set_alpha(self.pool_wall, C.lamp_pool.w * k)
+    set_alpha(self.pool_desk, C.lamp_pool.w * k)
+    set_alpha(self.dark, on and 0 or C.dark.w)
+    for _, d in ipairs(self.dust) do gui.set_enabled(d.node, on) end
+    if self.loops.intro_hum_loop then loop_to(self, "intro_hum_loop", on and AU.hum or 0, 20) end
+    if not on then sfx("intro_flicker", 0.5 + 0.3 * math.random()) end
+end
+
+local function shatter(self)
+    gui.set_enabled(self.glass, false)
+    gui.set_enabled(self.broken, true)
+    local cx, cy = WIN.x + WIN.w / 2, WIN.y + WIN.h / 2
+    for _, s in ipairs(self.shards) do
+        local x, y = rand(WIN.x + 20, WIN.x + WIN.w - 20), rand(WIN.y + 20, WIN.y + WIN.h - 20)
+        local dx, dy = x - cx, y - cy
+        local len = math.max(1, math.sqrt(dx * dx + dy * dy))
+        local sp = PC.shard_speed * rand(0.5, 1.1)
+        s.alive, s.t = true, 0
+        s.x, s.y = x, y
+        s.vx, s.vy = dx / len * sp * 0.8 - rand(100, 400), dy / len * sp * 0.6 + rand(-300, 100)
+        s.rot, s.vr = rand(0, 360), rand(-720, 720)
+        s.sc, s.vs = rand(0.5, 0.9), rand(1.5, 3.5)          -- grows: flies towards the camera
+        gui.set_enabled(s.node, true)
+    end
+    for _, p in ipairs(self.papers) do
+        p.flying, p.t = true, 0
+        p.vx, p.vy = -PC.paper_wind * rand(0.5, 1.0), rand(-250, 120)
+        p.vr = rand(-400, 400)
+        p.flip = rand(5, 10)
+        gui.move_above(p.node, self.arm_r_grp)
+    end
+    for _, r in ipairs(self.rain_in) do
+        r.x, r.y = rand(0, CANVAS_W + 300), rand(0, CANVAS_H)
+        gui.set_enabled(r.node, true)
+    end
+    self.rain_inside = true
+    self.lamp_swing_mul = 5
+    self.shake_amp = A.shake_impact
+end
+
+-- ═════════════════════════════════════════════ PER-FRAME ═════════════════════════════════════════════
+
+local function update_particles(self, dt)
+    -- rain behind the glass (wrapped in the window box)
+    local ang = math.rad(PC.rain_angle)
+    local vx, vy = -math.sin(ang) * PC.rain_speed, math.cos(ang) * PC.rain_speed
+    for _, r in ipairs(self.rain_win) do
+        r.x, r.y = r.x + vx * dt, r.y + vy * dt
+        if r.y > WIN.y + WIN.h + 40 then r.y = WIN.y - rand(20, 80); r.x = rand(WIN.x, WIN.x + WIN.w + 60) end
+        gui.set_position(r.node, cpos(r.x, r.y))
+    end
+    -- dust motes drift in the lamp light
+    for _, d in ipairs(self.dust) do
+        d.ph = d.ph + dt * d.sp
+        d.y = d.y - dt * 6
+        if d.y < 480 then d.y = 940 end
+        gui.set_position(d.node, cpos(d.x + math.sin(d.ph) * 18, d.y + math.cos(d.ph * 1.3) * 8))
+        set_alpha(d.node, self.lamp_on and C.dust.w * (0.5 + 0.5 * math.sin(d.ph * 2.1)) or 0)
+    end
+    -- shards
+    for _, s in ipairs(self.shards) do
+        if s.alive then
+            s.t = s.t + dt
+            s.vy = s.vy + PC.shard_gravity * dt
+            s.x, s.y = s.x + s.vx * dt, s.y + s.vy * dt
+            s.rot = s.rot + s.vr * dt
+            s.sc = s.sc + s.vs * dt
+            gui.set_position(s.node, cpos(s.x, s.y))
+            gui.set_scale(s.node, v3(s.sc, s.sc, 1))
+            set_rot(s.node, s.rot)
+            if s.t > 1.4 then s.alive = false; gui.set_enabled(s.node, false) end
+        end
+    end
+    -- papers caught by the wind
+    for _, p in ipairs(self.papers) do
+        if p.flying then
+            p.t = p.t + dt
+            p.vy = p.vy + PC.paper_gravity * dt
+            p.x, p.y = p.x + p.vx * dt, p.y + p.vy * dt
+            p.rot = p.rot + p.vr * dt
+            gui.set_position(p.node, cpos(p.x, p.y))
+            local k = math.min(1, p.t * 3)
+            gui.set_scale(p.node, v3((0.62 + 0.5 * k) / 1.5, (0.36 + 0.6 * k) * math.sin(p.t * p.flip) / 1.5, 1))
+            set_rot(p.node, p.rot)
+        end
+    end
+    -- rain blowing in through the broken window
+    if self.rain_inside then
+        local a2 = math.rad(PC.rain_inside_angle)
+        local ix, iy = -math.sin(a2) * PC.rain_inside_speed, math.cos(a2) * PC.rain_inside_speed
+        for _, r in ipairs(self.rain_in) do
+            r.x, r.y = r.x + ix * dt, r.y + iy * dt
+            if r.y > CANVAS_H or r.x < -50 then r.x = rand(WIN.x, CANVAS_W + 400); r.y = rand(WIN.y - 200, WIN.y + 200) end
+            gui.set_position(r.node, cpos(r.x, r.y))
+        end
+    end
+end
+
+local function update_world(self, dt)
+    self.t = self.t + dt
+    -- lamp swing (light pools follow it a little)
+    local sw = math.sin(self.t * 2 * math.pi / A.lamp_swing_period)
+    set_rot(self.lamp_grp, A.lamp_swing_deg * self.lamp_swing_mul * sw)
+    gui.set_position(self.pool_desk, cpos(PT.desk_light[1] + sw * 14 * self.lamp_swing_mul, PT.desk_light[2]))
+    if self.lamp_swing_mul > 1 then self.lamp_swing_mul = math.max(1, self.lamp_swing_mul - dt * 2) end
+    -- clock ticks once a second
+    local sec = math.floor(self.t)
+    if sec ~= self.clock_sec then
+        self.clock_sec = sec
+        set_rot(self.clock_hand, -150 - sec * 6)
+    end
+    -- lamp flicker
+    if self.flicker then
+        self.flicker_t = self.flicker_t - dt
+        if self.flicker_t <= 0 then
+            local on = not self.lamp_on
+            if on then self.flicker_t = rand(A.flicker_min * 2, A.flicker_max * 4) else self.flicker_t = rand(A.flicker_min, A.flicker_max) end
+            set_lamp(self, on)
+        end
+    end
+    -- blink / glance around while calm
+    if not self.scared then
+        self.blink_t = self.blink_t - dt
+        if self.blink_t <= 0 then blink(self); self.blink_t = rand(A.blink_min, A.blink_max) end
+        self.look_t = self.look_t - dt
+        if self.look_t <= 0 then
+            self.look_t = A.look_around * rand(0.7, 1.4)
+            look(self, rand(-3, 3), rand(-1.5, 1.5))
+        end
+    end
+    -- Tom's shared offset (startle / chair roll)
+    local off = gui.get_position(self.tom_offset)
+    for _, p in ipairs(self.tom_parts) do gui.set_position(p.node, p.base + off) end
+    -- creaks of the old house
+    self.creak_t = self.creak_t - dt
+    if self.creak_t <= 0 and not self.finished then
+        self.creak_t = rand(AU.creak_every[1], AU.creak_every[2])
+        sfx("intro_creak", rand(0.25, 0.5), { speed = rand(0.85, 1.15), pan = rand(-0.6, 0.6) })
+    end
+    -- screen shake (exponential decay)
+    if self.shake_amp > 0.2 then
+        gui.set_position(self.shake, v3(rand(-1, 1) * self.shake_amp, rand(-1, 1) * self.shake_amp, 0))
+        self.shake_amp = self.shake_amp * math.exp(-A.shake_decay * dt)
+    elseif self.shake_amp > 0 then
+        self.shake_amp = 0
+        gui.set_position(self.shake, v3())
+    end
+end
+
+local function update_skip(self, dt)
+    if self.finished or not self.cs:is_playing() then return end
+    local holding = self.hold_key or self.hold_touch
+    if holding then
+        self.skip_hold = self.skip_hold + dt
+        set_alpha(self.skip_grp, 1)
+        if self.skip_hold >= T.skip_hold then
+            self.hold_key, self.hold_touch = false, false
+            self.cs:skip()
+        end
+    else
+        self.skip_hold = math.max(0, self.skip_hold - dt * 3)
+    end
+    gui.set_fill_angle(self.skip_ring, -360 * math.min(1, self.skip_hold / T.skip_hold))
+    -- hint fades out after a few seconds; the button stays (dimmed)
+    if self.hint_t then
+        self.hint_t = self.hint_t - dt
+        if self.hint_t <= 0 then
+            self.hint_t = nil
+            gui.animate(self.hint, "color.w", 0, gui.EASING_INOUTQUAD, 0.6)
+            gui.animate(self.skip_grp, "color.w", 0.55, gui.EASING_INOUTQUAD, 0.6)
+        end
+    end
+end
+
+-- ═════════════════════════════════════════════ TIMELINE ═════════════════════════════════════════════
+
+local function director(cs, self)
+    -- black -> the room; ambience starts under the black
+    loop_to(self, "intro_rain_loop", AU.rain, 0.6)
+    loop_to(self, "intro_wind_loop", AU.wind, 0.5)
+    loop_to(self, "intro_clock_loop", AU.clock, 1)
+    loop_to(self, "intro_hum_loop", AU.hum, 1)
+    loop_to(self, "intro_drone_loop", AU.drone_start, 0.2)
+    fade_to(self, 0, T.fade_in, gui.EASING_INOUTSINE)
+    cs:wait(T.fade_in)
+
+    -- skip hint + dialog panel
+    gui.animate(self.skip_grp, "color.w", 1, gui.EASING_OUTQUAD, 0.4)
+    self.hint_t = T.skip_hint_show
+    gui.animate(self.panel_grp, "color.w", 1, gui.EASING_OUTQUAD, T.panel_in)
+    cs:wait(T.panel_in + T.before_first_line)
+
+    for i, key in ipairs(cfg.LINES) do
+        if i == cfg.FLICKER_LINE then
+            self.flicker, self.flicker_t = true, 0.3
+            loop_to(self, "intro_drone_loop", AU.drone_peak, (AU.drone_peak - AU.drone_start) / 3)   -- swell to the lightning
+        end
+        say(self, key)
+        cs:wait_until(function() return self.dialog.done end)
+    end
+    cs:wait(T.after_last_line)
+
+    -- lightning: flash (silhouette) - dim - flash (details); thunder a moment later
+    self.flicker = false
+    set_lamp(self, false)
+    gui.set_enabled(self.burger_win_grp, true)
+    for _, e in ipairs(self.burger_eyes_win) do set_alpha(e, 0) end
+    lightning(self, 1)
+    sfx("intro_thunder", 1, { delay = T.thunder_delay })
+    gui.animate(self.panel_grp, "color.w", 0, gui.EASING_INQUAD, T.dialog_out)
+    gui.animate(self.skip_grp, "color.w", 0.35, gui.EASING_INQUAD, T.dialog_out)
+    loop_to(self, "intro_clock_loop", 0, 4)
+    cs:wait(T.flash_on + T.flash_decay * 0.5 + T.flash_gap)
+    gui.set_color(self.burger_win, C.burger_lit)
+    lightning(self, 1.15)
+    for _, e in ipairs(self.burger_eyes_win) do gui.animate(e, "color.w", C.burger_eyes.w, gui.EASING_OUTQUAD, 0.3) end
+    gui.animate(self.burger_win, "color", v4(0.55, 0.55, 0.68, 1), gui.EASING_INQUAD, 0.9, 0.2)   -- back to the dark, eyes keep glowing
+    set_lamp(self, true)
+
+    -- Tom's reaction
+    cs:wait(T.react_delay)
+    tom_startle(self)
+    cs:wait(T.head_turn_delay)
+    tom_turn(self)
+    push_in(self)
+    gui.animate(self.burger_win_grp, "scale", v3(1.06, 1.06, 1), gui.EASING_INOUTSINE, T.stare)   -- leans to the glass
+    cs:wait(T.stare * 0.55)
+    lightning(self, 0.45)
+    sfx("intro_roar", 0.9)
+    cs:wait(T.stare * 0.45)
+
+    -- climax: the burger hits the glass and bursts in
+    gui.animate(self.burger_win_grp, "scale", v3(1.25, 1.25, 1), gui.EASING_INQUAD, T.lunge * 0.45)
+    cs:wait(T.lunge * 0.45)
+    gui.set_enabled(self.burger_win_grp, false)
+    gui.set_enabled(self.burger_front_grp, true)
+    gui.set_scale(self.burger_front_grp, v3(1.25, 1.25, 1))
+    shatter(self)
+    sfx("intro_impact", 1)
+    sfx("intro_glass", 1)
+    sfx("intro_gust", 0.9)
+    lightning(self, 0.7)
+    loop_to(self, "intro_wind_loop", 1, 3)
+    loop_to(self, "intro_rain_loop", 1, 3)
+    set_lamp(self, true)
+    self.flicker, self.flicker_t = true, 0.05
+    gui.animate(self.burger_front_grp, "scale", v3(3.6, 3.6, 1), gui.EASING_INQUAD, T.lunge + T.chaos)
+    gui.animate(self.burger_front_grp, "position", cpos(380, 820), gui.EASING_INQUAD, T.lunge + T.chaos)
+    gui.animate(self.burger_front_grp, ROT, -12, gui.EASING_INQUAD, T.lunge + T.chaos)
+    cs:wait(T.lunge * 0.55 + T.chaos)
+
+    -- final: the burger is in; smooth fade to black (sounds fade with it), then Level 1 loads
+    fade_to(self, 1, T.end_fade, gui.EASING_INOUTSINE)
+    all_loops_to(self, 0, T.end_fade)
+    cs:wait(T.end_fade + T.black_hold)
+end
+
+-- skipped: quick fade to black, then the same ending (Level 1 loads)
+local function skip_director(cs, self)
+    gui_compat.cancel(self.fade, "color.w")
+    fade_to(self, 1, T.skip_fade, gui.EASING_INQUAD)
+    all_loops_to(self, 0.15, T.skip_fade)
+    cs:wait(T.skip_fade + 0.15)
+end
+
+-- The screen is black: tell the loader. It answers "reveal" once level 1 runs (then we fade the black away over it and
+-- let our ambience fade out = crossfade), or unloads us right away when going back to the menu.
+local function on_complete(self)
+    self.finished = true
+    intro_state.mark_seen()
+    set_alpha(self.fade, 1)
+    gui.set_enabled(self.ui, false)
+    gui.set_enabled(self.shake, false)
+    gui.set_enabled(self.backdrop, false)
+    msg.post(".", "release_input_focus")
+    msg.post(LOADER, "intro_done")
+end
+
+local function reveal(self)
+    gui.animate(self.fade, "color.w", 0, gui.EASING_OUTQUAD, T.reveal)
+    all_loops_to(self, 0, T.audio_tail)
+    self.release_t = math.max(T.audio_tail, T.reveal) + 0.05
+end
+
+-- ═════════════════════════════════════════════ LIFECYCLE ═════════════════════════════════════════════
+
+function init(self)
+    msg.post(".", "acquire_input_focus")
+    math.randomseed(os.time())
+    local ok, info = pcall(sys.get_sys_info)
+    self.system = ok and info and info.system_name or ""
+    self.loops = {}
+    self.t, self.clock_sec = 0, -1
+    self.blink_t, self.look_t, self.creak_t = 1.5, 2.0, 2.5
+    self.shake_amp = 0
+    self.lamp_on = true
+    self.lamp_swing_mul = 1
+    self.skip_hold = 0
+    self.mouth_name = "intro_mouth_calm"
+
+    audio_settings.apply()
+    build_scene(self)
+    build_ui(self)
+    layout(self)
+    self.win_w, self.win_h = window.get_size()
+    refresh_texts(self)
+    start_idle(self)
+    L.subscribe()
+
+    self.cs = Cutscene.new(function(cs) director(cs, self) end)
+    self.cs:on_skip(function(cs) skip_director(cs, self) end)
+    self.cs:on_complete(function() on_complete(self) end)
+    self.cs:play()
+end
+
+function final(self)
+    L.unsubscribe()
+    for name, l in pairs(self.loops) do if l.playing then pcall(sound.stop, SFX .. name) end end
+end
+
+function update(self, dt)
+    dt = math.min(dt, 1 / 20)                 -- a hitch (e.g. level 1 preloading) must not jump the scene
+    -- relayout when the window changes (rotation, desktop resize)
+    local w, h = window.get_size()
+    if w ~= self.win_w or h ~= self.win_h then
+        self.win_w, self.win_h = w, h
+        layout(self)
+        refresh_texts(self)
+    end
+    update_loops(self, dt)
+    if self.finished then
+        if self.release_t then
+            self.release_t = self.release_t - dt
+            if self.release_t <= 0 then
+                self.release_t = nil
+                msg.post(LOADER, "intro_release")
+            end
+        end
+        return
+    end
+    self.cs:update(dt)
+    update_dialog(self, dt)
+    update_world(self, dt)
+    update_particles(self, dt)
+    update_skip(self, dt)
+end
+
+function on_message(self, message_id, message, sender)
+    if message_id == hash("reveal") then
+        reveal(self)
+    elseif message_id == L.MESSAGE then
+        refresh_texts(self)
+        if self.dialog and not self.dialog.done then
+            local state = self.dialog.state
+            say(self, self.dialog.key)
+            if state == "hold" then finish_typing(self) end
+        end
+    end
+end
+
+function on_input(self, action_id, action)
+    if self.finished or not self.cs:is_playing() then return true end
+    if action_id == H_TOUCH then
+        if action.pressed then
+            if gui.pick_node(self.skip_hit, action.x, action.y) then
+                self.hold_touch = true
+            else
+                advance(self)
+            end
+        end
+        if action.released then self.hold_touch = false end
+    elseif action_id == H_NEXT or action_id == H_OK then
+        if action.pressed then advance(self) end
+    elseif action_id == H_BACK or action_id == H_SKIP then
+        if action_id == H_SKIP and not self.used_gamepad then
+            self.used_gamepad = true
+            refresh_texts(self)
+        end
+        if action.pressed then self.hold_key = true end
+        if action.released then self.hold_key = false end
+    end
+    return true
+end

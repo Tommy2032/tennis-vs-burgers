@@ -1,0 +1,304 @@
+-- game_manager.script
+-- Controls obstacle wave spawning across 4 lanes, tracks score, scales difficulty, handles game over
+
+-- Zone geometry lives in lanes.lua. Crates and donuts only use the beach and sidewalk;
+-- the road belongs to traffic.
+local lanes = require "main.lanes"
+local visual = require "main.visual_config"
+local balance = require "main.balance"
+local game_mode = require "main.game_mode"
+local progression = require "main.progression"
+local HP_MULT = balance.CRATE_HP_MULT
+local CRATE_LANES = #lanes.CRATE_ZONES
+local SIDEWALK_CRATE_CHANCE = 0.5   -- chance of a weak crate on the sidewalk next to the beach crate
+local HEAVY_SIDEWALK_CRATE_CHANCE = 0.1   -- chance that a sidewalk crate has full HP
+local HEAVY_CRATE_CHANCE = 0.15  -- with a single crate lane: chance of a full-HP crate instead of the weak golden one
+local ROW_Y = visual.ROW_SPAWN_Y  -- crates and donuts appear just below the HUD strip
+local CRATE_SCALE = vmath.vector3(visual.CRATE_SCALE, visual.CRATE_SCALE, 1)
+local CAR_SCALE = vmath.vector3(visual.CAR_SCALE, visual.CAR_SCALE, 1)
+
+local MIN_SPAWN_INTERVAL = 1.3
+local MAX_FALL_SPEED     = 320
+
+local function notify_hud(self)
+    pcall(function()
+        msg.post("/hud#game_gui", "update_score", { score = self.score, combo = self.combo })
+    end)
+    pcall(function()
+        msg.post("hud#game_gui", "update_score", { score = self.score, combo = self.combo })
+    end)
+end
+
+-- Junk food is its own hazard, spawned between wave rows so it can be dodged
+local function spawn_junk(self)
+    if self.is_game_over then return end
+    local lane_x = visual.lane_x(lanes.CRATE_ZONES[math.random(1, CRATE_LANES)])
+    pcall(function()
+        factory.create("#junk_factory", vmath.vector3(lane_x, ROW_Y, visual.z_for(ROW_Y)), nil, { fall_speed = self.fall_speed })
+    end)
+end
+
+local function spawn_wave(self)
+    if self.is_game_over then return end
+
+    self.wave = self.wave + 1
+    local golden_lane = math.random(1, CRATE_LANES)
+
+    -- HP grows with wave number and stays within reach of the player's firepower
+    local hp_k = HP_MULT * self.tune.hp_scale
+    local hp_min = math.max(1, math.floor(math.min(18, 4 + math.floor(self.wave * 0.4)) * hp_k))
+    local hp_max = math.max(hp_min, math.floor(math.min(30, 8 + math.floor(self.wave * 0.7)) * hp_k))
+
+    for i = 1, CRATE_LANES do
+        local lane_x = visual.lane_x(lanes.CRATE_ZONES[i])
+        -- Golden lane always has a crate; other lanes tune.row_fill chance (85% in Free Play), creating dense walls
+        if i == golden_lane or math.random() <= self.tune.row_fill then
+            local assigned_hp = math.random(hp_min, hp_max)
+
+            -- The Guaranteed Passage (Golden Path)
+            -- (one crate lane only: the crate is the golden one, but some of them are heavy, so not every row can be cleared)
+            if i == golden_lane and not (CRATE_LANES == 1 and math.random() < HEAVY_CRATE_CHANCE) then
+                assigned_hp = math.random(1, 3) * HP_MULT
+            end
+
+            local spawn_pos = vmath.vector3(lane_x, ROW_Y, visual.z_of("crate", ROW_Y))
+            local props = {
+                hp = assigned_hp,
+                fall_speed = self.fall_speed
+            }
+
+            pcall(function()
+                factory.create("#obstacle_factory", spawn_pos, nil, props, CRATE_SCALE)
+            end)
+        end
+    end
+
+    -- Sidewalk: next to the beach crate, a weak crate with 50% chance
+    if math.random() < SIDEWALK_CRATE_CHANCE then
+        local lane_x = visual.lane_x(lanes.SIDEWALK)
+        pcall(function()
+            factory.create("#obstacle_factory", vmath.vector3(lane_x, ROW_Y, visual.z_of("crate", ROW_Y)), nil,
+                { hp = math.random() < HEAVY_SIDEWALK_CRATE_CHANCE and math.random(hp_min, hp_max) or math.random(1, 3) * HP_MULT,
+                  fall_speed = self.fall_speed }, CRATE_SCALE)
+        end)
+    end
+
+    -- Every Nth wave a manhole follows halfway between rows (a donut would share its slot, so it is skipped)
+    local MH = balance.MANHOLE
+    if self.wave >= MH.FIRST_WAVE and (self.wave - MH.FIRST_WAVE) % MH.EVERY_WAVES == 0 then
+        local fall = self.fall_speed
+        -- Created right now, above the screen, at the spot it would have scrolled to by the half-row mark
+        -- (spawning it at ROW_Y later made it pop in inside the visible area).
+        local x = lanes.center(lanes.SIDEWALK) + (math.random() * 2 - 1) * MH.JITTER_X
+        local y = math.max(ROW_Y + fall * self.spawn_interval * 0.5, visual.VIEW_TOP + 120)
+        pcall(function()
+            factory.create("#manhole_factory", vmath.vector3(x, y, 0), nil, { fall_speed = fall }, MH.SCALE)
+        end)
+        -- the traffic spawner keeps the way out of the road lanes open while this one is near the player's row
+        if self.manholes then self.manholes[#self.manholes + 1] = { y0 = y, fall = fall, t0 = self.traffic_time } end
+    -- From the third wave on, sometimes drop a donut halfway between rows
+    elseif self.wave >= self.tune.junk_from_wave and math.random() < 0.45 then
+        timer.delay(self.spawn_interval * 0.5, false, function() spawn_junk(self) end)
+    end
+end
+
+-- Traffic: unbreakable cars on the two road lanes that must be dodged. Every car drives TOWARDS the player, with its
+-- headlight beam in front of it. The spawn rules, the numbers and the fairness guarantees are in main/free_traffic.lua.
+local free_traffic = require "main.free_traffic"
+local TRAFFIC = free_traffic.CFG
+local CHECK_INTERVAL = TRAFFIC.CHECK_INTERVAL
+local CAR_HASH = {}
+for _, t in ipairs(free_traffic.CAR_TYPES) do CAR_HASH[t.anim] = hash(t.anim) end
+
+-- Parked cars and pizza manholes decide how the spawner staggers the two lanes (free_traffic.road_flanks_blocked)
+local function road_flanks_blocked(self, t_lo, t_hi)
+    return free_traffic.road_flanks_blocked(self.traffic_time, self.traffic.g, lanes.parked, self.manholes, t_lo, t_hi)
+end
+
+local function create_car(self, s)
+    local ok, err = pcall(function()
+        factory.create("#traffic_factory", vmath.vector3(visual.lane_x(s.zone), s.y, 0.05), nil, {
+            speed    = s.speed,
+            car_type = CAR_HASH[s.type.anim],
+            beam_k   = s.beam_k or 1.0
+        }, CAR_SCALE)
+    end)
+    if not ok then print("[Traffic] spawn failed: " .. tostring(err)) end
+end
+local function boat_tick(self)
+    local B = balance.BOAT
+    if self.traffic_time < self.next_boat_t then return end
+    if balance.count >= B.MAX_BOATS then
+        self.next_boat_t = self.traffic_time + 1.0
+        return
+    end
+    local p = math.min(self.traffic_time / B.RAMP_DURATION, 1)
+    local interval = B.INTERVAL_START + (B.INTERVAL_END - B.INTERVAL_START) * p
+    self.next_boat_t = self.traffic_time + interval * (0.8 + math.random() * 0.4)
+    local speed = math.min(B.SPEED_MAX, B.SPEED + self.wave * B.SPEED_PER_WAVE)
+    pcall(function()
+        factory.create("#boat_factory", vmath.vector3(lanes.center(lanes.SEA), visual.BOAT_SPAWN_Y, 0), nil,
+            { speed = speed }, visual.BOAT_SCALE)
+    end)
+end
+local function traffic_tick(self)
+    if self.is_game_over then return end
+    self.traffic_time = self.traffic_time + CHECK_INTERVAL
+    boat_tick(self)
+    if self.traffic_time < self.tune.traffic_first_delay then return end
+    local ctx = self.traffic_ctx
+    ctx.dist = progression.run.distance or 0
+    local speed_mult, freq_mult = free_traffic.ramp(self.tune.RAMP, ctx.dist)
+    ctx.speed_mult = speed_mult
+    local density = free_traffic.density(self.tune.traffic_density, self.traffic_time, freq_mult)
+    local cars = free_traffic.tick(self.traffic, self.traffic_time, density, self.wave, math.random, ctx)
+    if cars then
+        for _, s in ipairs(cars) do create_car(self, s) end
+    end
+end
+local function start_traffic(self)
+    self.traffic_time = 0
+    self.next_boat_t = balance.BOAT.FIRST_DELAY + self.tune.boat_extra_delay
+    balance.active = true
+    balance.count = 0
+    self.manholes = {}
+    self.traffic = free_traffic.new_state()
+    local tune = self.tune
+    self.traffic_ctx = {
+        road_flanks_blocked = function(t_lo, t_hi) return road_flanks_blocked(self, t_lo, t_hi) end,
+        parking_blocked  = function(t_lo, t_hi)
+            return free_traffic.parked_blocks(self.traffic_time, self.traffic.g, lanes.parked, t_lo, t_hi)
+        end,
+        RAMP = tune.RAMP, BLOCK = tune.BLOCK, BLOCK_EVERY_M = tune.BLOCK_EVERY_M, CONVOY = tune.CONVOY,
+    }
+    self.traffic_timer = timer.delay(CHECK_INTERVAL, true, function() traffic_tick(self) end)
+end
+
+local function stop_traffic(self)
+    balance.active = false
+    if self.traffic_timer then
+        timer.cancel(self.traffic_timer)
+        self.traffic_timer = nil
+    end
+end
+
+local function increase_difficulty(self)
+    -- Difficulty grows with time (per wave), not with the player's success
+    self.fall_speed = math.min(MAX_FALL_SPEED, self.fall_speed * 1.02)
+    self.spawn_interval = math.max(MIN_SPAWN_INTERVAL, self.spawn_interval * 0.98)
+end
+
+-- One-shot timer that re-arms itself, so destroying crates never resets the countdown
+local function schedule_next_wave(self)
+    if self.is_game_over then return end
+    self.spawn_timer = timer.delay(self.spawn_interval, false, function()
+        spawn_wave(self)
+        increase_difficulty(self)
+        schedule_next_wave(self)
+    end)
+end
+
+function init(self)
+    math.randomseed(os.time())
+    pcall(function() sound.play("#sound_music") end)
+    self.score = 0
+    self.combo = 1
+    self.wave = 0
+    -- Free Play or the current story level (main/game_mode.lua)
+    self.tune = game_mode.tuning()
+    self.spawn_interval = self.tune.spawn_interval
+    self.fall_speed = self.tune.fall_speed
+    self.is_game_over = false
+    self.spawn_timer = nil
+
+    print("[TennisVsBurgers] Game started! Mode: Runner/Shooter")
+
+    -- Set warm tennis-court background tint (#648D6C)
+    pcall(function()
+        go.set("/background#sprite", "tint", vmath.vector4(0.40, 0.58, 0.44, 1.0))
+    end)
+
+    notify_hud(self)
+
+    if self.tune.no_spawn then return end   -- Level 1: no obstacles yet
+
+    -- Grace delay before first wave
+    timer.delay(self.tune.first_wave_delay, false, function()
+        if not self.is_game_over then
+            spawn_wave(self)
+            schedule_next_wave(self)
+        end
+    end)
+    start_traffic(self)
+end
+
+function on_message(self, message_id, message, sender)
+    if self.is_game_over then return end
+
+    if message_id == hash("powerup_collected") then
+        local bonus = (message and message.level == 3) and 100 or 50
+        self.score = self.score + bonus
+        notify_hud(self)
+        return
+    end
+
+    if message_id == hash("block_destroyed") then
+        local earned = 10 + (message.hp or 1) * 2
+        self.score = self.score + earned
+        self.combo = self.combo + 1
+
+        notify_hud(self)
+
+    elseif message_id == hash("water_bonus") then
+        -- Water collected at full height: reward instead of wasting it
+        self.score = self.score + 25
+        notify_hud(self)
+
+    elseif message_id == hash("level_complete") then
+        self.is_game_over = true
+        print("[TennisVsBurgers] Level Complete! Final Score: " .. tostring(self.score))
+
+        -- Stop spawning
+        if self.spawn_timer then
+            timer.cancel(self.spawn_timer)
+            self.spawn_timer = nil
+        end
+        stop_traffic(self)
+
+    elseif message_id == hash("show_game_over") or message_id == hash("game_over") or message_id == hash("crash") then
+        if not self.death_cause then
+            self.death_cause = (message and message.cause) or "burger"
+        end
+        self.is_game_over = true
+        print("[TennisVsBurgers] Game Over! Final Score: " .. tostring(self.score))
+
+        -- Stop spawning
+        if self.spawn_timer then
+            timer.cancel(self.spawn_timer)
+            self.spawn_timer = nil
+        end
+        stop_traffic(self)
+
+        -- Save best score
+        local save_file = sys.get_save_file("scroll_to_fit", "save")
+        local data = sys.load(save_file) or {}
+        if self.score > (data.best_score or 0) then
+            data.best_score = self.score
+            sys.save(save_file, data)
+        end
+
+        -- Free Play: the run's distance is the skin-unlock record (Story / Level 1 are not counted)
+        if game_mode.mode == game_mode.FREE and not self.run_reported then
+            self.run_reported = true
+            local ok, opened = pcall(progression.finish_free_run)
+            self.new_skins = ok and opened or nil
+        end
+
+        -- Show Game Over GUI overlay
+        pcall(function()
+            msg.post("/game_over#game_over", "show_game_over", {
+                score = self.score, cause = self.death_cause,
+                new_skin = self.new_skins and self.new_skins[#self.new_skins] or nil })
+        end)
+    end
+end

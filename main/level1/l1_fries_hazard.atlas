@@ -1,0 +1,1133 @@
+animations {
+  id: "l1_fries_arm_elbow"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_arm_elbow.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_arm_shadow"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_arm_shadow.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_arm_tile_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_arm_tile_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_arm_tile_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_arm_tile_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_arm_upper_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_arm_upper_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_arm_upper_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_arm_upper_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_arm_wrist_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_arm_wrist_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_arm_wrist_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_arm_wrist_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_hand_grip_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_hand_grip_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_hand_grip_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_hand_grip_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_hand_miss_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_hand_miss_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_hand_miss_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_hand_miss_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_hand_relaxed_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_hand_relaxed_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_hand_relaxed_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_hand_relaxed_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_hand_shadow"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_hand_shadow.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_hand_spread_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_hand_spread_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_hand_spread_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_hand_spread_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_pupil"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_pupil.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_angry_01_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_angry_01_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_angry_01_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_angry_01_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_angry_02_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_angry_02_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_angry_02_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_angry_02_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_angry_03_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_angry_03_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_angry_03_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_angry_03_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_angry_04_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_angry_04_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_angry_04_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_angry_04_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_blink_01_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_blink_01_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_blink_01_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_blink_01_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_blink_02_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_blink_02_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_blink_02_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_blink_02_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_blink_03_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_blink_03_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_blink_03_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_blink_03_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_blink_04_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_blink_04_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_blink_04_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_blink_04_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_blink_05_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_blink_05_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_blink_05_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_blink_05_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_blink_06_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_blink_06_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_blink_06_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_blink_06_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_blink_07_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_blink_07_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_blink_07_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_blink_07_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_blink_08_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_blink_08_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_blink_08_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_blink_08_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_caught_01_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_caught_01_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_caught_01_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_caught_01_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_grab_01_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_grab_01_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_grab_01_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_grab_01_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_grab_02_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_grab_02_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_grab_02_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_grab_02_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_grab_03_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_grab_03_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_grab_03_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_grab_03_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_grab_04_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_grab_04_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_grab_04_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_grab_04_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_idle_01_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_idle_01_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_idle_01_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_idle_01_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_idle_02_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_idle_02_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_idle_02_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_idle_02_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_idle_03_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_idle_03_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_idle_03_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_idle_03_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_idle_04_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_idle_04_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_idle_04_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_idle_04_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_idle_05_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_idle_05_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_idle_05_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_idle_05_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_idle_06_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_idle_06_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_idle_06_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_idle_06_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_idle_07_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_idle_07_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_idle_07_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_idle_07_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_idle_08_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_idle_08_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_idle_08_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_idle_08_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_retract_01_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_retract_01_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_retract_01_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_retract_01_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_retract_02_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_retract_02_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_retract_02_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_retract_02_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_retract_03_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_retract_03_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_retract_03_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_retract_03_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_retract_04_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_retract_04_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_retract_04_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_retract_04_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_retract_05_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_retract_05_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_retract_05_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_retract_05_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_retract_06_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_retract_06_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_retract_06_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_retract_06_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_retract_07_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_retract_07_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_retract_07_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_retract_07_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_retract_08_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_retract_08_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_retract_08_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_retract_08_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_shadow"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_shadow.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_tele_01_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_tele_01_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_tele_01_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_tele_01_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_tele_02_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_tele_02_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_tele_02_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_tele_02_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_tele_03_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_tele_03_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_tele_03_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_tele_03_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_tele_04_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_tele_04_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_tele_04_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_tele_04_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_tele_05_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_tele_05_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_tele_05_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_tele_05_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_tele_06_l"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_tele_06_l.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_fries_win_tele_06_r"
+  images {
+    image: "/assets/level1/fries_window/l1_fries_win_tele_06_r.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_window_frame_hatchback_normal"
+  images {
+    image: "/assets/level1/fries_window/l1_window_frame_hatchback_normal.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_window_frame_hatchback_oncoming"
+  images {
+    image: "/assets/level1/fries_window/l1_window_frame_hatchback_oncoming.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_window_frame_ignis_brown_damaged"
+  images {
+    image: "/assets/level1/fries_window/l1_window_frame_ignis_brown_damaged.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_window_frame_ignis_brown_oncoming"
+  images {
+    image: "/assets/level1/fries_window/l1_window_frame_ignis_brown_oncoming.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_window_frame_lancer_normal"
+  images {
+    image: "/assets/level1/fries_window/l1_window_frame_lancer_normal.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_window_frame_lancer_oncoming"
+  images {
+    image: "/assets/level1/fries_window/l1_window_frame_lancer_oncoming.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_window_frame_sedan_normal"
+  images {
+    image: "/assets/level1/fries_window/l1_window_frame_sedan_normal.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_window_frame_sedan_oncoming"
+  images {
+    image: "/assets/level1/fries_window/l1_window_frame_sedan_oncoming.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_window_open_hatchback_normal"
+  images {
+    image: "/assets/level1/fries_window/l1_window_open_hatchback_normal.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_window_open_hatchback_oncoming"
+  images {
+    image: "/assets/level1/fries_window/l1_window_open_hatchback_oncoming.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_window_open_ignis_brown_damaged"
+  images {
+    image: "/assets/level1/fries_window/l1_window_open_ignis_brown_damaged.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_window_open_ignis_brown_oncoming"
+  images {
+    image: "/assets/level1/fries_window/l1_window_open_ignis_brown_oncoming.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_window_open_lancer_normal"
+  images {
+    image: "/assets/level1/fries_window/l1_window_open_lancer_normal.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_window_open_lancer_oncoming"
+  images {
+    image: "/assets/level1/fries_window/l1_window_open_lancer_oncoming.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_window_open_sedan_normal"
+  images {
+    image: "/assets/level1/fries_window/l1_window_open_sedan_normal.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_window_open_sedan_oncoming"
+  images {
+    image: "/assets/level1/fries_window/l1_window_open_sedan_oncoming.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+margin: 0
+extrude_borders: 2
+inner_padding: 0

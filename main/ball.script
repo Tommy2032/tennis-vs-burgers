@@ -1,0 +1,288 @@
+-- ball.script
+-- High-speed tennis ball projectile (900 px/sec default).
+-- Features:
+-- 1. Fake Z-Axis: parabolic height arc with ground bounce and dynamic shadow scaling.
+-- 2. Root Z-Order: strictly 0.5 upon spawning and in flight (safely above background at -0.9).
+-- 3. Safe Fake-Z: wrapped in pcall so missing components never crash the update loop.
+-- 4. High-Impact Kinetic Deflection vs Shards: micro-spark, momentum transfer, sharp deflection.
+-- 5. Soft Rebound & Rollback on obstacle hit (squash bounce, friction roll, fadeout).
+
+go.property("speed", 900.0)
+go.property("speed_x", 0.0)
+go.property("speed_y", 900.0)
+
+local visual = require "main.visual_config"
+local DEFAULT_SPEED = 900
+local TOP_LIMIT     = visual.VIEW_TOP + 50  -- top of the zoomed-out view
+-- A ball that hits something fades out; it used to drift for 0.45 s as a translucent
+-- yellow-green blob (the "green ovals" near the crates and under cars). Now it is a quick puff.
+local REBOUND_FADE  = 0.18
+local SIDE_MIN      = -100
+local SIDE_MAX      = 850
+
+local function apply_rotation_from_velocity(self)
+    if not self.is_rebounding and self.velocity and self.velocity.x ~= 0 then
+        local angle = -math.atan2(self.velocity.x, self.velocity.y)
+        go.set_rotation(vmath.quat_rotation_z(angle))
+    end
+end
+
+-- Hit something solid: short backward roll while shrinking and fading out
+local function start_rebound(self)
+    if self.is_rebounding or not self.can_damage then
+        return
+    end
+
+    self.can_damage = false
+    self.is_rebounding = true
+    self.fake_z = 0
+    go.set_scale(vmath.vector3(1.0, 1.0, 1.0), "#sprite")
+    msg.post("#collisionobject", "disable")
+
+    local rebound_vy = -math.random(60, 120)
+    local rebound_vx = math.random(-80, 80)
+    self.velocity = vmath.vector3(rebound_vx, rebound_vy, 0.0)
+    self.speed    = rebound_vy
+
+    go.cancel_animations("#sprite", "scale")
+    go.animate("#sprite", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(0.4, 0.4, 1.0), go.EASING_INQUAD, REBOUND_FADE)
+    go.animate("#sprite", "tint.w", go.PLAYBACK_ONCE_FORWARD, 0.0, go.EASING_OUTQUAD, REBOUND_FADE, 0, function()
+        self.is_destroyed = true
+        go.delete()
+    end)
+    go.set("#shadow", "tint.w", 0.0)
+end
+
+function init(self)
+    self.is_destroyed        = false
+    self.is_rebounding       = false
+    self.can_damage          = true
+    self.rebound_timer       = 0.0
+    self.last_shard_hit_time = 0.0
+    self.correction          = vmath.vector3()
+    self.damage_cooldown     = 0.0
+
+    -- Destroy ball after 4 seconds to prevent clutter
+    timer.delay(4.0, false, function() 
+        if not self.is_destroyed then
+            self.is_destroyed = true
+            go.delete() 
+        end
+    end)
+
+    -- Fake Z-Axis (Height)
+    self.fake_z  = 0.0
+    self.vz      = 400.0
+    self.gravity = -1800.0
+
+    -- Explicitly set root Z-order to 0.5 (safely above background at -0.9, within camera near/far)
+    local p = go.get_position(); p.z = 0.5; go.set_position(p)
+
+    -- Initialize velocity from property or default (0, 900, 0)
+    local vx = (self.speed_x ~= 0) and self.speed_x or 0.0
+    local vy = (self.speed_y ~= 0) and self.speed_y or (self.speed or DEFAULT_SPEED)
+    self.velocity = vmath.vector3(vx, vy, 0.0)
+    self.speed    = vy
+
+    go.set("#sprite", "tint", vmath.vector4(1.0, 1.0, 1.0, 1.0))
+    go.set("#shadow", "tint", vmath.vector4(1.0, 1.0, 1.0, 0.40))
+
+    apply_rotation_from_velocity(self)
+end
+
+function update(self, dt)
+    if self.is_destroyed then return end
+
+    if self.damage_cooldown > 0 then
+        self.damage_cooldown = self.damage_cooldown - dt
+    end
+
+    if self.is_rebounding then
+        local friction = math.pow(0.85, dt * 60.0)
+        self.velocity.x = self.velocity.x * friction
+        self.velocity.y = self.velocity.y * friction
+
+        local p = go.get_position()
+        p.x = p.x + (self.velocity.x * dt)
+        p.y = p.y + (self.velocity.y * dt)
+        p.z = 0.5
+        go.set_position(p)
+
+        local cur_euler = go.get(".", "euler.z")
+        go.set(".", "euler.z", cur_euler - (self.velocity.x * 4.0 * dt))
+
+        self.rebound_timer = self.rebound_timer + dt
+        if self.rebound_timer >= REBOUND_FADE then
+            self.is_destroyed = true
+            go.delete()
+            return
+        end
+    else
+        -- Move base object
+        local p = go.get_position()
+        local vx = (self.velocity and self.velocity.x) or (self.speed_x or 0.0)
+        p.x = p.x + (vx * dt)
+        p.y = p.y + (self.speed * dt)
+        p.z = 0.5
+        go.set_position(p)
+
+        -- Fake Z (Height)
+        self.vz = (self.vz or 400) + (self.gravity * dt)
+        self.fake_z = (self.fake_z or 0) + (self.vz * dt)
+
+        if self.fake_z < 0 then
+            self.fake_z = 0
+            self.vz = -self.vz * 0.4
+        end
+
+        -- Apply height to the visual sprite by scaling (since component positions can't be changed)
+        local height_scale = 1.0 + (self.fake_z / 400.0)
+        go.set_scale(vmath.vector3(height_scale, height_scale, 1), "#sprite")
+
+        -- Attempt to scale shadow, ignore error if shadow sprite doesn't exist yet
+        local shadow_scale = math.max(0.3, 1.0 - (self.fake_z / 150))
+        go.set_scale(vmath.vector3(shadow_scale, shadow_scale, 1), "#shadow")
+    end
+
+    -- Auto-delete ONLY when completely off-screen
+    local current_pos = go.get_position()
+    if not self.is_rebounding then
+        if current_pos.y > TOP_LIMIT or current_pos.x < SIDE_MIN or current_pos.x > SIDE_MAX then
+            self.is_destroyed = true
+            go.delete()
+        end
+    else
+        if current_pos.y < visual.DESPAWN_BOTTOM - 100 or current_pos.x < SIDE_MIN or current_pos.x > SIDE_MAX then
+            self.is_destroyed = true
+            go.delete()
+        end
+    end
+    
+    self.correction = vmath.vector3()
+end
+
+function on_message(self, message_id, message, sender)
+    if message_id == hash("set_velocity") then
+        if not self.is_rebounding then
+            if message.velocity then
+                self.velocity = message.velocity
+            elseif message.x and message.y then
+                self.velocity.x = message.x
+                self.velocity.y = message.y
+            end
+            self.speed = self.velocity.y
+            apply_rotation_from_velocity(self)
+        end
+        return
+    end
+
+    if self.is_destroyed then return end
+
+    if message_id == hash("contact_point_response") then
+        -- Handle physical separation (Kinematic resolution)
+        if message.distance > 0 then
+            local proj = vmath.project(self.correction, message.normal * message.distance)
+            if proj < 1 then
+                local comp = (message.distance - message.distance * proj) * message.normal
+                go.set_position(go.get_position() + comp)
+                self.correction = self.correction + comp
+
+                -- Billiards Reflection Math: v = v - 2 * dot(v, n) * n
+                local dot = vmath.dot(self.velocity, message.normal)
+                self.velocity = self.velocity - (2 * dot * message.normal)
+                
+                self.speed = math.abs(self.velocity.y)
+                apply_rotation_from_velocity(self)
+
+                -- Interactions based on group
+                if message.other_group == hash("obstacle") then
+                    if self.damage_cooldown <= 0 then
+                        msg.post(message.other_id, "hit", { amount = 1 })
+                        self.damage_cooldown = 0.1 -- Prevent multi-hit glitch
+                    end
+                    -- Lose a little speed when hitting a heavy crate
+                    self.velocity = self.velocity * 0.9 
+
+                elseif message.other_group == hash("ball") then
+                    -- Arcade boost: hitting a ball with another ball increases speed and chaos!
+                    self.velocity = self.velocity * 1.15 
+                    -- Visual feedback for ball-to-ball clash
+                    go.set_scale(vmath.vector3(1.4, 1.4, 1), "#sprite")
+                    go.animate("#sprite", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(1,1,1), go.EASING_OUTELASTIC, 0.3)
+                    
+                elseif message.other_group == hash("car") then
+                    -- Cars are unbreakable: the ball puffs out on the bumper. It used to bounce
+                    -- back down the road at full opacity for up to 4 s, and the double shot made
+                    -- those the pairs of green circles on the road.
+                    start_rebound(self)
+                end
+            end
+        end
+        return
+    end
+
+    if message_id == hash("trigger_response") or message_id == hash("collision_response") then
+        if message.enter ~= false and message.other_id then
+            local other_group = message.other_group
+
+            -- 1. High-Impact Kinetic Deflection vs Debris Shard
+            if other_group == hash("shard") then
+                if self.is_rebounding then return end
+
+                local now = os.clock()
+                if (now - self.last_shard_hit_time) < 0.08 then
+                    return
+                end
+                self.last_shard_hit_time = now
+
+                local ball_pos = go.get_position()
+                local shard_pos = go.get_position(message.other_id)
+                if not shard_pos then shard_pos = ball_pos end
+
+                local contact_pos = vmath.vector3(
+                    (ball_pos.x + shard_pos.x) * 0.5,
+                    (ball_pos.y + shard_pos.y) * 0.5,
+                    0.5
+                )
+
+                factory.create("/game_manager#spark_factory", contact_pos)
+
+                local dx = shard_pos.x - ball_pos.x
+                local dy = shard_pos.y - ball_pos.y
+                local dist = math.sqrt(dx * dx + dy * dy)
+                local nx = (dist > 0.001) and (dx / dist) or (math.random() > 0.5 and 1.0 or -1.0)
+                local ny = (dist > 0.001) and (dy / dist) or 1.0
+
+                msg.post(message.other_id, "deflect", {
+                    ball_vx  = self.velocity.x,
+                    ball_vy  = self.velocity.y,
+                    normal_x = nx,
+                    normal_y = ny
+                })
+
+                local cur_speed = math.sqrt(self.velocity.x * self.velocity.x + self.velocity.y * self.velocity.y)
+                local new_speed = math.max(380.0, cur_speed * 0.60)
+
+                local cur_angle = math.atan2(self.velocity.y, self.velocity.x)
+                local deflect_sign = (nx >= 0) and 1 or -1
+                local deflect_deg = math.random(35, 60)
+                local new_angle = cur_angle + math.rad(deflect_deg * deflect_sign)
+                new_angle = math.max(math.rad(20), math.min(math.rad(160), new_angle))
+
+                self.velocity.x = new_speed * math.cos(new_angle)
+                self.velocity.y = new_speed * math.sin(new_angle)
+                self.speed      = self.velocity.y
+
+                apply_rotation_from_velocity(self)
+                return
+            end
+
+            -- 2. Collision with Obstacle: Soft Rebound & Rollback
+            -- Skip ball-vs-ball collisions so dual/triple shots don't self-destruct on spawn
+            if other_group == hash("ball") then return end
+
+            -- NOTE: damage is sent via contact_point_response (with cooldown) to avoid double-hit
+            start_rebound(self)
+        end
+    end
+end

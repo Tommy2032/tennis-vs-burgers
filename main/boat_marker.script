@@ -1,0 +1,13 @@
+-- boat_marker.script: blinking warning marker (ring on the ground + "!" over the head). Moved by boat.script.
+
+function init(self)
+    self.t = 0
+end
+
+function update(self, dt)
+    self.t = self.t + dt
+    local a = (math.floor(self.t * 12) % 2 == 0) and 1.0 or 0.4
+    local tint = vmath.vector4(1, 1, 1, a)
+    pcall(go.set, "#ring", "tint", tint)
+    pcall(go.set, "#excl", "tint", tint)
+end

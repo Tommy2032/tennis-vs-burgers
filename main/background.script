@@ -1,0 +1,348 @@
+-- background.script
+-- Continuous seamless vertical background scroller.
+-- Forces absolute world positions and safe Z-order (-0.9) to guarantee rendering.
+
+go.property("scroll_speed", 180.0)
+
+local lanes  = require "main.lanes"
+local visual = require "main.visual_config"
+local game_mode = require "main.game_mode"
+local night  = require "main.night_road_config"
+
+-- Tiles are scaled up by GROUND_SCALE so the zoomed-out camera (visual.WORLD_ZOOM) sees no gaps
+local SCREEN_HEIGHT = visual.TILE_H
+local CENTER_X      = visual.CAM_X
+local SAFE_Z        = visual.Z_GROUND
+local WRAP_Y        = visual.TILE_WRAP_Y
+local TILES         = visual.GROUND_TILES
+local TILE_SCALE    = vmath.vector3(visual.GROUND_SCALE, visual.GROUND_SCALE, 1)
+
+-- ground.fp: stretch the painted zone strips of coastal_bg.png onto the widths from lanes.lua
+local function setup_ground(id)
+    local url = msg.url(nil, "/" .. id, "sprite")
+    pcall(go.set_scale, TILE_SCALE, "/" .. id)
+    local k = visual.ground_uv_per_px(url)
+    local left = CENTER_X - visual.DESIGN_W * 0.5 * visual.GROUND_SCALE
+    pcall(go.set, url, "uvmap", vmath.vector4(k, left, visual.GROUND_SCALE, 0))
+    pcall(go.set, url, "grade", vmath.vector4(visual.GROUND_DESAT, visual.GROUND_BRIGHTNESS, 0, 0))
+    for i, s in ipairs(visual.ground_segments()) do
+        pcall(go.set, url, "seg" .. (i - 1), s)
+    end
+    local z0 = visual.ground_zones(0)
+    pcall(go.set, url, "zones0", z0)
+    pcall(go.set, url, "shore", vmath.vector4(visual.SHORE_BLEND, 0, 0, 0))
+end
+
+-- Sea: one water quad (water.material) under everything, from the left edge of the view to just
+-- past the shoreline, so wide screens show one continuous sea. Refitted when the window resizes.
+-- Waves get their uv from world coordinates; per-layer offsets are wrapped here to 0..1.
+local WATER   = "/water"
+local SHORE_X = lanes.zones[lanes.SEA].x_max
+local TWO_PI  = math.pi * 2
+
+local function fit_water(self)
+    local o = visual.WATER_OVERSCAN
+    local l = visual.view_left() - o
+    local r = SHORE_X + visual.SHORE_BLEND + o * 0.25   -- the rest is under opaque sand
+    local b, t = visual.view_bounds()
+    b, t = b - o, t + o
+    pcall(go.set_position, vmath.vector3((l + r) * 0.5, (b + t) * 0.5, visual.Z_WATER), WATER)
+    pcall(go.set_scale, vmath.vector3((r - l) / visual.WATER_TEX, (t - b) / visual.WATER_TEX, 1), WATER)
+    self.water_dirty = false
+end
+
+local function setup_water(self)
+    self.water_url = msg.url(nil, WATER, "sprite")
+    self.water_off = { 0, 0, 0, 0, 0, 0, 0, 0 }
+    self.water_phase = 0
+    self.flow_a = vmath.vector4()
+    self.flow_b = vmath.vector4()
+    self.water_time = vmath.vector4()
+    pcall(go.set, self.water_url, "origin",
+        vmath.vector4(visual.CAM_X, visual.CAM_Y, 1 / visual.WATER_PERIOD, SHORE_X))
+    pcall(go.set, self.water_url, "shape",
+        vmath.vector4(visual.WATER_DEPTH_PX, visual.WATER_SURF_PX, visual.WATER_FOAM_PX, 0))
+    fit_water(self)
+    window.set_listener(function(s, event)
+        if event == window.WINDOW_EVENT_RESIZED then s.water_dirty = true end
+    end)
+end
+
+-- dy: world scroll this frame, the waves move down with the road
+local function update_water(self, dt, dy)
+    if self.water_dirty then fit_water(self) end
+    local off, k = self.water_off, 1 / visual.WATER_PERIOD
+    local layers = visual.WATER_LAYERS
+    for i = 1, #layers do
+        local s = layers[i].scale * k
+        off[2 * i - 1] = (off[2 * i - 1] - layers[i].vx * dt * s) % 1
+        off[2 * i]     = (off[2 * i] + (dy - layers[i].vy * dt) * s) % 1
+    end
+    local a, b = self.flow_a, self.flow_b
+    a.x, a.y, a.z, a.w = off[1], off[2], off[3], off[4]
+    b.x, b.y, b.z, b.w = off[5], off[6], off[7], off[8]
+    self.water_phase = (self.water_phase + dt * TWO_PI / visual.WATER_SURF_PERIOD) % TWO_PI
+    self.water_time.x = self.water_phase
+    pcall(go.set, self.water_url, "flow_a", a)
+    pcall(go.set, self.water_url, "flow_b", b)
+    pcall(go.set, self.water_url, "time", self.water_time)
+end
+
+-- ── Level 1: night road ─────────────────────────────────────────────────────
+-- Two static quads centred on the camera: /road_night (base, z -0.9) and /road_glow (moon light, additive, z -0.85).
+-- They never move or rotate: the shaders draw from world x/y plus a scroll offset wrapped at night.PERIOD.
+-- So the road loops without a seam, and the screen flip (camera euler.z 180 -> 0) cannot misalign it: the quads
+-- are square and big enough to cover the view at any camera angle (see night_fit). Tunables: night_road_config.lua.
+local NIGHT_TEX    = 256   -- water_noise.png, the size the quads are scaled from
+local NIGHT_BASE   = "/road_night"
+local NIGHT_GLOW   = "/road_glow"
+local NIGHT_Z_GLOW = visual.Z_GROUND + 0.05
+-- Free Play objects that must not exist on the night road (nothing else messages them)
+local COASTAL_OBJECTS = { "water", "bg1", "bg2", "bg3", "park1", "park2", "park3",
+    "arrows_down1", "arrows_down2", "arrows_down3", "arrows_up1", "arrows_up2", "arrows_up3" }
+
+local function night_fit(self)
+    local l, r = visual.view_left_right()
+    local b, t = visual.view_bounds()
+    -- radius of the circle around the camera that contains the whole view: covers any camera angle
+    local half = math.sqrt(((r - l) * 0.5) ^ 2 + ((t - b) * 0.5) ^ 2) + night.OVERSCAN
+    local s = vmath.vector3(2 * half / NIGHT_TEX, 2 * half / NIGHT_TEX, 1)
+    pcall(go.set_position, vmath.vector3(visual.CAM_X, visual.CAM_Y, SAFE_Z), NIGHT_BASE)
+    pcall(go.set_position, vmath.vector3(visual.CAM_X, visual.CAM_Y, NIGHT_Z_GLOW), NIGHT_GLOW)
+    pcall(go.set_scale, s, NIGHT_BASE)
+    pcall(go.set_scale, s, NIGHT_GLOW)
+    self.night_dirty = false
+end
+
+local function setup_night(self)
+    for _, id in ipairs(COASTAL_OBJECTS) do pcall(go.delete, "/" .. id) end
+    local base = msg.url(nil, NIGHT_BASE, "sprite")
+    local glow = msg.url(nil, NIGHT_GLOW, "sprite")
+    self.night_base, self.night_glow = base, glow
+    self.sides, self.side_n = {}, 0
+
+    -- Road geometry from lanes.lua (Level 1 layout): forest | shoulder | lane | lane | shoulder | forest
+    local z = lanes.zones
+    if lanes.layout ~= "level1" then print("[background] WARNING: Level 1 started without the level1 lane layout") end
+    local geo  = vmath.vector4(z[lanes.SEA].x_max, z[lanes.BEACH].x_max, z[lanes.SIDEWALK].x_max, z[lanes.ONCOMING].x_max)
+    local geo2 = vmath.vector4(z[lanes.SAME_DIR].x_max, night.LINE_W, night.DASH_PERIOD, night.DASH_LEN)
+    self.night_per = vmath.vector4(night.PERIOD, 0, night.EDGE_INSET, 0)
+    self.night_wet = vmath.vector4(night.FLICKER, 0, night.MARK_GLOSS, night.SHOULDER_LIGHT)
+    self.n_scroll, self.n_phase = 0, 0
+
+    for _, u in ipairs({ base, glow }) do
+        go.set(u, "geo", geo)
+        go.set(u, "geo2", geo2)
+        go.set(u, "per", self.night_per)
+    end
+    go.set(base, "look", vmath.vector4(night.TREE_CELL, night.TREE_VISIBILITY, night.GRAVEL_GRAIN, night.ASPHALT_GRAIN))
+    go.set(base, "c_asphalt", night.ASPHALT)
+    go.set(base, "c_shoulder", night.SHOULDER)
+    go.set(base, "c_forest", night.FOREST)
+    go.set(base, "c_crown", night.FOREST_CROWN)
+    go.set(base, "c_line", night.LINE_COLOR)
+    go.set(base, "night_tint", night.NIGHT_TINT)
+    go.set(glow, "moon", vmath.vector4(night.MOON_X, night.STREAK_W, night.STREAK_STRENGTH, night.WET_SHEEN))
+    go.set(glow, "pud", vmath.vector4(night.PUDDLE_DENSITY, night.PUDDLE_STRENGTH, night.PUDDLE_SIZE_MIN, night.PUDDLE_SIZE_MAX))
+    go.set(glow, "spk", vmath.vector4(night.SPARKLE_DENSITY, night.SPARKLE_STRENGTH, night.PUDDLE_ROWS, night.SPARKLE_CELL))
+    go.set(glow, "mcol", night.MOON_COLOR)
+    night_fit(self)
+    window.set_listener(function(s, event)
+        if event == window.WINDOW_EVENT_RESIZED then s.night_dirty = true end
+    end)
+end
+
+-- dy: world scroll this frame (the ground moves down); no allocations here, the vectors are reused
+local function update_night(self, dt, dy)
+    if self.night_dirty then night_fit(self) end
+    self.n_scroll = (self.n_scroll + dy) % night.PERIOD
+    self.n_phase = (self.n_phase + dt * TWO_PI / night.FLICKER_PERIOD) % TWO_PI
+    self.night_per.y = self.n_scroll
+    self.night_wet.y = self.n_phase
+    go.set(self.night_base, "per", self.night_per)
+    go.set(self.night_glow, "per", self.night_per)
+    go.set(self.night_glow, "wet", self.night_wet)
+end
+
+-- Flat-colour fallback in ground.fp scrolls its dashes with the tile
+local function set_ground_y(id, y)
+    local _, z1 = visual.ground_zones(y)
+    pcall(go.set, msg.url(nil, "/" .. id, "sprite"), "zones1", z1)
+end
+
+-- DEBUG_ZONES: thin line at every zone border, a small diamond at every zone centre
+local DEBUG_COLORS = {
+    vmath.vector4(0, 0.6, 1, 1), vmath.vector4(1, 0.9, 0, 1), vmath.vector4(0, 1, 0, 1),
+    vmath.vector4(1, 0, 0, 1), vmath.vector4(1, 0, 1, 1), vmath.vector4(0, 1, 1, 1),
+}
+local function debug_line(a, b, color)
+    msg.post("@render:", "draw_line", { start_point = a, end_point = b, color = color })
+end
+local function draw_zone_debug()
+    local top = visual.VIEW_TOP
+    local rows = { visual.BURGER_Y, visual.PLAYER_Y, visual.ROW_SPAWN_Y }
+    for i, z in ipairs(lanes.zones) do
+        local col = DEBUG_COLORS[i]
+        debug_line(vmath.vector3(z.x_min, 0, 0.9), vmath.vector3(z.x_min, top, 0.9), col)
+        if i == #lanes.zones then
+            debug_line(vmath.vector3(z.x_max - 1, 0, 0.9), vmath.vector3(z.x_max - 1, top, 0.9), col)
+        end
+        local c, r = z.center, 6
+        for _, y in ipairs(rows) do
+            debug_line(vmath.vector3(c - r, y, 0.9), vmath.vector3(c, y + r, 0.9), col)
+            debug_line(vmath.vector3(c, y + r, 0.9), vmath.vector3(c + r, y, 0.9), col)
+            debug_line(vmath.vector3(c + r, y, 0.9), vmath.vector3(c, y - r, 0.9), col)
+            debug_line(vmath.vector3(c, y - r, 0.9), vmath.vector3(c - r, y, 0.9), col)
+        end
+    end
+end
+local PARKING_TEX_W = 64 -- parking_lane.png width; stretched to the PARKING zone width
+-- Lane direction arrows (one object per road zone per background tile)
+local ARROWS = {
+    { id = "arrows_down", zone = lanes.ONCOMING },
+    { id = "arrows_up",   zone = lanes.SAME_DIR },
+}
+local ARROW_Z = SAFE_Z + 0.03
+
+local function arrow_id(a, tile) return a.id .. tostring(tile) end
+
+local function apply_pos(id, pos)
+    -- 1. Try absolute root game object path (e.g. "/bg1")
+    if pcall(go.set_position, pos, "/" .. id) then return true end
+    -- 2. Try relative game object id (e.g. "bg1")
+    if pcall(go.set_position, pos, id) then return true end
+    -- 3. Try component URL (e.g. "#bg1")
+    if pcall(go.set_position, pos, "#" .. id) then return true end
+    return false
+end
+
+-- Wide screens (fit height): decor columns in the right side bar, one set per ground tile row:
+-- sidewalk and city blocks (art: tools/render_side.js, 256x640 px drawn at x2). The left side
+-- is the water layer. Decor only: no collisions, gameplay x stays within [0, DESIGN_W].
+local SIDE_COL_W   = 512
+local SIDE_SCALE   = vmath.vector3(2 * 1.002, visual.TILE_H / 640, 1)
+local SIDE_FACTORY = "#side_factory"
+
+local function side_columns()
+    local extra = visual.side_extra_w()
+    if extra < 1 then return 0 end
+    return math.ceil(extra / SIDE_COL_W) + 1
+end
+
+local function side_anim(k, row)
+    if k == 1 then return "side_city_near" end
+    return ((k + row) % 2 == 0) and "side_city_far_a" or "side_city_far_b"
+end
+
+local function build_sides(self)
+    for _, row in ipairs(self.sides or {}) do
+        for _, s in ipairs(row) do pcall(go.delete, s.id) end
+    end
+    self.sides = {}
+    self.side_n = side_columns()
+    for i = 1, TILES do
+        local row = {}
+        for k = 1, self.side_n do
+            local x = visual.DESIGN_W + (k - 0.5) * SIDE_COL_W
+            local ok, id = pcall(factory.create, SIDE_FACTORY, vmath.vector3(x, self.pos[i].y, SAFE_Z), nil, nil, SIDE_SCALE)
+            if ok and id then
+                pcall(sprite.play_flipbook, msg.url(nil, id, "sprite"), side_anim(k, i))
+                row[#row + 1] = { id = id, x = x }
+            end
+        end
+        self.sides[i] = row
+    end
+end
+
+local function place_tile(self, i)
+    local y = self.pos[i].y
+    for _, s in ipairs(self.sides[i] or {}) do
+        pcall(go.set_position, vmath.vector3(s.x, y, SAFE_Z), s.id)
+    end
+    apply_pos("bg" .. i, self.pos[i])
+    set_ground_y("bg" .. i, y)
+    apply_pos("park" .. i, vmath.vector3(self.park_x, y, self.park_z))
+    for _, a in ipairs(ARROWS) do
+        apply_pos(arrow_id(a, i), vmath.vector3(lanes.center(a.zone), y, ARROW_Z))
+    end
+end
+
+function init(self)
+    self.night = game_mode.is_level1()
+    if self.night then
+        -- Level 1: night road instead of the coast (camera as below, no tiles / sides / water)
+        pcall(go.set_position, vmath.vector3(visual.CAM_X, visual.CAM_Y, 0), visual.CAMERA)
+        visual.apply_camera()
+        setup_night(self)
+        return
+    end
+    -- Free Play and Story: the night quads are not used
+    pcall(go.delete, NIGHT_BASE)
+    pcall(go.delete, NIGHT_GLOW)
+
+    -- Force Z to -0.9 to ensure it's at the very back but strictly within camera clipping planes [-1.0, 1.0]
+    -- Tiles stacked from one below y = 0: the taller fit-width view also shows road below the burgers
+    self.pos = {}
+    for i = 1, TILES do
+        self.pos[i] = vmath.vector3(CENTER_X, SCREEN_HEIGHT * (i - 1.5), SAFE_Z)
+    end
+
+    local parking = lanes.zones[lanes.PARKING]
+    self.park_x = parking.center
+    self.park_z = SAFE_Z + 0.05
+    local park_scale = vmath.vector3(parking.width / PARKING_TEX_W, visual.GROUND_SCALE, 1)
+    for i = 1, TILES do
+        pcall(go.set_scale, park_scale, "/park" .. i)
+        setup_ground("bg" .. i)
+        for _, a in ipairs(ARROWS) do pcall(go.set_scale, TILE_SCALE, "/" .. arrow_id(a, i)) end
+    end
+
+    -- Camera: fit width (fit height on wide screens), centred on the design area
+    pcall(go.set_position, vmath.vector3(visual.CAM_X, visual.CAM_Y, 0), visual.CAMERA)
+    visual.apply_camera()
+
+    build_sides(self)
+    setup_water(self)
+
+    -- Override any editor offsets by forcing absolute world positions
+    for i = 1, TILES do place_tile(self, i) end
+end
+
+function update(self, dt)
+    visual.apply_camera()  -- follows window resizes
+    if self.night then
+        update_night(self, dt, self.scroll_speed * dt)
+        return
+    end
+    if side_columns() ~= self.side_n then build_sides(self) end
+    local dy = self.scroll_speed * dt
+    local top = -math.huge
+    for i = 1, TILES do
+        self.pos[i].y = self.pos[i].y - dy
+        top = math.max(top, self.pos[i].y)
+    end
+
+    -- A tile fully below the view snaps directly above the highest one
+    for i = 1, TILES do
+        if self.pos[i].y <= WRAP_Y then
+            self.pos[i].y = top + SCREEN_HEIGHT
+            top = self.pos[i].y
+        end
+        self.pos[i].x = CENTER_X
+        self.pos[i].z = SAFE_Z
+        place_tile(self, i)
+    end
+    update_water(self, dt, dy)
+
+    if visual.DEBUG_ZONES then draw_zone_debug() end
+end
+
+function final(self)
+    window.set_listener(nil)
+end
+
+function on_message(self, message_id, message, sender)
+    if message_id == hash("set_scroll_speed") then
+        self.scroll_speed = message.speed or self.scroll_speed
+    end
+end

@@ -1,0 +1,83 @@
+-- burger_manager.script
+-- Spawns and manages 4 biting burgers acting as the "Wall of Death" at the bottom of the screen.
+
+-- One burger per zone in lanes.BURGER_ZONES (never the sea)
+local lanes = require "main.lanes"
+local visual = require "main.visual_config"
+local LANES = {}
+for i, zone_id in ipairs(lanes.BURGER_ZONES) do LANES[i] = visual.lane_x(zone_id) end
+local BURGER_Y = visual.BURGER_Y  -- derived from the player's rest height and both hitboxes
+local BURGER_Z = visual.z_of("burger", BURGER_Y)
+local BURGER_SCALE = vmath.vector3(visual.BURGER_SCALE, visual.BURGER_SCALE, 1)
+local game_mode = require "main.game_mode"
+local HIDDEN_Y = -4000
+
+function init(self)
+    self.burgers = {}
+    -- Level 1: the burgers start hidden far below the field; the director brings them out of the car
+    local spawn_y = game_mode.is_level1() and HIDDEN_Y or BURGER_Y
+
+    -- Attempt dynamic spawning via #burger_factory
+    local ok, err = pcall(function()
+        for i, lane_x in ipairs(LANES) do
+            local spawn_pos = vmath.vector3(lane_x, spawn_y, BURGER_Z)
+            local burger_id = factory.create("#burger_factory", spawn_pos, nil, nil, BURGER_SCALE)
+            table.insert(self.burgers, burger_id)
+        end
+    end)
+
+    if ok then
+        print(string.format("[Burger Manager] Successfully spawned " .. #LANES .. " Wall of Death burgers at Y = %.1f across lanes", BURGER_Y))
+    else
+        -- If no factory component is attached, try positioning existing embedded burger instances
+        for i, lane_x in ipairs(LANES) do
+            local burger_url = "/burger" .. tostring(i)
+            pcall(function()
+                go.set_position(vmath.vector3(lane_x, BURGER_Y, BURGER_Z), burger_url)
+            end)
+        end
+        print("[Burger Manager] Fallback: Configured embedded burger instances at Y = " .. tostring(BURGER_Y))
+    end
+end
+
+function on_message(self, message_id, message, sender)
+    -- Level 1 director: new rest positions of the 4 burgers, message.list = { {x, y}, ... } in BURGER_ZONES order
+    if message_id == hash("burgers_set") then
+        for i, p in ipairs(message.list) do
+            local burger = self.burgers[i] or ("/burger" .. tostring(i))
+            pcall(msg.post, msg.url(nil, burger, "burger"), "set_base", { x = p.x, y = p.y, z = p.z })
+        end
+        return
+    end
+
+    -- Level 1 director: squash / tilt one burger, message = { index, sx, sy, rot } (relative to its normal scale)
+    if message_id == hash("burger_pose") then
+        local burger = self.burgers[message.index] or ("/burger" .. tostring(message.index))
+        pcall(msg.post, msg.url(nil, burger, "burger"), "set_pose", message)
+        return
+    end
+
+    -- Level 1 director: set whether a burger holds the repair wrench
+    if message_id == hash("set_wrench") then
+        local burger = self.burgers[message.index or 1] or ("/burger" .. tostring(message.index or 1))
+        pcall(msg.post, msg.url(nil, burger, "burger"), "set_wrench", message)
+        return
+    end
+
+    -- A traffic car entered a lane: only the burger in that lane gets ready to jump over it
+    if message_id == hash("car_incoming") then
+        local arrive_in = (BURGER_Y - message.y) / (message.direction * message.speed)
+        if arrive_in <= 0 then return end
+        local car_zone = lanes.zone_at(message.x)
+        for i, zone_id in ipairs(lanes.BURGER_ZONES) do
+            if zone_id == car_zone then
+                local burger = self.burgers[i] or ("/burger" .. tostring(i))
+                pcall(function()
+                    msg.post(msg.url(nil, burger, "burger"), "prepare_jump",
+                        { arrive_in = arrive_in, length = message.length, speed = message.speed, queue = message.queue })
+                end)
+                return
+            end
+        end
+    end
+end

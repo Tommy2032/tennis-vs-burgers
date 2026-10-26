@@ -1,0 +1,11 @@
+function init(self)
+    msg.post(".", "acquire_input_focus")
+    print("Game loaded!")
+end
+
+function on_input(self, action_id, action)
+    if action_id == hash("touch") and action.pressed then
+        print("Tapped in game! Returning to menu...")
+        msg.post("controller:/loader#loader", "show_menu")
+    end
+end

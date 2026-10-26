@@ -1,0 +1,115 @@
+-- weight_manager.script (renamed logic: Distance Progress Manager)
+-- Free Play / Story: the player runs target_distance metres to the finish line.
+-- Progress source: time-based distance accumulation at 3.5 m/s (~71 sec for 250 m); the world scroll speeds up with it.
+--
+-- Level 1 (game_mode.LEVEL1): the director (main/level1/level1_director.script) owns the road speed and the distance
+-- (it stops the road at the red sedan, then drives the car); it sends "set_distance" { distance, total } and this script
+-- only forwards it to the HUD. Nothing here touches the scroll speed in Level 1.
+
+local game_mode = require "main.game_mode"
+local progression = require "main.progression"
+local progression_cfg = require "main.progression_config"
+
+go.property("target_distance", 250.0)
+
+-- Base run speed in metres per second (maps to ~180 px/s world speed)
+local BASE_RUN_SPEED = 3.5
+
+local HUD = "/hud#game_gui"
+
+local function notify_distance(self)
+    -- the HUD reads message.distance (metres, float) and optional message.total
+    msg.post(HUD, "update_distance", { distance = self.distance, total = self.total })
+end
+
+local function check_win(self)
+    if self.level_complete then return end
+    if self.distance >= self.target_distance then
+        self.level_complete = true
+        print("[DistanceManager] LEVEL COMPLETE! Reached " .. string.format("%.0f", self.distance) .. " m")
+
+        -- Stop background and ocean wave scrolling smoothly
+        pcall(function() msg.post("/background#background", "set_scroll_speed", { speed = 0 }) end)
+        pcall(function() msg.post("/wave1#animated_wave", "set_scroll_speed", { speed = 0 }) end)
+        pcall(function() msg.post("/wave2#animated_wave", "set_scroll_speed", { speed = 0 }) end)
+        pcall(function() msg.post("/parking_manager#parking_manager", "set_scroll_speed", { speed = 0 }) end)
+
+        pcall(function() msg.post("/player", "level_complete") end)
+        pcall(function() msg.post("/game_manager#game_manager", "level_complete") end)
+        pcall(function()
+            msg.post("/game_over#game_over", "show_level_complete", {
+                final_distance = self.distance,
+                target_distance = self.target_distance
+            })
+        end)
+    end
+end
+
+function init(self)
+    self.distance      = 0.0
+    self.level_complete = false
+    self.level1        = game_mode.is_level1()
+    self.is_paused     = self.level1
+    self.run_speed     = BASE_RUN_SPEED
+    -- Free Play without the 250 m win: the run goes on until the death, the HUD goal is the next skin threshold
+    self.endless       = progression_cfg.FREE_ENDLESS and game_mode.mode == game_mode.FREE
+    progression.run.distance = 0
+    if self.endless then self.total = progression.next_goal(0) end
+
+    if not self.level1 then
+        print(string.format("[DistanceManager] Level started. Goal: 0 -> %.0f m", self.target_distance))
+    end
+    notify_distance(self)
+end
+
+function update(self, dt)
+    if self.level1 or self.level_complete or self.is_paused then return end
+
+    -- Advance distance proportionally to run speed
+    self.distance = self.distance + self.run_speed * dt
+    if self.endless then
+        progression.run.distance = self.distance
+        self.total = progression.next_goal(self.distance)
+    else
+        self.distance = math.min(self.target_distance, self.distance)
+    end
+
+    -- Dynamic Difficulty: speed up the world scroll as player nears the finish (endless: stays at the 250 m pace)
+    local progress_ratio = math.max(0.0, math.min(1.0, self.distance / self.target_distance))
+    local global_speed = 180.0 * (1.0 + progress_ratio * 0.5)
+
+    pcall(function() msg.post("/background#background", "set_scroll_speed", { speed = global_speed }) end)
+    pcall(function() msg.post("/wave1#animated_wave",  "set_scroll_speed", { speed = global_speed }) end)
+    pcall(function() msg.post("/wave2#animated_wave",  "set_scroll_speed", { speed = global_speed }) end)
+    pcall(function() msg.post("/parking_manager#parking_manager", "set_scroll_speed", { speed = global_speed }) end)
+
+    -- Keep player animation speed in sync with world pace
+    -- (this address has never resolved - "main:" is not the game collection - so Free Play keeps its constant pace;
+    -- left as it was to keep Free Play unchanged)
+    pcall(function() msg.post("main:/player", "update_progress", { ratio = progress_ratio }) end)
+
+    notify_distance(self)
+    if not self.endless then check_win(self) end
+end
+
+function on_message(self, message_id, message, sender)
+    -- Level 1: the director's distance (metres) and the current goal of the HUD bar
+    if message_id == hash("set_distance") then
+        self.distance = message.distance or self.distance
+        self.total = message.total
+        notify_distance(self)
+        return
+    end
+
+    if self.level_complete then return end
+
+    if message_id == hash("pause_weight") or message_id == hash("pause_distance") then
+        self.is_paused = true
+
+    elseif message_id == hash("resume_weight") or message_id == hash("resume_distance") then
+        self.is_paused = false
+
+    elseif message_id == hash("game_over") or message_id == hash("show_game_over") then
+        self.is_paused = true
+    end
+end

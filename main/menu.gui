@@ -1,0 +1,858 @@
+script: "/main/menu.gui_script"
+fonts {
+  name: "system_font"
+  font: "/assets/fonts/ui_text.font"
+}
+fonts {
+  name: "default"
+  font: "/builtins/fonts/default.font"
+}
+fonts {
+  name: "bold_hp"
+  font: "/assets/fonts/bold_hp.font"
+}
+textures {
+  name: "main"
+  texture: "/main/main.atlas"
+}
+textures {
+  name: "player3d"
+  texture: "/main/player3d.atlas"
+}
+textures {
+  name: "fat_player3d"
+  texture: "/main/fat_player3d.atlas"
+}
+textures {
+  name: "girl_player3d"
+  texture: "/main/girl_player3d.atlas"
+}
+textures {
+  name: "mascot"
+  texture: "/main/menu/mascot.atlas"
+}
+textures {
+  name: "mpix"
+  texture: "/main/menu/menu_pixel.atlas"
+}
+textures {
+  name: "mchase"
+  texture: "/main/menu/menu_chase.atlas"
+}
+nodes {
+  position {
+    x: 360
+    y: 640
+  }
+  size {
+    x: 720
+    y: 1280
+  }
+  color {
+    x: 0.059
+    y: 0.071
+    z: 0.086
+  }
+  type: TYPE_BOX
+  id: "bg"
+  adjust_mode: ADJUST_MODE_STRETCH
+  inherit_alpha: true
+}
+nodes {
+  size {
+    x: 720
+    y: 1280
+  }
+  type: TYPE_BOX
+  texture: "mpix/bg_art"
+  id: "bg_art"
+  adjust_mode: ADJUST_MODE_ZOOM
+  parent: "bg"
+  inherit_alpha: true
+  material: "pixel"
+}
+nodes {
+  size {
+    x: 720
+    y: 1280
+  }
+  type: TYPE_BOX
+  id: "stars_root"
+  adjust_mode: ADJUST_MODE_ZOOM
+  parent: "bg"
+  inherit_alpha: true
+  alpha: 0
+}
+nodes {
+  size {
+    x: 720
+    y: 1280
+  }
+  type: TYPE_BOX
+  texture: "mpix/bg_stars"
+  id: "stars_a"
+  adjust_mode: ADJUST_MODE_FIT
+  parent: "stars_root"
+  inherit_alpha: false
+  material: "pixel"
+}
+nodes {
+  position {
+    y: 1280
+  }
+  size {
+    x: 720
+    y: 1280
+  }
+  type: TYPE_BOX
+  texture: "mpix/bg_stars"
+  id: "stars_b"
+  adjust_mode: ADJUST_MODE_FIT
+  parent: "stars_root"
+  inherit_alpha: false
+  material: "pixel"
+}
+nodes {
+  size {
+    x: 10
+    y: 10
+  }
+  type: TYPE_BOX
+  id: "content_container"
+  parent: "bg"
+  inherit_alpha: false
+  alpha: 0
+}
+nodes {
+  position {
+    x: 1.5
+    y: 576
+  }
+  scale {
+    x: 0.9
+    y: 0.9
+  }
+  size {
+    x: 700
+    y: 40
+  }
+  color {
+    x: 0.043
+    y: 0.047
+    z: 0.055
+  }
+  type: TYPE_TEXT
+  text: "version 0.5 - brushed silver"
+  font: "system_font"
+  id: "version_shadow"
+  parent: "content_container"
+  inherit_alpha: false
+}
+nodes {
+  position {
+    y: 578
+  }
+  scale {
+    x: 0.9
+    y: 0.9
+  }
+  size {
+    x: 700
+    y: 40
+  }
+  color {
+    x: 1
+    y: 1
+    z: 1
+  }
+  type: TYPE_TEXT
+  text: "version 0.5 - brushed silver"
+  font: "system_font"
+  id: "version_label"
+  parent: "content_container"
+  inherit_alpha: false
+  material: "shimmer"
+}
+nodes {
+  size {
+    x: 10
+    y: 10
+  }
+  type: TYPE_BOX
+  id: "logo_root"
+  parent: "content_container"
+  inherit_alpha: false
+  alpha: 0
+}
+nodes {
+  position {
+    y: 470
+  }
+  size {
+    x: 400
+    y: 96
+  }
+  type: TYPE_BOX
+  texture: "mpix/title_tennis"
+  id: "title_tennis"
+  parent: "logo_root"
+  inherit_alpha: false
+  material: "pixel"
+}
+nodes {
+  position {
+    y: 390
+  }
+  size {
+    x: 248
+    y: 72
+  }
+  type: TYPE_BOX
+  texture: "mpix/title_vs"
+  id: "title_vs"
+  parent: "logo_root"
+  inherit_alpha: false
+  material: "pixel"
+}
+nodes {
+  position {
+    y: 316
+  }
+  size {
+    x: 464
+    y: 96
+  }
+  type: TYPE_BOX
+  texture: "mpix/title_burgers"
+  id: "title_burgers"
+  parent: "logo_root"
+  inherit_alpha: false
+  material: "pixel"
+}
+nodes {
+  position {
+    y: 246
+  }
+  scale {
+    x: 0.72
+    y: 0.72
+  }
+  size {
+    x: 760
+    y: 40
+  }
+  color {
+    x: 0.84
+    y: 0.96
+    z: 0.54
+  }
+  type: TYPE_TEXT
+  text: "OUTRUN THE HUNGRY BURGERS!"
+  font: "system_font"
+  id: "subtitle"
+  parent: "content_container"
+  inherit_alpha: false
+}
+nodes {
+  position {
+    x: 7
+    y: 36
+  }
+  size {
+    x: 512
+    y: 326
+  }
+  color {
+    x: 0.043
+    y: 0.047
+    z: 0.055
+  }
+  type: TYPE_BOX
+  texture: "mpix/pill"
+  id: "win_shadow"
+  parent: "content_container"
+  inherit_alpha: false
+  alpha: 0.7
+  slice9 {
+    x: 16.0
+    y: 16.0
+    z: 16.0
+    w: 16.0
+  }
+  material: "pixel"
+}
+nodes {
+  position {
+    y: 42
+  }
+  size {
+    x: 512
+    y: 326
+  }
+  color {
+    x: 0.651
+    y: 0.886
+    z: 0.18
+  }
+  type: TYPE_BOX
+  texture: "mpix/pill"
+  id: "win_frame"
+  parent: "content_container"
+  inherit_alpha: false
+  slice9 {
+    x: 16.0
+    y: 16.0
+    z: 16.0
+    w: 16.0
+  }
+  material: "pixel"
+}
+nodes {
+  position {
+    x: -218
+    y: 185
+  }
+  size {
+    x: 14
+    y: 14
+  }
+  color {
+    x: 0.078
+    y: 0.09
+    z: 0.106
+  }
+  type: TYPE_BOX
+  id: "win_dot1"
+  parent: "content_container"
+  inherit_alpha: false
+}
+nodes {
+  position {
+    x: -192
+    y: 185
+  }
+  size {
+    x: 14
+    y: 14
+  }
+  color {
+    x: 0.078
+    y: 0.09
+    z: 0.106
+  }
+  type: TYPE_BOX
+  id: "win_dot2"
+  parent: "content_container"
+  inherit_alpha: false
+}
+nodes {
+  position {
+    x: -166
+    y: 185
+  }
+  size {
+    x: 14
+    y: 14
+  }
+  color {
+    x: 0.078
+    y: 0.09
+    z: 0.106
+  }
+  type: TYPE_BOX
+  id: "win_dot3"
+  parent: "content_container"
+  inherit_alpha: false
+}
+nodes {
+  position {
+    y: 30
+  }
+  size {
+    x: 488
+    y: 278
+  }
+  color {
+    x: 0.043
+    y: 0.047
+    z: 0.055
+  }
+  type: TYPE_BOX
+  id: "win_screen_bg"
+  parent: "content_container"
+  inherit_alpha: false
+}
+nodes {
+  position {
+    y: 30
+  }
+  size {
+    x: 480
+    y: 270
+  }
+  type: TYPE_BOX
+  texture: "mchase/chase"
+  id: "chase_screen"
+  parent: "content_container"
+  inherit_alpha: false
+  material: "pixel"
+}
+nodes {
+  position {
+    y: -205
+  }
+  size {
+    x: 380
+    y: 88
+  }
+  color {
+    x: 0.043
+    y: 0.047
+    z: 0.055
+  }
+  type: TYPE_BOX
+  texture: "mpix/pill"
+  id: "story_shadow"
+  parent: "content_container"
+  inherit_alpha: false
+  alpha: 0.85
+  slice9 {
+    x: 16.0
+    y: 16.0
+    z: 16.0
+    w: 16.0
+  }
+  material: "pixel"
+}
+nodes {
+  position {
+    y: 5
+  }
+  size {
+    x: 380
+    y: 88
+  }
+  color {
+    x: 0.043
+    y: 0.047
+    z: 0.055
+  }
+  type: TYPE_BOX
+  texture: "mpix/pill"
+  id: "story_button"
+  parent: "story_shadow"
+  inherit_alpha: false
+  slice9 {
+    x: 16.0
+    y: 16.0
+    z: 16.0
+    w: 16.0
+  }
+  material: "pixel"
+}
+nodes {
+  size {
+    x: 372
+    y: 80
+  }
+  color {
+    x: 0.651
+    y: 0.886
+    z: 0.18
+  }
+  type: TYPE_BOX
+  texture: "mpix/pill"
+  id: "story_fill"
+  parent: "story_button"
+  inherit_alpha: false
+  slice9 {
+    x: 16.0
+    y: 16.0
+    z: 16.0
+    w: 16.0
+  }
+  material: "pixel"
+}
+nodes {
+  scale {
+    x: 1.4
+    y: 1.4
+  }
+  size {
+    x: 200
+    y: 60
+  }
+  color {
+    x: 0.078
+    y: 0.09
+    z: 0.106
+  }
+  type: TYPE_TEXT
+  text: "STORY"
+  font: "system_font"
+  id: "story_text"
+  parent: "story_fill"
+  inherit_alpha: true
+}
+nodes {
+  position {
+    y: -312
+  }
+  size {
+    x: 380
+    y: 88
+  }
+  color {
+    x: 0.043
+    y: 0.047
+    z: 0.055
+  }
+  type: TYPE_BOX
+  texture: "mpix/pill"
+  id: "free_shadow"
+  parent: "content_container"
+  inherit_alpha: false
+  alpha: 0.85
+  slice9 {
+    x: 16.0
+    y: 16.0
+    z: 16.0
+    w: 16.0
+  }
+  material: "pixel"
+}
+nodes {
+  position {
+    y: 5
+  }
+  size {
+    x: 380
+    y: 88
+  }
+  color {
+    x: 0.043
+    y: 0.047
+    z: 0.055
+  }
+  type: TYPE_BOX
+  texture: "mpix/pill"
+  id: "free_button"
+  parent: "free_shadow"
+  inherit_alpha: false
+  slice9 {
+    x: 16.0
+    y: 16.0
+    z: 16.0
+    w: 16.0
+  }
+  material: "pixel"
+}
+nodes {
+  size {
+    x: 372
+    y: 80
+  }
+  color {
+    x: 1
+    y: 0.69
+    z: 0.18
+  }
+  type: TYPE_BOX
+  texture: "mpix/pill"
+  id: "free_fill"
+  parent: "free_button"
+  inherit_alpha: false
+  slice9 {
+    x: 16.0
+    y: 16.0
+    z: 16.0
+    w: 16.0
+  }
+  material: "pixel"
+}
+nodes {
+  scale {
+    x: 1.3
+    y: 1.3
+  }
+  size {
+    x: 200
+    y: 60
+  }
+  color {
+    x: 0.078
+    y: 0.09
+    z: 0.106
+  }
+  type: TYPE_TEXT
+  text: "FREE PLAY"
+  font: "system_font"
+  id: "free_text"
+  parent: "free_fill"
+  inherit_alpha: true
+}
+nodes {
+  position {
+    y: -419
+  }
+  size {
+    x: 380
+    y: 88
+  }
+  color {
+    x: 0.043
+    y: 0.047
+    z: 0.055
+  }
+  type: TYPE_BOX
+  texture: "mpix/pill"
+  id: "shop_shadow"
+  parent: "content_container"
+  inherit_alpha: false
+  alpha: 0.85
+  slice9 {
+    x: 16.0
+    y: 16.0
+    z: 16.0
+    w: 16.0
+  }
+  material: "pixel"
+}
+nodes {
+  position {
+    y: 5
+  }
+  size {
+    x: 380
+    y: 88
+  }
+  color {
+    x: 0.043
+    y: 0.047
+    z: 0.055
+  }
+  type: TYPE_BOX
+  texture: "mpix/pill"
+  id: "shop_button"
+  parent: "shop_shadow"
+  inherit_alpha: false
+  slice9 {
+    x: 16.0
+    y: 16.0
+    z: 16.0
+    w: 16.0
+  }
+  material: "pixel"
+}
+nodes {
+  size {
+    x: 372
+    y: 80
+  }
+  color {
+    x: 1
+    y: 1
+    z: 1
+  }
+  type: TYPE_BOX
+  texture: "mpix/pill"
+  id: "shop_fill"
+  parent: "shop_button"
+  inherit_alpha: false
+  slice9 {
+    x: 16.0
+    y: 16.0
+    z: 16.0
+    w: 16.0
+  }
+  material: "pixel"
+}
+nodes {
+  scale {
+    x: 1.3
+    y: 1.3
+  }
+  size {
+    x: 200
+    y: 60
+  }
+  color {
+    x: 0.078
+    y: 0.09
+    z: 0.106
+  }
+  type: TYPE_TEXT
+  text: "SKIN SHOP"
+  font: "system_font"
+  id: "shop_text"
+  parent: "shop_fill"
+  inherit_alpha: true
+}
+nodes {
+  position {
+    y: -540
+  }
+  size {
+    x: 320
+    y: 84
+  }
+  color {
+    x: 1
+    y: 1
+    z: 1
+  }
+  type: TYPE_BOX
+  id: "brand_button"
+  parent: "content_container"
+  inherit_alpha: false
+  alpha: 0
+}
+nodes {
+  position {
+    x: -100
+  }
+  size {
+    x: 76
+    y: 76
+  }
+  type: TYPE_BOX
+  texture: "mpix/brand_logo"
+  id: "brand_badge"
+  parent: "brand_button"
+  inherit_alpha: false
+}
+nodes {
+  position {
+    x: -52
+  }
+  scale {
+    x: 0.75
+    y: 0.75
+  }
+  size {
+    x: 300
+    y: 40
+  }
+  color {
+    x: 1
+    y: 1
+    z: 1
+  }
+  type: TYPE_TEXT
+  text: "by 7om32"
+  font: "system_font"
+  id: "brand_text"
+  pivot: PIVOT_W
+  parent: "brand_button"
+  inherit_alpha: false
+}
+nodes {
+  position {
+    x: 285
+    y: 520
+  }
+  size {
+    x: 108
+    y: 60
+  }
+  color {
+    x: 0.043
+    y: 0.047
+    z: 0.055
+  }
+  type: TYPE_BOX
+  texture: "mpix/pill"
+  id: "lang_shadow"
+  xanchor: XANCHOR_RIGHT
+  yanchor: YANCHOR_TOP
+  parent: "bg"
+  inherit_alpha: true
+  alpha: 0.85
+  slice9 {
+    x: 16.0
+    y: 16.0
+    z: 16.0
+    w: 16.0
+  }
+  material: "pixel"
+}
+nodes {
+  position {
+    y: 4
+  }
+  size {
+    x: 108
+    y: 60
+  }
+  color {
+    x: 0.651
+    y: 0.886
+    z: 0.18
+  }
+  type: TYPE_BOX
+  texture: "mpix/pill"
+  id: "lang_button"
+  parent: "lang_shadow"
+  inherit_alpha: false
+  slice9 {
+    x: 16.0
+    y: 16.0
+    z: 16.0
+    w: 16.0
+  }
+  material: "pixel"
+}
+nodes {
+  size {
+    x: 100
+    y: 52
+  }
+  color {
+    x: 0.165
+    y: 0.184
+    z: 0.212
+  }
+  type: TYPE_BOX
+  texture: "mpix/pill"
+  id: "lang_fill"
+  parent: "lang_button"
+  inherit_alpha: false
+  slice9 {
+    x: 16.0
+    y: 16.0
+    z: 16.0
+    w: 16.0
+  }
+  material: "pixel"
+}
+nodes {
+  scale {
+    x: 1
+    y: 1
+  }
+  size {
+    x: 80
+    y: 50
+  }
+  color {
+    x: 1
+    y: 1
+    z: 1
+  }
+  type: TYPE_TEXT
+  text: "EN"
+  font: "system_font"
+  id: "lang_text"
+  parent: "lang_fill"
+  inherit_alpha: true
+}
+material: "/builtins/materials/gui.material"
+adjust_reference: ADJUST_REFERENCE_PARENT
+materials {
+  name: "pixel"
+  material: "/main/menu/menu_pixel.material"
+}
+materials {
+  name: "shimmer"
+  material: "/main/menu/version_shimmer.material"
+}

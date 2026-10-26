@@ -1,0 +1,20 @@
+-- spark.script
+-- Micro-spark / dust puff spawned at ball-shard contact point.
+
+function init(self)
+    go.set(".", "euler.z", math.random() * 360.0)
+    go.set_scale(vmath.vector3(0.25, 0.25, 1.0))
+    
+    -- Warm pastel golden spark tint
+    pcall(function()
+        go.set("#sprite", "tint", vmath.vector4(1.0, 0.95, 0.70, 1.0))
+    end)
+
+    -- Rapid burst & fade
+    go.animate(".", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(0.85, 0.85, 1.0), go.EASING_OUTQUAD, 0.06, 0, function()
+        go.animate(".", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(0.15, 0.15, 1.0), go.EASING_INQUAD, 0.09)
+        go.animate("#sprite", "tint.w", go.PLAYBACK_ONCE_FORWARD, 0.0, go.EASING_INQUAD, 0.09, 0, function()
+            go.delete()
+        end)
+    end)
+end

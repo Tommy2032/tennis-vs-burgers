@@ -1,0 +1,216 @@
+local intro_cfg = require "main.intro.intro_config"
+local game_mode = require "main.game_mode"
+
+local GAME_MUSIC = "game:/game_manager#sound_music"
+local INTRO_GUI = "intro:/gui#intro"
+local STORY_GUI = "story_level1:/director#gui"
+
+local function cancel_time_scale(self)
+    if self.time_timer then
+        timer.cancel(self.time_timer)
+        self.time_timer = nil
+    end
+end
+
+-- Global hit-stop / slow-mo for the game (juice.time_scale): steps = { {factor, real_seconds}, ... },
+-- back to 1 after the last one. Runs here, outside the game proxy, so a factor of 0 can end.
+local function run_time_steps(self, steps, i)
+    cancel_time_scale(self)
+    if self.current_proxy ~= "#game_proxy" then return end
+    local s = steps and steps[i]
+    if not s then
+        msg.post("#game_proxy", "set_time_step", { factor = 1, mode = 0 })
+        return
+    end
+    msg.post("#game_proxy", "set_time_step", { factor = s[1], mode = 0 })
+    self.time_timer = timer.delay(s[2], false, function()
+        self.time_timer = nil
+        run_time_steps(self, steps, i + 1)
+    end)
+end
+
+local function unload_proxy(self)
+    cancel_time_scale(self)
+    if self.current_proxy then
+        msg.post(self.current_proxy, "release_input_focus")
+        msg.post(self.current_proxy, "disable")
+        msg.post(self.current_proxy, "final")
+        msg.post(self.current_proxy, "unload")
+        self.current_proxy = nil
+    end
+end
+
+-- ── Intro ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+-- show_intro { replay = bool }: the intro plays in its own proxy. On the first run level 1 preloads in the background
+-- (async_load, not initialised) and starts the moment the intro reports "intro_done"; a replay returns to the menu.
+-- The intro proxy stays loaded a little longer ("intro_release") so its ambience can fade out over level 1.
+
+local function unload_intro(self)
+    if self.intro_loaded then
+        msg.post("#intro_proxy", "disable")
+        msg.post("#intro_proxy", "final")
+        msg.post("#intro_proxy", "unload")
+        self.intro_loaded = false
+    end
+end
+
+-- reveal_gui: the GUI whose black fades away over the running level (cutscene or Story Level 1 opening);
+-- false = none (show_level1: nothing was played before the level)
+local function start_game(self, reveal_gui)
+    self.current_proxy = "#game_proxy"
+    msg.post("#game_proxy", "set_time_step", { factor = 1, mode = 0 })
+    msg.post("#game_proxy", "init")
+    msg.post("#game_proxy", "enable")
+    msg.post("#game_proxy", "acquire_input_focus")
+    -- level music fades in under the intro's fading ambience (the level itself is untouched)
+    self.music_fade = { t = 0, d = intro_cfg.T.game_music_fade_in }
+    if reveal_gui ~= false then pcall(msg.post, reveal_gui or INTRO_GUI, "reveal") end
+end
+
+-- ── Story Level 1 opening ──────────────────────────────────────────────────────────────────────────────
+-- show_story (or the cutscene's "intro_done" in story mode): main/story/level1_intro plays in its own proxy while the
+-- game preloads; "story_intro_done" starts the level under its black screen, "story_intro_release" unloads it.
+
+local function unload_story(self)
+    if self.story_loaded then
+        msg.post("#story_proxy", "disable")
+        msg.post("#story_proxy", "final")
+        msg.post("#story_proxy", "unload")
+        self.story_loaded = false
+    end
+end
+
+local function load_story(self)
+    self.story = { game_ready = self.story_game_ready or false, done = false }
+    self.story_game_ready = nil
+    self.story_loaded = true
+    self.current_proxy = "#story_proxy"
+    msg.post("#story_proxy", "load")
+end
+
+function init(self)
+    msg.post(".", "acquire_input_focus")
+    self.current_proxy = nil
+    -- TMPTEST: html5 ?l1&from=<state>&seed=N&z=0.5 starts Level 1 directly (remove before release)
+    local q = html5 and html5.run("location.search") or ""
+    if q:find("l1") then
+        _G.L1_TEST = { from = q:match("from=([%w_]+)"), seed = tonumber(q:match("seed=(%d+)")), z = tonumber(q:match("z=([%d%.]+)")), auto = q:find("auto") ~= nil }
+        require("main.game_mode").set("level1", 1)
+        msg.post("#", "show_level1")
+        return
+    end
+    msg.post("#", "show_menu")
+end
+
+function update(self, dt)
+    local f = self.music_fade
+    if f then
+        f.t = f.t + dt
+        local k = math.min(1, f.t / f.d)
+        pcall(sound.set_gain, GAME_MUSIC, 0.15 + 0.85 * k * k)
+        if k >= 1 then self.music_fade = nil end
+    end
+end
+
+function on_message(self, message_id, message, sender)
+    if message_id == hash("show_menu") then
+        unload_proxy(self)
+        msg.post("#menu_proxy", "load")
+        self.current_proxy = "#menu_proxy"
+    elseif message_id == hash("show_game") then
+        unload_proxy(self)
+        msg.post("#game_proxy", "load")
+        self.current_proxy = "#game_proxy"
+    elseif message_id == hash("show_level1") then
+        -- Level 1 straight away (no cutscene before it): the game proxy in game_mode.LEVEL1, set by the menu.
+        -- main/level1/level1_director.script plays the opening; start_game runs it without a black screen to reveal
+        unload_proxy(self)
+        self.level_start = true
+        msg.post("#game_proxy", "load")
+        self.current_proxy = "#game_proxy"
+    elseif message_id == hash("show_level2") then
+        -- Level 2, the night forest runner: its own proxy (main/level2/level2.collection); the director switches the
+        -- render script to the low-res pixel mode and back
+        unload_proxy(self)
+        game_mode.set(game_mode.LEVEL2, 2)
+        msg.post("#level2_proxy", "load")
+        self.current_proxy = "#level2_proxy"
+    elseif message_id == hash("show_intro") then
+        unload_proxy(self)
+        -- story = true (cutscene 1 of the Story flow) is only a label now: both end in the game proxy, whose mode
+        -- (game_mode.LEVEL1 or FREE) the menu set before
+        self.intro = { replay = message.replay and true or false, story = message.story and true or false,
+                       game_ready = false, done = false }
+        msg.post("#intro_proxy", "load")
+        self.intro_loaded = true
+        self.current_proxy = "#intro_proxy"
+        if not self.intro.replay then msg.post("#game_proxy", "async_load") end
+    elseif message_id == hash("show_story") then
+        -- Old Story opening (night scene). Nothing sends this any more: cutscene 1 and the menu lead to Level 1
+        -- (show_level1); kept with story_proxy and main/story/ in case the art is reused.
+        unload_proxy(self)
+        load_story(self)
+        msg.post("#game_proxy", "async_load")
+    elseif message_id == hash("intro_done") then
+        local intro = self.intro
+        if not intro then return end
+        intro.done = true
+        msg.post("#intro_proxy", "release_input_focus")
+        self.current_proxy = nil
+        if intro.replay then
+            self.intro = nil
+            unload_intro(self)
+            msg.post("#", "show_menu")
+        elseif intro.game_ready then   -- cutscene 1 -> (black) -> Level 1 (game proxy, game_mode.LEVEL1 set by the menu)
+            self.intro = nil
+            start_game(self)
+        end                                   -- else: proxy_loaded of the game starts it
+    elseif message_id == hash("intro_release") then
+        unload_intro(self)
+    elseif message_id == hash("story_intro_done") then
+        local story = self.story
+        if not story then return end
+        story.done = true
+        msg.post("#story_proxy", "release_input_focus")
+        self.current_proxy = nil
+        if story.game_ready then
+            self.story = nil
+            start_game(self, STORY_GUI)
+        end                                   -- else: proxy_loaded of the game starts it
+    elseif message_id == hash("story_intro_release") then
+        unload_story(self)
+    elseif message_id == hash("proxy_loaded") then
+        if sender == msg.url("#game_proxy") then
+            -- preloaded during the cutscene / the Level 1 opening: wait until it is over
+            local intro, story = self.intro, self.story
+            if self.level_start then
+                self.level_start = nil
+                start_game(self, false)   -- nothing was played before: no black screen to reveal
+                return
+            elseif intro then
+                intro.game_ready = true
+                if intro.done then
+                    self.intro = nil
+                    start_game(self)
+                end
+                return
+            elseif story then
+                story.game_ready = true
+                if story.done then
+                    self.story = nil
+                    start_game(self, STORY_GUI)
+                end
+                return
+            end
+        end
+        msg.post(sender, "set_time_step", { factor = 1, mode = 0 })
+        msg.post(sender, "init")
+        msg.post(sender, "enable")
+        msg.post(sender, "acquire_input_focus")
+        if sender == msg.url("#story_proxy") then
+            pcall(msg.post, INTRO_GUI, "reveal")   -- the cutscene's black fades away over the night scene
+        end
+    elseif message_id == hash("time_scale") then
+        run_time_steps(self, message.steps, 1)
+    end
+end

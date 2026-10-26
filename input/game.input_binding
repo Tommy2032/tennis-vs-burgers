@@ -1,0 +1,60 @@
+key_trigger {
+  input: KEY_F1
+  action: "filter_toggle"
+}
+key_trigger {
+  input: KEY_LEFT
+  action: "skin_left"
+}
+key_trigger {
+  input: KEY_RIGHT
+  action: "skin_right"
+}
+key_trigger {
+  input: KEY_A
+  action: "car_left"
+}
+key_trigger {
+  input: KEY_D
+  action: "car_right"
+}
+key_trigger {
+  input: KEY_ENTER
+  action: "skin_ok"
+}
+key_trigger {
+  input: KEY_ESC
+  action: "skin_back"
+}
+key_trigger {
+  input: KEY_SPACE
+  action: "intro_next"
+}
+gamepad_trigger {
+  input: GAMEPAD_RPAD_DOWN
+  action: "intro_next"
+}
+gamepad_trigger {
+  input: GAMEPAD_RPAD_RIGHT
+  action: "intro_skip"
+}
+key_trigger {
+  input: KEY_UP
+  action: "l2_up"
+}
+key_trigger {
+  input: KEY_W
+  action: "l2_up"
+}
+key_trigger {
+  input: KEY_DOWN
+  action: "l2_down"
+}
+key_trigger {
+  input: KEY_S
+  action: "l2_down"
+}
+mouse_trigger {
+  input: MOUSE_BUTTON_1
+  action: "touch"
+}

@@ -1,0 +1,391 @@
+animations {
+  id: "l1_climb_out_A"
+  images {
+    image: "/assets/level1/climb/l1_climb_out_A_01.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_A_02.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_A_03.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_A_04.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_A_05.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_A_06.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_A_07.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_A_08.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_A_09.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_A_10.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_A_11.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_A_12.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_A_13.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_A_14.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_A_15.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_A_16.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_A_17.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_A_18.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_A_19.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_A_20.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_A_21.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_A_22.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_A_23.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_A_24.png"
+  }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 24
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_climb_out_B"
+  images {
+    image: "/assets/level1/climb/l1_climb_out_B_01.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_B_02.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_B_03.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_B_04.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_B_05.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_B_06.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_B_07.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_B_08.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_B_09.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_B_10.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_B_11.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_B_12.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_B_13.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_B_14.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_B_15.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_B_16.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_B_17.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_B_18.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_B_19.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_B_20.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_B_21.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_B_22.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_B_23.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_B_24.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_B_25.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_B_26.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_B_27.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_B_28.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_B_29.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_B_30.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_B_31.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_B_32.png"
+  }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 24
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_climb_out_C"
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_01.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_02.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_03.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_04.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_05.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_06.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_07.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_08.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_09.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_10.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_11.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_12.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_13.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_14.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_15.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_16.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_17.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_18.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_19.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_20.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_21.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_22.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_23.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_24.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_25.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_26.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_27.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_28.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_29.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_30.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_31.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_32.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_33.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_34.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_35.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_36.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_37.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_38.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_39.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_C_40.png"
+  }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 24
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_climb_out_D"
+  images {
+    image: "/assets/level1/climb/l1_climb_out_D_01.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_D_02.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_D_03.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_D_04.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_D_05.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_D_06.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_D_07.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_D_08.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_D_09.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_D_10.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_D_11.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_D_12.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_D_13.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_D_14.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_D_15.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_D_16.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_D_17.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_D_18.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_D_19.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_D_20.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_D_21.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_D_22.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_D_23.png"
+  }
+  images {
+    image: "/assets/level1/climb/l1_climb_out_D_24.png"
+  }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 24
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+margin: 0
+extrude_borders: 2
+inner_padding: 0

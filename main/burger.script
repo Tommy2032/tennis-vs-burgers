@@ -1,0 +1,744 @@
+-- burger.script
+-- Controls individual scurrying arcade burger monsters in the "Wall of Death".
+-- Features:
+-- 1. 8-frame run cycle (desynced between burgers), fixed on the zone centre.
+-- 2. "BURGER EATS THING": a crate or the player touching the burger is swallowed whole
+--    (anticipation -> snap open -> lunge -> chomp + hit-stop -> gulp -> burp -> run).
+-- 3. Jumps over a traffic car in its lane: run -> telegraph (wind-up) -> jump -> run.
+--
+-- Eat API (any script):
+--   msg.post(burger_url, "eat_target", { target = <id or url>, kind = "crate" | "player" })
+--   -> the target gets "eat_grabbed" { burger = <id> } on its script (#obstacle / #player)
+--   -> at the CHOMP frame a crate is deleted, the player gets "eat_swallowed"
+--   -> the sender gets "eat_finished" { target = <id>, kind = <string> } when the burger is back to running
+-- Contacts with the player / crates start the same sequence. Frames, motion tracks and event frames
+-- come from main/burger_eat_timeline.lua (generated with the art by tools/render_chomp.js).
+
+local visual = require "main.visual_config"
+local juice = require "main.juice"
+local TL = require "main.burger_eat_timeline"
+local game_mode = require "main.game_mode"
+local S = visual.BURGER_SCALE     -- go scale; every scale below is relative to it
+
+-- Jump over traffic
+local TELEGRAPH_TIME     = 0.6    -- wind-up starts this long before the car reaches the burger
+local TELEGRAPH_PERIOD   = 0.12   -- one squash/wobble swing of the wind-up
+local TELEGRAPH_SQUASH   = vmath.vector3(1.14 * S, 0.84 * S, 1.0)  -- crouch
+local TELEGRAPH_WOBBLE   = 8      -- degrees, side-to-side "arm swing"
+-- Hop: anticipation -> flight (fast rise, long hang, fast fall) -> landing squash + damped spring.
+-- The flight is centred on the moment the car's centre passes the burger, and its length is computed
+-- from the car: (car length + burger hitbox) / car speed * JUMP_MARGIN, clamped to [JUMP_MIN, JUMP_MAX].
+local JUMP_MARGIN        = 1.15   -- spare time on top of the exact pass time
+local JUMP_MIN           = 0.45   -- s, shortest flight (fast cars)
+local JUMP_MAX           = 1.25   -- s, longest flight (slowest GAZelle)
+local BURGER_HIT_H       = 47 * 2 * S   -- px, burger hitbox height (burger.go: half-extent 47)
+local DEFAULT_CAR_LEN    = 148 * visual.CAR_SCALE   -- px, GAZelle hitbox length, used if the car does not report one
+local JUMP_HEIGHT        = 0.7 * visual.SIZE.burger.h   -- px, shift up the screen at the apex
+local JUMP_PEAK_SCALE    = 1.35   -- scale at the apex relative to normal (closer to the camera)
+local JUMP_HANG          = 3.2    -- height = 1 - |2u-1|^HANG: bigger = longer plateau, steeper rise/fall
+local JUMP_Z             = 0.2    -- drawn above the car while in the air
+local ANTIC_TIME         = 0.09   -- s, crouch right before take-off
+local ANTIC_SQUASH       = { x = 1.15, y = 0.85 }
+local RISE_STRETCH       = { x = 0.90, y = 1.12 }   -- at take-off speed, fades out towards the apex
+local FALL_STRETCH       = { x = 0.95, y = 1.07 }   -- at touch-down speed
+local JUMP_SWAY_DEG      = 4      -- degrees, gentle rocking in the air
+-- Landing is the hand-drawn flipbook "burger_land" (tools/render_sprites.js, 11 ticks @ 15 fps); the go scale stays
+-- normal. Keep LAND_TIME in step with the flipbook length: (sum of hold) / fps.
+local LAND_TIME          = 11 / 15   -- s, the "land" state (new hop may start inside it; no code squash)
+local SHADOW_JUMP_SCALE  = 0.55   -- shadow size at the apex
+local SHADOW_JUMP_ALPHA  = 0.45   -- shadow opacity factor at the apex
+local SHADOW_LAND_PULSE  = 0.35   -- shadow widens by this much at the impact, then settles
+local SHADOW_LAND_TIME   = 0.32  -- s, length of that pulse
+local LAND_DUST          = true   -- puffs and crumbs on touch-down
+local LAND_CRUMBS        = 4      -- sesame seeds / crumbs thrown out at the impact
+
+-- Level 1 chase: the same hop, tuned in level1_config.lua BURGER_JUMP (applied in init; Free Play keeps the values above)
+local RAISE_SHADOW   = false  -- Level 1: the shadow is drawn over the car the burger jumps, under the burger
+local WRENCH = {              -- the repair burger hops with the wrench in his hand
+    telegraph = hash("burger_telegraph_wrench"), jump = hash("burger_jump_wrench"), land = hash("burger_land_wrench"),
+}
+
+local function apply_level1_jump()
+    local J = require("main.level1.level1_config").BURGER_JUMP
+    TELEGRAPH_TIME, JUMP_HEIGHT, JUMP_PEAK_SCALE = J.TELEGRAPH_S, J.HEIGHT_K * visual.SIZE.burger.h, J.PEAK_SCALE
+    JUMP_MIN, JUMP_MAX, JUMP_MARGIN, RAISE_SHADOW = J.MIN_S, J.MAX_S, J.MARGIN, J.RAISE_SHADOW
+end
+
+-- hop flipbook, with the wrench variant for the burger that holds one (3D set only)
+local function hop_anim(self, kind, plain)
+    if self.has_wrench and plain then return WRENCH[kind] end
+    return plain
+end
+
+-- Eat animation
+local EAT_FPS       = TL.fps
+local EAT_LEN       = TL.length
+local FOOT_LOCAL    = visual.SIZE.burger.foot / S    -- feet in go-local px (art), kept planted while squashing
+local REACH_K       = 0.45        -- the burger covers this part of the distance to the target itself
+local REACH_MAX     = 34          -- px, longest lunge
+local AIM_MAX       = 15          -- degrees, lunge rotation toward an off-centre target
+local TARGET_TURN   = 25          -- degrees the target spins while sucked in
+local EAT_Z         = 0.003       -- an eating burger draws over its neighbours (the open mouth is wide)
+local TARGET_Z      = 0.001       -- target between the eat_back (z 0) and eat_front (z 0.002) layers
+local FLASH_GAIN    = 0.9         -- brightness pop at snap open and chomp
+local TARGET_SCRIPT = { crate = "obstacle", player = "player" }
+-- Juice per kind: camera shake px / s, and the global slow-mo (player only)
+local SHAKE = { crate = { snap = 2, chomp = 5, t = 0.25 }, player = { snap = 4, chomp = 13, t = 0.45 } }
+local SLOWMO_PRE   = { { 0.3, 0.6 } }                 -- lunge end -> chomp (fallback end after 0.6 s)
+local SLOWMO_CHOMP = { { 0.0, 0.05 }, { 0.3, 0.15 } } -- global hit-stop, then slow-mo, then normal
+local FX_FACTORY = "#fx_factory"
+-- Sounds live once on /burger_manager (snd_open, snd_chomp, snd_crack, snd_gulp, snd_burp), shared by
+-- all burgers: per-burger sound components would exceed sound.max_component_count (32)
+local SND = "/burger_manager#snd_"
+
+go.property("jump_offset", 0)
+go.property("atlas_3d", resource.atlas("/main/burger3d.atlas"))  -- used when visual.SPRITES_3D
+
+local ANIM = visual.ANIM
+
+local NORMAL_SCALE = vmath.vector3(S, S, 1.0)
+
+-- в”Ђв”Ђ Timeline data (hashed once) в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+local FRAMES = {}
+for kind, list in pairs(TL.frames) do
+    FRAMES[kind] = {}
+    for i, f in ipairs(list) do
+        FRAMES[kind][i] = { back = hash(f.back), front = f.front and hash(f.front) or false }
+    end
+end
+local EVENTS = {}
+for name, frame in pairs(TL.events) do EVENTS[#EVENTS + 1] = { frame = frame, name = name } end
+table.sort(EVENTS, function(a, b) return a.frame < b.frame end)
+local TR = TL.tracks
+
+local EASE = {
+    outQuad   = function(t) return 1 - (1 - t) * (1 - t) end,
+    inQuad    = function(t) return t * t end,
+    inOutSine = function(t) return -(math.cos(math.pi * t) - 1) * 0.5 end,
+    outBack   = function(t) local u = t - 1; return 1 + 2.70158 * u * u * u + 1.70158 * u * u end,
+}
+
+-- Keyframe track value at a fractional frame (keys: { frame, value, easing into this key })
+local function track(keys, f)
+    if f <= keys[1][1] then return keys[1][2] end
+    for i = 2, #keys do
+        local b = keys[i]
+        if f <= b[1] then
+            local a = keys[i - 1]
+            local t = (f - a[1]) / (b[1] - a[1])
+            local e = b[3] and EASE[b[3]]
+            if e then t = e(t) end
+            return a[2] + (b[2] - a[2]) * t
+        end
+    end
+    return keys[#keys][2]
+end
+
+-- Run cycle with a random phase and slightly different cadence per burger,
+-- so the four of them don't step in lockstep.
+local function play_run(self, offset)
+    pcall(function()
+        local anim_id = self.has_wrench and hash("burger_run_wrench") or ANIM.b_run
+        sprite.play_flipbook("#sprite", anim_id, nil,
+            { offset = offset or math.random(), playback_rate = self.run_rate })
+    end)
+end
+
+-- Jump flipbooks (only in the 3D set; the flat set keeps running and uses the code squash only)
+local function play_jump_anim(self, id, done)
+    if not id then return false end
+    pcall(sprite.play_flipbook, "#sprite", id, done, { playback_rate = self.run_rate })
+    return true
+end
+
+local next_car   -- Free Play: serves the queue of oncoming cars (defined after prepare_jump)
+
+local function cancel_jump_timers(self)
+    if self.telegraph_timer then timer.cancel(self.telegraph_timer) end
+    if self.jump_timer then timer.cancel(self.jump_timer) end
+    self.telegraph_timer = nil
+    self.jump_timer = nil
+end
+
+local function set_shadow_jump(self, k, a)
+    if not self.shadow then return end
+    local sh = visual.SHADOW.burger
+    local tex = visual.SHADOW_TEX
+    pcall(go.set_scale, vmath.vector3(sh.w / tex * k, sh.h / tex * k, 1), self.shadow)
+    pcall(go.set, msg.url(nil, self.shadow, "sprite"), "tint", vmath.vector4(0, 0, 0, visual.SHADOW_ALPHA * a))
+end
+
+local function reset_pose(self)
+    go.cancel_animations(".", "scale")
+    go.cancel_animations(".", "euler.z")
+    go.set_scale(NORMAL_SCALE)
+    go.set(".", "euler.z", 0)
+    if self and self.shadow then set_shadow_jump(self, 1, 1) end
+end
+
+local function start_telegraph(self)
+    self.telegraph_timer = nil
+    self.jump_state = "telegraph"
+    play_jump_anim(self, hop_anim(self, "telegraph", ANIM.b_telegraph))
+    go.cancel_animations(".", "scale")
+    go.animate(".", "scale", go.PLAYBACK_LOOP_PINGPONG, TELEGRAPH_SQUASH, go.EASING_INOUTSINE, TELEGRAPH_PERIOD)
+    go.set(".", "euler.z", -TELEGRAPH_WOBBLE)
+    go.animate(".", "euler.z", go.PLAYBACK_LOOP_PINGPONG, TELEGRAPH_WOBBLE, go.EASING_INOUTSINE, TELEGRAPH_PERIOD)
+end
+
+-- Flight time for a car of this length / speed: it must fully clear the burger's hitbox.
+local function flight_time(length, speed)
+    local t = ((length or DEFAULT_CAR_LEN) + BURGER_HIT_H) / math.max(1, speed or 1) * JUMP_MARGIN
+    return math.max(JUMP_MIN, math.min(JUMP_MAX, t))
+end
+
+-- Back to the run cycle. The last land frame equals run frame 0, so the cycle restarts at 0 without a jolt.
+local function finish_land(self)
+    if self.jump_state ~= "land" then return end
+    self.jump_state = "run"
+    reset_pose(self)
+    play_run(self, 0)
+end
+
+-- Touch-down: end of the "in the air" window (the car cannot hurt the burger before this moment);
+-- the drawn landing flipbook plays on after it
+local function land(self)
+    self.jump_offset = 0
+    self.jump_state = "land"
+    self.jump_t = 0
+    self.land_id = (self.land_id or 0) + 1
+    local id = self.land_id
+    reset_pose(self)   -- normal scale / angle: the squash is in the frames now
+    if LAND_DUST then
+        local x, y = self.base_pos.x, self.base_pos.y + FOOT_LOCAL * S + 6
+        local z = visual.z_of("burger", self.base_pos.y) - 0.0005
+        for side = -1, 1, 2 do
+            juice.fx(FX_FACTORY, vmath.vector3(x + side * 24, y, z), {
+                anim = hash("fx_dust"), vx = side * 90, drag = 4, life = 0.4, s0 = 0.5, s1 = 1.1, a0 = 0.85,
+            })
+        end
+        for i = 1, LAND_CRUMBS do   -- seeds knocked off the bun
+            local a = math.rad(math.random(20, 160))
+            juice.fx(FX_FACTORY, vmath.vector3(x + math.random(-18, 18), y + 20, visual.Z_FX + 0.02), {
+                anim = hash("fx_seed"), vx = math.cos(a) * math.random(60, 150), vy = math.sin(a) * 60,
+                vz = math.random(110, 200), g = 900, bounces = 1, spin = math.random(-700, 700), life = 0.5,
+            })
+        end
+    end
+    local land_anim = hop_anim(self, "land", ANIM.b_land)
+    local ok = land_anim and pcall(sprite.play_flipbook, "#sprite", land_anim, function()
+        if self.land_id == id then finish_land(self) end
+    end)
+    if not ok then finish_land(self) end   -- flat sprite set: no landing frames
+    next_car(self)
+end
+
+-- Crouch right before take-off (the scale itself is driven from update)
+local function start_antic(self)
+    self.jump_timer = nil
+    if self.telegraph_timer then timer.cancel(self.telegraph_timer); self.telegraph_timer = nil end
+    self.land_id = (self.land_id or 0) + 1   -- drops a pending land-flipbook callback
+    reset_pose(self)
+    self.jump_state = "antic"
+    self.jump_t = 0
+end
+
+local function start_flight(self)
+    self.jump_state = "jump"
+    self.jump_t = 0
+    -- the 8 jump frames are spread over the whole flight (rate 1 = 16 fps = 0.5 s)
+    if ANIM.b_jump then
+        pcall(sprite.play_flipbook, "#sprite", hop_anim(self, "jump", ANIM.b_jump), nil, { playback_rate = 0.5 / self.jump_T })
+    end
+end
+
+-- Applies scale / rotation / height offset / shadow for the current hop state (called from update)
+local function update_hop(self, dt, pos)
+    local st = self.jump_state
+    local sx, sy, rot, dy = S, S, 0, 0
+    self.jump_t = self.jump_t + dt
+
+    if st == "antic" then
+        local k = math.min(1, self.jump_t / ANTIC_TIME)
+        k = EASE.outQuad(k)
+        sx = S * (1 + (ANTIC_SQUASH.x - 1) * k)
+        sy = S * (1 + (ANTIC_SQUASH.y - 1) * k)
+        dy = -FOOT_LOCAL * (sy - S)          -- feet stay planted
+        if self.jump_t >= ANTIC_TIME then start_flight(self) end
+    elseif st == "jump" then
+        local u = math.min(1, self.jump_t / self.jump_T)
+        local x = 2 * u - 1
+        local ax = math.abs(x)
+        local h = 1 - ax ^ JUMP_HANG                 -- fast rise, long plateau, fast fall
+        local v = ax ^ (JUMP_HANG - 1)               -- normalised vertical speed (1 at take-off / touch-down)
+        local grow = 1 + (JUMP_PEAK_SCALE - 1) * h
+        local str = (x < 0) and RISE_STRETCH or FALL_STRETCH
+        sx = S * grow * (1 + (str.x - 1) * v)
+        sy = S * grow * (1 + (str.y - 1) * v)
+        rot = math.sin(2 * math.pi * u) * JUMP_SWAY_DEG
+        dy = JUMP_HEIGHT * h
+        self.jump_offset = dy
+        set_shadow_jump(self, 1 - (1 - SHADOW_JUMP_SCALE) * h, 1 - (1 - SHADOW_JUMP_ALPHA) * h)
+        if u >= 1 then land(self); return end   -- land() already reset scale and angle
+    elseif st == "land" then
+        -- the sprite does the squashing; here only the shadow pulses (wider at the impact, then back)
+        local p = math.sin(math.pi * math.min(1, self.jump_t / SHADOW_LAND_TIME))
+        set_shadow_jump(self, 1 + SHADOW_LAND_PULSE * p, 1 + 0.3 * p)
+        if self.jump_t >= LAND_TIME + 0.15 then finish_land(self) end   -- safety net if the flipbook callback is lost
+        return
+    else
+        return
+    end
+
+    pos.y = pos.y + dy
+    if st == "jump" then pos.z = pos.z + JUMP_Z end
+    self.v_scale.x, self.v_scale.y = sx, sy
+    go.set_scale(self.v_scale)
+    go.set(".", "euler.z", rot)
+end
+
+-- A car will reach this burger in arrive_in seconds: wind up, then hop so the apex
+-- matches the car passing underneath. Ignored while already busy with another car or eating.
+-- A car of the given length and speed reaches the burger's row (centre) in arrive_in seconds: the flight is
+-- centred on that moment. A new hop may interrupt the landing spring, never a wind-up or a flight.
+local function prepare_jump(self, arrive_in, length, speed)
+    local state = self.jump_state
+    if self.eat or (state ~= "run" and state ~= "land") or self.telegraph_timer or self.jump_timer then return end
+    local T = flight_time(length, speed)
+    self.jump_T = T
+    local jump_at = math.max(0, arrive_in - T * 0.5 - ANTIC_TIME)
+    local telegraph_at = math.max(0, arrive_in - TELEGRAPH_TIME - T * 0.5)
+    if telegraph_at < jump_at then
+        self.telegraph_timer = timer.delay(telegraph_at, false, start_telegraph)
+    end
+    self.jump_timer = timer.delay(jump_at, false, start_antic)
+end
+
+-- Free Play cars follow each other closely (main/free_traffic.lua MIN_HEADWAY_S), so a car announced while the burger is
+-- still busy with the previous one is queued (sorted by arrival) and served as soon as the burger can hop again.
+-- Level 1 sends no queue flag: its cars use prepare_jump directly, as before.
+next_car = function(self)
+    local q = self.car_queue
+    if #q == 0 or self.eat then return end
+    local state = self.jump_state
+    if (state ~= "run" and state ~= "land") or self.telegraph_timer or self.jump_timer then return end
+    while #q > 0 do
+        local c = table.remove(q, 1)
+        if c.at + flight_time(c.length, c.speed) * 0.5 > self.clock then   -- else it has already passed
+            prepare_jump(self, math.max(0, c.at - self.clock), c.length, c.speed)
+            return
+        end
+    end
+end
+
+local function queue_car(self, arrive_in, length, speed)
+    local q = self.car_queue
+    local c = { at = self.clock + arrive_in, length = length, speed = speed }
+    local i = #q + 1
+    while i > 1 and q[i - 1].at > c.at do i = i - 1 end
+    table.insert(q, i, c)
+    next_car(self)
+end
+
+-- в”Ђв”Ђ FX в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+local function fx(name, x, y, z, props)
+    props.anim = hash(name)
+    return juice.fx(FX_FACTORY, vmath.vector3(x, y, z), props)
+end
+local function rnd(a, b) return a + math.random() * (b - a) end
+
+local SPLINTERS = { "fx_splinter_long_1", "fx_splinter_long_2", "fx_splinter_thin", "fx_chip_1", "fx_chip_2" }
+local PAINTED   = { "fx_plank_1", "fx_plank_2", "fx_splinter_paint" }
+local WHITE = vmath.vector4(1, 1, 1, 1)
+
+-- Crate burst: mostly sideways along the lanes, some up the screen and back, gravity + one bounce
+local function splinter_burst(x, y, paint, count)
+    local z = visual.Z_FX + 0.01
+    for i = 1, count do
+        local side = (i % 2 == 0) and -1 or 1
+        local r = math.random()
+        local a
+        if r < 0.65 then a = math.rad(rnd(-35, 35))
+        elseif r < 0.9 then a = math.rad(rnd(55, 125))
+        else a = math.rad(rnd(-120, -60)) end
+        local sp = rnd(260, 520)
+        local painted = paint and math.random() < 0.4
+        local list = painted and PAINTED or SPLINTERS
+        fx(list[math.random(#list)], x, y, z + i * 0.0001, {
+            tint = painted and paint or WHITE,
+            vx = math.cos(a) * sp * side, vy = math.sin(a) * sp,
+            vz = rnd(120, 260), g = 900, bounces = math.random() < 0.5 and 1 or 0, drag = 2.5,
+            spin = rnd(-1100, 1100), life = rnd(0.55, 0.8), s0 = rnd(0.85, 1.25), s1 = 0.6, fade = 0.35,
+        })
+    end
+    for i = 1, 4 do
+        local a = math.random() * math.pi * 2
+        fx("fx_sawdust", x + math.cos(a) * 14, y + math.sin(a) * 8, z, {
+            vx = math.cos(a) * 70, vy = math.sin(a) * 40, drag = 3, life = 0.45, s0 = 0.6, s1 = 1.4, a0 = 0.9, fade = 0.6,
+        })
+    end
+end
+
+local function on_antic(self, e, x, y, z)
+    local ground = y + FOOT_LOCAL * S
+    for side = -1, 1, 2 do
+        fx("fx_dust", x + side * 26, ground, z - 0.0005, { vx = side * 70, drag = 4, life = 0.35, s0 = 0.5, s1 = 1.0, a0 = 0.85 })
+    end
+end
+
+local function on_snap(self, e, x, y, z)
+    juice.sfx(SND .. "open", 0.8)
+    juice.shake(SHAKE[e.kind].snap, 0.18)
+    fx("fx_ring", x, y + 20, visual.Z_FX, { life = 0.22, s0 = 0.5, s1 = 1.9, a0 = 0.9, fade = 0.7 })
+    fx("fx_lines", x, y + 30, visual.Z_FX, { life = 0.16, s0 = 0.8, s1 = 1.3, fade = 0.5 })
+    for i = 1, 5 do
+        local a = math.rad(rnd(30, 150))
+        fx("fx_seed", x + rnd(-20, 20), y + 60, visual.Z_FX + 0.02, {
+            vx = math.cos(a) * rnd(120, 260), vy = math.sin(a) * 120, vz = rnd(150, 260), g = 900, bounces = 1,
+            spin = rnd(-900, 900), life = 0.7,
+        })
+    end
+    if e.kind == "player" then
+        fx("fx_flash", visual.CAM_X, visual.CAM_Y, 0.95, { s0 = visual.VIEW_W / 12, s1 = visual.VIEW_W / 12, life = 0.05, a0 = 0.45, fade = 1 })
+    end
+end
+
+local function on_pre_chomp(self, e)
+    if e.kind == "player" then juice.time_scale(SLOWMO_PRE) end
+end
+
+local function remove_target(self, e)
+    if e.gone then return end
+    e.gone = true
+    if e.kind == "crate" then
+        pcall(go.delete, e.target)
+    else
+        pcall(msg.post, e.target_script, "eat_swallowed", { burger = go.get_id() })
+    end
+end
+
+local function on_chomp(self, e, x, y, z)
+    remove_target(self, e)
+    juice.sfx(SND .. "chomp", 1.0)   -- the loudest sound of the sequence
+    juice.shake(SHAKE[e.kind].chomp, SHAKE[e.kind].t)
+    local my = y + 18
+    if e.kind == "crate" then
+        juice.sfx(SND .. "crack", 0.75)
+        splinter_burst(x, my, e.paint, 12)
+        e.hold = TL.hitstop_frames   -- local hit-stop: a crate chomp must not freeze the whole game
+    else
+        juice.time_scale(SLOWMO_CHOMP)
+        local side = math.random() < 0.5 and -1 or 1
+        fx("fx_racket", x + side * 10, my + 22, visual.Z_FX + 0.03, {
+            vx = side * 230, vy = 40, vz = 380, g = 1100, bounces = 1, drag = 1.5, spin = -side * 760, life = 1.2, fade = 0.25,
+        })
+        fx("fx_ball", x - side * 8, my + 22, visual.Z_FX + 0.03, {
+            vx = -side * 190, vy = 60, vz = 300, g = 1100, bounces = 2, drag = 1, spin = 300, life = 1.1, fade = 0.3,
+        })
+        fx("fx_flash", visual.CAM_X, visual.CAM_Y, 0.95, { s0 = visual.VIEW_W / 12, s1 = visual.VIEW_W / 12, life = 0.07, a0 = 0.7, fade = 1 })
+    end
+    fx("fx_ring", x, my - 8, visual.Z_FX, { life = 0.18, s0 = 0.4, s1 = 1.3, a0 = 0.8, fade = 0.7 })
+    for i = 1, 3 do
+        fx("fx_crumb", x + rnd(-25, 25), my - 13, visual.Z_FX + 0.02, { vx = rnd(-90, 90), vz = rnd(100, 180), g = 900, spin = 400, life = 0.5 })
+    end
+    local txt = fx("fx_chomp_text", x, y + 95, visual.Z_FX + 0.05, {
+        vy = 25, life = 0.6, s1 = e.kind == "player" and 1.0 or 0.75, pop = true, fade = 0.3,
+    })
+    if txt then pcall(go.set, txt, "euler.z", rnd(-10, 10)) end
+end
+
+local function on_gulp(self, e) juice.sfx(SND .. "gulp", 0.6) end
+
+local function on_burp(self, e, x, y, z)
+    juice.sfx(SND .. "burp", 0.55)
+    fx("fx_burp", x + 4, y - 18, visual.Z_FX, { vy = -28, life = 0.6, s0 = 0.4, s1 = 1.25, a0 = 0.95, fade = 0.5, spin = 20 })
+end
+
+local EVENT_FN = { antic = on_antic, snap = on_snap, pre_chomp = on_pre_chomp, chomp = on_chomp, gulp = on_gulp, burp = on_burp }
+
+-- в”Ђв”Ђ Eat sequence в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+local function show_eat_sprites(self, on)
+    msg.post("#sprite", on and "disable" or "enable")
+    msg.post("#eat_back", on and "enable" or "disable")
+    if not on then msg.post("#eat_front", "disable") end
+    self.front_on = false
+end
+
+local function set_pose(self, kind, f)
+    local fr = FRAMES[kind][f]
+    sprite.play_flipbook("#eat_back", fr.back)
+    if fr.front then
+        if not self.front_on then msg.post("#eat_front", "enable"); self.front_on = true end
+        sprite.play_flipbook("#eat_front", fr.front)
+    elseif self.front_on then
+        msg.post("#eat_front", "disable")
+        self.front_on = false
+    end
+end
+
+local function finish_eat(self)
+    local e = self.eat
+    self.eat = nil
+    remove_target(self, e)
+    show_eat_sprites(self, false)
+    reset_pose(self)
+    play_run(self, 0)   -- the last eat frame is walk frame 0: the loop resumes seamlessly
+    self.tint.x, self.tint.y, self.tint.z = 1, 1, 1
+    go.set("#eat_back", "tint", self.tint)
+    go.set("#eat_front", "tint", self.tint)
+    if e.reply_to then
+        pcall(msg.post, e.reply_to, "eat_finished", { target = e.target, kind = e.kind })
+    end
+end
+
+-- A crate that touches a burger already busy eating: crunched on the spot, no full sequence
+local function quick_munch(self, target)
+    local ok, p = pcall(go.get_position, target)
+    if not ok then return end
+    pcall(go.delete, target)
+    juice.sfx(SND .. "crack", 0.6)
+    splinter_burst(p.x, p.y - 20, nil, 6)
+end
+
+local function start_eat(self, target, kind, reply_to)
+    if not TARGET_SCRIPT[kind] or not target then return end
+    -- normalise to the game object id (hash, url or string path)
+    local id = types.is_hash(target) and target or (types.is_url(target) and target.path) or go.get_id(target)
+    local ok, exists = pcall(go.exists, id)
+    if not ok or not exists then return end
+
+    if self.eat then
+        if self.eat.target == id then return end
+        if kind == "player" and self.eat.kind == "crate" then
+            -- the player outranks a crate: crunch the crate now and start over
+            local old = self.eat
+            remove_target(self, old)
+            splinter_burst(self.base_pos.x, self.base_pos.y + 18, old.paint, 8)
+            self.eat = nil
+        else
+            if kind == "crate" then quick_munch(self, target) end
+            return
+        end
+    end
+
+    -- leave whatever the burger was doing (wind-up, hop over a car, old munch)
+    cancel_jump_timers(self)
+    go.cancel_animations("#burger", "jump_offset")
+    self.jump_offset = 0
+    self.jump_state = "run"
+    if self.revert_timer then timer.cancel(self.revert_timer); self.revert_timer = nil end
+    reset_pose(self)
+
+    local tp = go.get_position(id)
+    local throat_y = self.base_pos.y + TL.throat.y * S
+    local dx, dy = tp.x - self.base_pos.x, math.max(1, tp.y - throat_y)
+    local aim = math.deg(math.atan2(dx, dy))
+    self.eat = {
+        target = id, kind = kind, reply_to = reply_to,
+        target_script = msg.url(nil, id, TARGET_SCRIPT[kind]),
+        t = 0, hold = 0, next_ev = 1, pose = 0,
+        start = tp, start_scale = go.get_scale(id),
+        reach = math.max(0, math.min(REACH_MAX, (tp.y - throat_y) * REACH_K)),
+        aim = -math.max(-AIM_MAX, math.min(AIM_MAX, aim)),   -- target to the right -> turn clockwise
+        tsign = math.random() < 0.5 and -1 or 1,
+    }
+    pcall(msg.post, self.eat.target_script, "eat_grabbed", { burger = go.get_id() })
+    show_eat_sprites(self, true)
+end
+
+local function update_eat(self, dt)
+    local e = self.eat
+    -- advance the 60 fps timeline (frozen during the local hit-stop)
+    if e.hold > 0 then
+        e.hold = e.hold - dt * EAT_FPS
+    else
+        e.t = e.t + dt * EAT_FPS
+    end
+    local t = e.t
+    if t >= EAT_LEN then
+        finish_eat(self)
+        return false
+    end
+
+    local f = math.floor(t) + 1
+    if f ~= e.pose then
+        e.pose = f
+        set_pose(self, e.kind, f)
+    end
+
+    local base = self.base_pos
+    local sx, sy = track(TR.sx, t) * S, track(TR.sy, t) * S
+    local trem = track(TR.tremble, t) * ((f % 2 == 0) and 1 or -1)
+    local pos = self.v_pos
+    pos.x = base.x + trem
+    pos.y = base.y + track(TR.lunge, t) * e.reach + (-FOOT_LOCAL) * (sy - S)
+    pos.z = visual.z_of("burger", base.y) + EAT_Z
+    go.set_position(pos)
+    self.v_scale.x, self.v_scale.y = sx, sy
+    go.set_scale(self.v_scale)
+    go.set(".", "euler.z", track(TR.rot, t) + track(TR.aim, t) * e.aim)
+    local fl = 1 + track(TR.flash, t) * FLASH_GAIN
+    self.tint.x, self.tint.y, self.tint.z = fl, fl, fl
+    go.set("#eat_back", "tint", self.tint)
+    if self.front_on then go.set("#eat_front", "tint", self.tint) end
+    visual.shadow_follow(self.shadow, "burger", base)
+
+    -- events (fire once each, in order)
+    while EVENTS[e.next_ev] and t >= EVENTS[e.next_ev].frame do
+        local fn = EVENT_FN[EVENTS[e.next_ev].name]
+        e.next_ev = e.next_ev + 1
+        if fn then fn(self, e, pos.x, base.y, pos.z) end
+    end
+
+    -- suck the target into the throat until the chomp
+    if not e.gone then
+        local pull = track(TR.pull, t)
+        local tp = self.v_tpos
+        local jit = track(TR.tjit, t) * ((f % 2 == 0) and -1 or 1)
+        tp.x = e.start.x + jit + (pos.x + TL.throat.x * sx - e.start.x) * pull
+        tp.y = e.start.y + (pos.y + TL.throat.y * sy - e.start.y) * pull
+        tp.z = pos.z + TARGET_Z
+        pcall(go.set_position, tp, e.target)
+        local k = track(TR.tscale, t)
+        self.v_tscale.x, self.v_tscale.y, self.v_tscale.z = e.start_scale.x * k, e.start_scale.y * k, e.start_scale.z
+        pcall(go.set_scale, self.v_tscale, e.target)
+        pcall(go.set, e.target, "euler.z", track(TR.trot, t) * TARGET_TURN * e.tsign)
+    end
+    return true
+end
+
+-- в”Ђв”Ђ Lifecycle в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+function init(self)
+    self.jump_state = "run"
+    self.jump_t = 0
+    self.jump_T = JUMP_MIN
+    self.clock = 0
+    self.car_queue = {}
+    self.land_id = 0
+    self.eat = nil
+    self.revert_timer = nil
+    self.run_rate = 0.9 + math.random() * 0.2
+    if game_mode.is_level1() then apply_level1_jump() end
+    -- reused every frame while eating (no per-frame allocations)
+    self.v_pos = vmath.vector3()
+    self.v_scale = vmath.vector3(S, S, 1)
+    self.v_tpos = vmath.vector3()
+    self.v_tscale = vmath.vector3()
+    self.tint = vmath.vector4(1, 1, 1, 1)
+
+    if visual.SPRITES_3D then go.set("#sprite", "image", self.atlas_3d) end
+    play_run(self)
+    msg.post("#eat_back", "disable")
+    msg.post("#eat_front", "disable")
+    self.front_on = false
+
+    -- Stays exactly on its zone centre (the old sideways drift broke the lane alignment)
+    self.base_pos = go.get_position()
+
+    go.set_scale(NORMAL_SCALE)
+    self.shadow = visual.shadow_spawn("burger", self.base_pos)
+end
+
+function update(self, dt)
+    self.clock = self.clock + dt
+    if self.eat and update_eat(self, dt) then return end
+    local pos = vmath.vector3(self.base_pos)
+    -- Dynamic Y-sorting (by the feet on the ground, not the jump height)
+    pos.z = self.base_z or visual.z_of("burger", pos.y)
+    visual.shadow_follow(self.shadow, "burger", pos)  -- the shadow stays on the ground during a hop
+    update_hop(self, dt, pos)
+    if RAISE_SHADOW and self.jump_state == "jump" and self.shadow then
+        -- over the car he jumps, under himself (the car is y-sorted around the burger's own z)
+        pcall(go.set, self.shadow, "position.z", pos.z - 0.1)
+    end
+    go.set_position(pos)
+end
+
+function final(self)
+    cancel_jump_timers(self)
+    if self.eat then remove_target(self, self.eat) end   -- never leave a half-eaten crate behind
+    visual.shadow_delete(self.shadow)
+end
+
+local function handle_collision(self, other_id, other_group)
+    -- In the air (take-off to touch-down, not the landing spring) the burger is safe from the car it jumps over
+    if self.jump_state == "jump" and other_group == hash("car") then return end
+
+    if other_group == hash("player") then
+        start_eat(self, other_id, "player")
+    elseif other_group == hash("obstacle") or other_group == hash("crate") then
+        start_eat(self, other_id, "crate")
+    end
+end
+
+function on_message(self, message_id, message, sender)
+    -- Intercept contact_point_response (Kinematic collisions)
+    if message_id == hash("contact_point_response") then
+        handle_collision(self, message.other_id, message.other_group or message.group)
+        return
+    end
+
+    -- Intercept trigger_response (Fallback for Trigger collision objects)
+    if message_id == hash("trigger_response") and message.enter then
+        handle_collision(self, message.other_id, message.other_group or message.group)
+        return
+    end
+
+    if message_id == hash("eat_target") then
+        start_eat(self, message.target, message.kind, sender)
+        return
+    end
+
+    -- Level 1 chase: the director moves the burger's rest position (it stays on its base_pos every frame)
+    if message_id == hash("set_base") then
+        self.base_pos.x, self.base_pos.y = message.x, message.y
+        self.base_z = message.z
+        return
+    end
+
+    -- Level 1 opening: the director squashes / tilts a standing burger (fixing the wheel); sx, sy are relative to
+    -- the normal scale, rot in degrees. Ignored while eating or hopping, which drive the pose themselves.
+    if message_id == hash("set_pose") then
+        if not self.eat and self.jump_state == "run" then
+            self.v_scale.x, self.v_scale.y = S * message.sx, S * message.sy
+            go.set_scale(self.v_scale)
+            go.set(".", "euler.z", message.rot or 0)
+        end
+        return
+    end
+
+    -- Level 1 chase: repair burger holds wrench while running
+    if message_id == hash("set_wrench") then
+        self.has_wrench = message.has ~= false
+        if self.jump_state == "run" and not self.eat then
+            play_run(self)
+        end
+        return
+    end
+
+    -- the crate tells its paint colour so the painted planks match it
+    if message_id == hash("eat_paint") then
+        if self.eat and message.color then self.eat.paint = message.color end
+        return
+    end
+
+    if message_id == hash("prepare_jump") then
+        if message.queue then
+            queue_car(self, message.arrive_in, message.length, message.speed)
+        else
+            prepare_jump(self, message.arrive_in, message.length, message.speed)
+        end
+        return
+    end
+
+    -- Legacy: old quick munch (nothing posts it any more; kept for compatibility)
+    if message_id == hash("play_devour_anim") then
+        if self.eat then return end
+        msg.post("#sprite", "play_animation", { id = hash("devour") })
+        if self.revert_timer then timer.cancel(self.revert_timer) end
+        self.revert_timer = timer.delay(0.3, false, function()
+            self.revert_timer = nil
+            play_run(self)
+        end)
+    end
+end

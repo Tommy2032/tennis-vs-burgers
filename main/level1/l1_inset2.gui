@@ -1,0 +1,16 @@
+script: "/main/level1/l1_inset2.gui_script"
+fonts {
+  name: "bold"
+  font: "/assets/fonts/bold_hp.font"
+}
+textures {
+  name: "intro"
+  texture: "/main/intro/intro.atlas"
+}
+textures {
+  name: "l1_inset2"
+  texture: "/main/level1/l1_inset2.atlas"
+}
+material: "/builtins/materials/gui.material"
+adjust_reference: ADJUST_REFERENCE_PARENT
+max_nodes: 128

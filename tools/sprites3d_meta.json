@@ -1,0 +1,24 @@
+{
+  "player": {
+    "w": 162,
+    "h": 174,
+    "foot": -112,
+    "centerX": 21,
+    "canvas": [
+      256,
+      256
+    ],
+    "pxPerUnit": 205.88
+  },
+  "burger": {
+    "w": 124,
+    "h": 110,
+    "foot": -62,
+    "centerX": 0,
+    "canvas": [
+      160,
+      160
+    ],
+    "pxPerUnit": 109.91
+  }
+}

@@ -1,0 +1,23 @@
+RUN: 1000 seeds (from 1), 100 m, chunks 6.0 m, warm-up 15 m, free run-up 12 m, reaction 0.60 s
+hero: lane change 1 / 2 / 3 lanes = 0.22 / 0.28 / 0.38 s, run 180 px/s, hitbox 57.4 x 96.5 px
+passable (route with the reaction rule + every rule): 1000 / 1000 (100.0%)
+hazards per 100 m (avg / min):  hazards 17.5 / 13  fries 5.3 / 1  pizza 2.2 / 0  oncoming 5.1 / 1  parked 4.9 / 0
+reaction reserve (extra widening of every danger window that still passes): min 0.25 s, avg 0.40 s
+min warning (readable -> dangerous): 0.85 s (needed 0.82 s)
+rule violations: none
+burger hops: 15.2 per 100 m (all 4 burgers), flight 0.45-1.89 s; the hero is in the hopping burger's lane for 12.0% of them
+MIN gap hero hitbox <-> nearest burger hitbox: 17.0 px at a hop apex (seed 1), 85 at rest; hero row - burger row = 180 px
+min spare time for a burger to start its hop (notice - half flight - crouch): 0.83 s (>0: the hop is centred on the car)
+fallback chunks: 398
+worst run seeds (reserve s / hazards):  655 (0.25 / 20)  748 (0.25 / 19)  53 (0.25 / 18)  645 (0.25 / 18)  427 (0.25 / 18)
+
+DRIVE: 1000 seeds (from 1), 300 m, cruise 640 px/s, lane change 0.30 s, reaction 0.60 s
+passable (ideal driver, no collision, both lanes never blocked, reaction kept): 1000 / 1000 (100.0%)
+cars per 100 m (avg / min):  oncoming 3.5 / 2.7  same-direction 2.2 / 1.0
+min reaction reserve of an overtake (spare time before the next oncoming car): 0.91 s
+min time an oncoming car is on screen before it reaches the car: 0.97 s
+worst drive seeds (reserve s):  698 (0.91)  504 (0.91)  910 (0.91)  682 (0.91)  583 (0.92)
+
+
+
+[exited with code 0]

@@ -1,0 +1,39 @@
+images {
+  image: "/assets/level1/inset/l1_burger_driver_serious_01.png"
+}
+images {
+  image: "/assets/level1/inset/l1_burger_driver_serious_02.png"
+}
+images {
+  image: "/assets/level1/inset/l1_burger_driver_serious_03.png"
+}
+images {
+  image: "/assets/level1/inset/l1_burger_driver_blink.png"
+}
+images {
+  image: "/assets/level1/inset/l1_burger_passenger_serious_01.png"
+}
+images {
+  image: "/assets/level1/inset/l1_burger_passenger_serious_02.png"
+}
+images {
+  image: "/assets/level1/inset/l1_burger_passenger_serious_03.png"
+}
+images {
+  image: "/assets/level1/inset/l1_burger_passenger_blink.png"
+}
+images {
+  image: "/assets/level1/inset/l1_burger_passenger_thumb_01.png"
+}
+images {
+  image: "/assets/level1/inset/l1_burger_passenger_thumb_02.png"
+}
+images {
+  image: "/assets/level1/inset/l1_burger_passenger_thumb_03.png"
+}
+images {
+  image: "/assets/level1/inset/l1_burger_passenger_thumb_04.png"
+}
+margin: 0
+extrude_borders: 2
+inner_padding: 0

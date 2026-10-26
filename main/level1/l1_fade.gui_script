@@ -1,0 +1,40 @@
+-- l1_fade.gui_script: the black fade of Level 1 (the opening's stage 3, the crash of the drive) and the colour flash.
+-- Render order 3: over the world and the inset (2), under the HUD (4), so the HUD is never darkened.
+-- Messages from main/level1/level1_director.script and l1_drive.lua:
+--   "fade"  { alpha, t }                      the black layer to `alpha` in t seconds
+--   "flash" { r, g, b, alpha, up, down }      a coloured layer (the red warning pulse, the white crash flash): to `alpha` in `up` s,
+--                                             back to 0 in `down` s (its own layer: it does not disturb a running fade)
+local game_mode = require "main.game_mode"
+
+local FADE_ORDER = 3
+
+function init(self)
+    gui.set_render_order(FADE_ORDER)
+    self.fade = gui.new_box_node(vmath.vector3(360, 640, 0), vmath.vector3(720 * 3, 1280 * 3, 0))
+    gui.set_color(self.fade, vmath.vector4(0, 0, 0, 0))
+    gui.set_enabled(self.fade, game_mode.is_level1())   -- Free Play: nothing to draw
+    self.flash = gui.new_box_node(vmath.vector3(360, 640, 0), vmath.vector3(720 * 3, 1280 * 3, 0))
+    gui.set_color(self.flash, vmath.vector4(1, 0, 0, 0))
+    gui.set_enabled(self.flash, game_mode.is_level1())
+end
+
+function on_message(self, message_id, message, sender)
+    if message_id == hash("fade") then
+        -- a new animation of the same property replaces a running one
+        if (message.t or 0) <= 0 then
+            local c = gui.get_color(self.fade)
+            c.w = message.alpha
+            gui.set_color(self.fade, c)
+        else
+            gui.animate(self.fade, "color.w", message.alpha, gui.EASING_INOUTQUAD, message.t)
+        end
+    elseif message_id == hash("flash") then
+        gui.cancel_animation(self.flash, "color.w")
+        local c = gui.get_color(self.flash)
+        c.x, c.y, c.z = message.r or 1, message.g or 0, message.b or 0
+        gui.set_color(self.flash, c)
+        gui.animate(self.flash, "color.w", message.alpha or 0.2, gui.EASING_OUTQUAD, message.up or 0.08, 0, function()
+            gui.animate(self.flash, "color.w", 0, gui.EASING_INQUAD, message.down or 0.3)
+        end)
+    end
+end

@@ -1,0 +1,43 @@
+animations {
+  id: "side_sea_near"
+  images {
+    image: "/assets/side/side_sea_near.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "side_sea_far"
+  images {
+    image: "/assets/side/side_sea_far.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "side_city_near"
+  images {
+    image: "/assets/side/side_city_near.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "side_city_far_a"
+  images {
+    image: "/assets/side/side_city_far_a.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "side_city_far_b"
+  images {
+    image: "/assets/side/side_city_far_b.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+margin: 0
+extrude_borders: 2
+inner_padding: 0

@@ -1,0 +1,13 @@
+{
+  "girl_player": {
+    "w": 149,
+    "h": 173,
+    "foot": -112,
+    "centerX": 20.5,
+    "canvas": [
+      256,
+      256
+    ],
+    "pxPerUnit": 208.3
+  }
+}

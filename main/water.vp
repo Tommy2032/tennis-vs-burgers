@@ -1,0 +1,17 @@
+// water.vp: one quad for the whole sea (background.script sizes it to the view).
+// UVs are taken from world coordinates, not from the sprite, so resizing the quad never moves the waves.
+uniform mediump mat4 view_proj;
+// origin.xy: world point of uv (0, 0), z: uv per world px, w: shoreline world x
+uniform highp vec4 origin;
+
+attribute highp vec4 position;
+
+varying mediump vec2 var_p;     // world position in uv units around origin.xy (kept small for mediump)
+varying mediump float var_d;    // px from the shoreline, + = out to sea
+
+void main()
+{
+    gl_Position = view_proj * vec4(position.xyz, 1.0);
+    var_p = (position.xy - origin.xy) * origin.z;
+    var_d = origin.w - position.x;
+}

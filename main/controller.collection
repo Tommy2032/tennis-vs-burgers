@@ -1,0 +1,62 @@
+name: "controller"
+scale_along_z: 0
+instances {
+  id: "test_mode"
+  prototype: "/common/test_mode.go"
+}
+instances {
+  id: "post_quad"
+  prototype: "/main/render/post_quad.go"
+}
+instances {
+  id: "pixel_quad"
+  prototype: "/main/render/pixel_quad.go"
+}
+instances {
+  id: "bloom_quad"
+  prototype: "/main/render/bloom_quad.go"
+}
+embedded_instances {
+  id: "loader"
+  data: "components {\n"
+  "  id: \"loader\"\n"
+  "  component: \"/main/loader.script\"\n"
+  "}\n"
+  "components {\n"
+  "  id: \"menu_proxy\"\n"
+  "  component: \"/main/menu.collectionproxy\"\n"
+  "}\n"
+  "components {\n"
+  "  id: \"game_proxy\"\n"
+  "  component: \"/main/game.collectionproxy\"\n"
+  "}\n"
+  "components {\n"
+  "  id: \"intro_proxy\"\n"
+  "  component: \"/main/intro/intro.collectionproxy\"\n"
+  "}\n"
+  "components {\n"
+  "  id: \"story_proxy\"\n"
+  "  component: \"/main/story/level1_intro.collectionproxy\"\n"
+  "}\n"
+  "components {\n"
+  "  id: \"level2_proxy\"\n"
+  "  component: \"/main/level2/level2.collectionproxy\"\n"
+  "}\n"
+  ""
+  position {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+  }
+  rotation {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+    w: 1.0
+  }
+  scale3 {
+    x: 1.0
+    y: 1.0
+    z: 1.0
+  }
+}

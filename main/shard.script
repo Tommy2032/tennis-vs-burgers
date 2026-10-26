@@ -1,0 +1,117 @@
+-- shard.script
+-- Irregular polygonal debris fragment emitted during obstacle destruction.
+-- Features:
+-- 1. Exact color inheritance: go.set("#sprite", "tint", self.color).
+-- 2. Random jagged polygon shapes (triangles, trapezoids, pentagons).
+-- 3. Gentle air drag (V = V * 0.94 per frame), 0.7s lifetime with smooth fadeout.
+-- 4. High-impact kinetic deflection: receives violent impulse and erratic spin on ball contact.
+
+go.property("color", vmath.vector4(1.0, 1.0, 1.0, 1.0))
+go.property("vx", 0.0)
+go.property("vy", 0.0)
+go.property("spin", 0.0)
+go.property("scale_val", 0.6)
+go.property("tint_r", 1.0)
+go.property("tint_g", 1.0)
+go.property("tint_b", 1.0)
+
+local SHARD_FLIPBOOKS = {
+    hash("splinter_1"),
+    hash("splinter_2"),
+    hash("splinter_3"),
+    hash("splinter_4"),
+    hash("shard_tri"),
+    hash("shard_trap")
+}
+
+local function apply_kinetic_deflection(self, ball_vx, ball_vy, normal_x, normal_y)
+    local bvx = ball_vx or 0
+    local bvy = ball_vy or 850
+    local nx = normal_x or 0
+    local ny = normal_y or 1
+
+    -- Violent upward and lateral kinetic kick proportional to ball momentum
+    local impulse_x = (bvx * 0.65) + (nx * 320.0) + (math.random(-120, 120))
+    local impulse_y = (math.abs(bvy) * 0.70) + (ny * 280.0) + math.random(150, 350)
+    self.vx = self.vx + impulse_x
+    self.vy = self.vy + impulse_y
+
+    -- High erratic angular spin on deflection
+    local spin_dir = (math.random() > 0.5) and 1 or -1
+    self.spin = spin_dir * math.random(1200, 2400)
+
+    -- Dynamic impact punch feedback on shard
+    local s = (self.scale_val > 0) and self.scale_val or 0.6
+    go.cancel_animations(".", "scale")
+    go.set_scale(vmath.vector3(s * 1.5, s * 1.5, 1.0))
+    go.animate(".", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(s, s, 1.0), go.EASING_OUTQUAD, 0.14)
+end
+
+function init(self)
+    self.lifetime     = 0.70
+    self.is_destroyed = false
+
+    -- 1. Apply exact inherited obstacle color
+    pcall(function()
+        go.set("#sprite", "tint", self.color)
+    end)
+
+    -- 2. Pick a random irregular jagged polygon shape
+    local shape = SHARD_FLIPBOOKS[math.random(1, #SHARD_FLIPBOOKS)]
+    pcall(function()
+        sprite.play_flipbook("#sprite", shape)
+    end)
+
+    -- 3. Set randomized scale
+    local s = (self.scale_val > 0) and self.scale_val or 0.6
+    go.set_scale(vmath.vector3(s, s, 1.0))
+
+    -- Random initial orientation
+    go.set(".", "euler.z", math.random() * 360.0)
+
+    -- 4. Fade out alpha after 0.7 seconds before go.delete()
+    pcall(function()
+        go.animate("#sprite", "tint.w", go.PLAYBACK_ONCE_FORWARD, 0.0, go.EASING_INQUAD, 0.70, 0, function()
+            self.is_destroyed = true
+            go.delete()
+        end)
+    end)
+end
+
+function update(self, dt)
+    if self.is_destroyed then return end
+
+    -- Frame-rate independent gentle air drag equivalent to V = V * 0.94 per frame at 60 FPS
+    local friction = math.pow(0.94, dt * 60.0)
+    self.vx = self.vx * friction
+    self.vy = self.vy * friction
+
+    -- Move according to velocity vector
+    local p = go.get_position()
+    p.x = p.x + (self.vx * dt)
+    p.y = p.y + (self.vy * dt)
+    go.set_position(p)
+
+    -- Angular spin
+    local cur_euler = go.get(".", "euler.z")
+    go.set(".", "euler.z", cur_euler + (self.spin * dt))
+
+    -- Lifetime safeguard
+    self.lifetime = self.lifetime - dt
+    if self.lifetime <= 0 then
+        self.is_destroyed = true
+        go.delete()
+    end
+end
+
+function on_message(self, message_id, message, sender)
+    if self.is_destroyed then return end
+
+    if message_id == hash("deflect") then
+        apply_kinetic_deflection(self, message.ball_vx, message.ball_vy, message.normal_x, message.normal_y)
+    elseif message_id == hash("trigger_response") or message_id == hash("collision_response") then
+        if message.enter ~= false and message.other_id then
+            apply_kinetic_deflection(self, 0, 850, 0, 1)
+        end
+    end
+end

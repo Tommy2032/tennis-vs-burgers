@@ -1,0 +1,114 @@
+-- city_manager.script
+-- Spawns and manages 2.5D Top-Down modular coastal buildings along the right edge of the road.
+-- Implements "City Blocks" spawning with intersecting street gaps (50–150 px)
+-- and occasional negative overlap (-20 px) where a building's roof occludes the front wall
+-- of the building behind it.
+
+go.property("scroll_speed", 180.0)
+
+local BUILDING_HEIGHT    = 400.0
+local SPAWN_THRESHOLD_Y  = 1350.0
+
+local BUILDING_VARIANTS = {
+    hash("building_brick"),
+    hash("building_pastel"),
+    hash("building_deco"),
+    hash("building_modern")
+}
+
+local function pick_next_variant(self)
+    local idx = math.random(1, #BUILDING_VARIANTS)
+    if idx == self.last_variant_idx then
+        idx = (idx % #BUILDING_VARIANTS) + 1
+    end
+    self.last_variant_idx = idx
+    return BUILDING_VARIANTS[idx]
+end
+
+local function pick_gap()
+    -- 30% chance for an overlapping attached building (-25 to -15 px)
+    -- 70% chance for an intersecting street or alleyway (50 to 150 px)
+    if math.random() < 0.30 then
+        return math.random(-25, -15)
+    else
+        return math.random(50, 150)
+    end
+end
+
+local function spawn_building(self, center_y, anim_id)
+    -- Safely determine screen width (fallback to 720 if anything fails)
+    local w, h = window.get_size()
+    local screen_width = w or 720
+    if screen_width < 100 then screen_width = 720 end
+
+    -- Anchor building exactly at the right edge
+    local spawn_x = screen_width - 30
+    local pos = vmath.vector3(spawn_x, center_y, 0.2)
+    local props = {
+        scroll_speed = self.scroll_speed,
+        anim_id = anim_id
+    }
+    
+    local ok, created_id = pcall(function()
+        return factory.create("#building_factory", pos, nil, props)
+    end)
+    if not ok or not created_id then
+        local fallback_id = factory.create("#building_factory", pos)
+        if fallback_id and anim_id then
+            pcall(function()
+                msg.post(msg.url(nil, fallback_id, "sprite"), "play_animation", { id = anim_id })
+            end)
+        end
+        print("[City] Spawned building at X: " .. pos.x .. " Y: " .. pos.y)
+        return fallback_id
+    end
+    print("[City] Spawned building at X: " .. pos.x .. " Y: " .. pos.y)
+    return created_id
+end
+
+function init(self)
+    self.last_variant_idx = 0
+    local w, h = window.get_size()
+    local screen_width = w or 720
+    if screen_width < 100 then screen_width = 720 end
+    local spawn_x = screen_width - 30
+    print("[CityManager] Initializing buildings at spawn_x:", spawn_x, "Z: 0.2")
+    
+    -- Pre-populate the right edge vertically so City Blocks are immediately visible
+    -- from below the screen (y = -200) up to above the screen (y = SPAWN_THRESHOLD_Y)
+    local cur_bottom_y = -200.0
+    while cur_bottom_y < SPAWN_THRESHOLD_Y do
+        local variant = pick_next_variant(self)
+        local center_y = cur_bottom_y + (BUILDING_HEIGHT * 0.5)
+        spawn_building(self, center_y, variant)
+        
+        local gap = pick_gap()
+        cur_bottom_y = cur_bottom_y + BUILDING_HEIGHT + gap
+    end
+    
+    self.last_top_y = cur_bottom_y
+    self.next_gap = pick_gap()
+end
+
+function update(self, dt)
+    -- Shift tracker downwards in sync with background scroll speed
+    self.last_top_y = self.last_top_y - self.scroll_speed * dt
+    
+    -- When the top of the last building plus gap drops to or below the spawn threshold,
+    -- spawn the next building in the block sequence
+    while (self.last_top_y + self.next_gap) <= SPAWN_THRESHOLD_Y do
+        local variant = pick_next_variant(self)
+        local next_bottom_y = self.last_top_y + self.next_gap
+        local center_y = next_bottom_y + (BUILDING_HEIGHT * 0.5)
+        spawn_building(self, center_y, variant)
+        
+        self.last_top_y = next_bottom_y + BUILDING_HEIGHT
+        self.next_gap = pick_gap()
+    end
+end
+
+function on_message(self, message_id, message, sender)
+    if message_id == hash("set_scroll_speed") then
+        self.scroll_speed = message.speed or self.scroll_speed
+    end
+end

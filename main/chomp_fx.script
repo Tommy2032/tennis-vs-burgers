@@ -1,0 +1,101 @@
+-- chomp_fx.script
+-- One short-lived FX sprite of the burger eat animation (splinter, dust, ring, seed, racket, text...).
+-- Flies with drag; with g > 0 it also has a height above the ground that falls and can bounce.
+-- Scales s0 -> s1 over its life (or pops in when pop = true), fades out over the last `fade` part
+-- and deletes itself. No allocations per frame.
+
+local juice = require "main.juice"
+
+go.property("anim", hash("fx_seed"))
+go.property("tint", vmath.vector4(1, 1, 1, 1))
+go.property("vx", 0)
+go.property("vy", 0)
+go.property("vz", 0)        -- px/s up from the ground (fake height, drawn as +y)
+go.property("g", 0)         -- px/s^2 pulling the height back to 0
+go.property("bounces", 0)
+go.property("drag", 0)      -- 1/s
+go.property("spin", 0)      -- deg/s
+go.property("life", 0.5)
+go.property("s0", 1)
+go.property("s1", 1)
+go.property("a0", 1)
+go.property("fade", 0.4)    -- fraction of the life spent fading out
+go.property("pop", false)   -- pop-in scale (comic text) instead of the s0 -> s1 ramp
+
+local HEIGHT_K = 0.7        -- how much of the height shows as screen y (camera tilt)
+local BOUNCE_K = 0.42
+
+function init(self)
+    pcall(sprite.play_flipbook, "#sprite", self.anim)
+    go.set("#sprite", "tint", self.tint)
+    self.pos = go.get_position()
+    self.ground_y = self.pos.y
+    self.h = 0
+    self.t = 0
+    self.rot = go.get(".", "euler.z")
+    self.scale = vmath.vector3(self.s0, self.s0, 1)
+    if self.pop then
+        go.set_scale(vmath.vector3(self.s1 * 0.25, self.s1 * 0.25, 1))
+        go.animate(".", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(self.s1, self.s1, 1), go.EASING_OUTBACK, 0.14)
+    else
+        go.set_scale(self.scale)
+    end
+end
+
+function final(self)
+    juice.fx_alive = math.max(0, juice.fx_alive - 1)
+end
+
+function update(self, dt)
+    if self.done then return end
+    self.t = self.t + dt
+    if self.t >= self.life then
+        self.done = true
+        go.delete()
+        return
+    end
+
+    if self.drag > 0 then
+        local k = math.exp(-self.drag * dt)
+        self.vx = self.vx * k
+        self.vy = self.vy * k
+    end
+    self.pos.x = self.pos.x + self.vx * dt
+    self.ground_y = self.ground_y + self.vy * dt
+    if self.g > 0 then
+        self.vz = self.vz - self.g * dt
+        self.h = self.h + self.vz * dt
+        if self.h < 0 then
+            self.h = 0
+            if self.bounces > 0 then
+                self.bounces = self.bounces - 1
+                self.vz = -self.vz * BOUNCE_K
+                self.vx = self.vx * 0.6
+                self.vy = self.vy * 0.6
+                self.spin = self.spin * 0.5
+            else
+                self.vz = 0
+                self.drag = math.max(self.drag, 6)   -- landed: slide to a stop
+                self.spin = self.spin * 0.85
+            end
+        end
+    end
+    self.pos.y = self.ground_y + self.h * HEIGHT_K
+    go.set_position(self.pos)
+
+    if self.spin ~= 0 then
+        self.rot = self.rot + self.spin * dt
+        go.set(".", "euler.z", self.rot)
+    end
+
+    local u = self.t / self.life
+    if not self.pop then
+        local s = self.s0 + (self.s1 - self.s0) * u
+        self.scale.x = s
+        self.scale.y = s
+        go.set_scale(self.scale)
+    end
+    local a = self.a0
+    if u > 1 - self.fade then a = a * (1 - u) / self.fade end
+    go.set("#sprite", "tint.w", a)
+end

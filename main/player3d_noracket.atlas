@@ -1,0 +1,147 @@
+animations {
+  id: "player_idle"
+  images {
+    image: "/assets/sprites3d/player/idle_noracket_00.png"
+  }
+  images {
+    image: "/assets/sprites3d/player/idle_noracket_01.png"
+  }
+  images {
+    image: "/assets/sprites3d/player/idle_noracket_02.png"
+  }
+  images {
+    image: "/assets/sprites3d/player/idle_noracket_03.png"
+  }
+  images {
+    image: "/assets/sprites3d/player/idle_noracket_04.png"
+  }
+  images {
+    image: "/assets/sprites3d/player/idle_noracket_05.png"
+  }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 8
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "player_run_up"
+  images {
+    image: "/assets/sprites3d/player/run_up_noracket_00.png"
+  }
+  images {
+    image: "/assets/sprites3d/player/run_up_noracket_01.png"
+  }
+  images {
+    image: "/assets/sprites3d/player/run_up_noracket_02.png"
+  }
+  images {
+    image: "/assets/sprites3d/player/run_up_noracket_03.png"
+  }
+  images {
+    image: "/assets/sprites3d/player/run_up_noracket_04.png"
+  }
+  images {
+    image: "/assets/sprites3d/player/run_up_noracket_05.png"
+  }
+  images {
+    image: "/assets/sprites3d/player/run_up_noracket_06.png"
+  }
+  images {
+    image: "/assets/sprites3d/player/run_up_noracket_07.png"
+  }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 14
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "player_lean_left"
+  images {
+    image: "/assets/sprites3d/player/lean_left_noracket_00.png"
+  }
+  images {
+    image: "/assets/sprites3d/player/lean_left_noracket_01.png"
+  }
+  images {
+    image: "/assets/sprites3d/player/lean_left_noracket_02.png"
+  }
+  images {
+    image: "/assets/sprites3d/player/lean_left_noracket_03.png"
+  }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 12
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "player_lean_right"
+  images {
+    image: "/assets/sprites3d/player/lean_right_noracket_00.png"
+  }
+  images {
+    image: "/assets/sprites3d/player/lean_right_noracket_01.png"
+  }
+  images {
+    image: "/assets/sprites3d/player/lean_right_noracket_02.png"
+  }
+  images {
+    image: "/assets/sprites3d/player/lean_right_noracket_03.png"
+  }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 12
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "player_hit_react"
+  images {
+    image: "/assets/sprites3d/player/hit_react_noracket_00.png"
+  }
+  images {
+    image: "/assets/sprites3d/player/hit_react_noracket_01.png"
+  }
+  images {
+    image: "/assets/sprites3d/player/hit_react_noracket_02.png"
+  }
+  images {
+    image: "/assets/sprites3d/player/hit_react_noracket_03.png"
+  }
+  images {
+    image: "/assets/sprites3d/player/hit_react_noracket_04.png"
+  }
+  images {
+    image: "/assets/sprites3d/player/hit_react_noracket_05.png"
+  }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 20
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "player_safe_relief"
+  images {
+    image: "/assets/sprites3d/player/safe_relief_noracket_00.png"
+  }
+  images {
+    image: "/assets/sprites3d/player/safe_relief_noracket_01.png"
+  }
+  images {
+    image: "/assets/sprites3d/player/safe_relief_noracket_02.png"
+  }
+  images {
+    image: "/assets/sprites3d/player/safe_relief_noracket_03.png"
+  }
+  images {
+    image: "/assets/sprites3d/player/safe_relief_noracket_04.png"
+  }
+  images {
+    image: "/assets/sprites3d/player/safe_relief_noracket_05.png"
+  }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 12
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+margin: 0
+extrude_borders: 2
+inner_padding: 0

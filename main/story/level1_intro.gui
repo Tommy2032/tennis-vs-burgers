@@ -1,0 +1,7 @@
+script: "/main/story/level1_intro.gui_script"
+fonts {
+  name: "system_font"
+  font: "/assets/fonts/ui_text.font"
+}
+material: "/builtins/materials/gui.material"
+adjust_reference: ADJUST_REFERENCE_PARENT

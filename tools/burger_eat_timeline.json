@@ -1,0 +1,597 @@
+{
+ "fps": 60,
+ "chomp_frame": 16,
+ "hitstop_frames": 3,
+ "offset_y": 86,
+ "throat": {
+  "x": 0,
+  "y": 7.8
+ },
+ "events": [
+  [
+   0,
+   "antic"
+  ],
+  [
+   7,
+   "snap"
+  ],
+  [
+   13,
+   "pre_chomp"
+  ],
+  [
+   16,
+   "chomp"
+  ],
+  [
+   18,
+   "gulp"
+  ],
+  [
+   29,
+   "burp"
+  ]
+ ],
+ "tracks": {
+  "sx": [
+   [
+    0,
+    1
+   ],
+   [
+    5,
+    1.1,
+    "outQuad"
+   ],
+   [
+    6,
+    0.94,
+    "outQuad"
+   ],
+   [
+    7,
+    0.88,
+    "outQuad"
+   ],
+   [
+    9,
+    0.97,
+    "outQuad"
+   ],
+   [
+    13,
+    1,
+    "inOutSine"
+   ],
+   [
+    15,
+    1.02
+   ],
+   [
+    16,
+    1.2,
+    "outBack"
+   ],
+   [
+    19,
+    0.96,
+    "outQuad"
+   ],
+   [
+    22,
+    1.05,
+    "inOutSine"
+   ],
+   [
+    25,
+    0.98,
+    "inOutSine"
+   ],
+   [
+    29,
+    1.02,
+    "inOutSine"
+   ],
+   [
+    33,
+    0.99,
+    "inOutSine"
+   ],
+   [
+    40,
+    1,
+    "outQuad"
+   ]
+  ],
+  "sy": [
+   [
+    0,
+    1
+   ],
+   [
+    5,
+    0.85,
+    "outQuad"
+   ],
+   [
+    6,
+    1.08,
+    "outQuad"
+   ],
+   [
+    7,
+    1.2,
+    "outQuad"
+   ],
+   [
+    9,
+    1.1,
+    "outQuad"
+   ],
+   [
+    13,
+    1.02,
+    "inOutSine"
+   ],
+   [
+    15,
+    0.96
+   ],
+   [
+    16,
+    0.82,
+    "outBack"
+   ],
+   [
+    19,
+    1.08,
+    "outQuad"
+   ],
+   [
+    22,
+    0.95,
+    "inOutSine"
+   ],
+   [
+    25,
+    1.04,
+    "inOutSine"
+   ],
+   [
+    29,
+    0.97,
+    "inOutSine"
+   ],
+   [
+    33,
+    1.02,
+    "inOutSine"
+   ],
+   [
+    40,
+    1,
+    "outQuad"
+   ]
+  ],
+  "lunge": [
+   [
+    0,
+    0
+   ],
+   [
+    5,
+    -0.12,
+    "outQuad"
+   ],
+   [
+    8,
+    0.15,
+    "outQuad"
+   ],
+   [
+    13,
+    1,
+    "inQuad"
+   ],
+   [
+    16,
+    1
+   ],
+   [
+    22,
+    0.35,
+    "inOutSine"
+   ],
+   [
+    32,
+    0,
+    "inOutSine"
+   ]
+  ],
+  "rot": [
+   [
+    0,
+    0
+   ],
+   [
+    3,
+    -3,
+    "outQuad"
+   ],
+   [
+    5,
+    2.5,
+    "inOutSine"
+   ],
+   [
+    7,
+    -2,
+    "outQuad"
+   ],
+   [
+    9,
+    0,
+    "outQuad"
+   ],
+   [
+    16,
+    0
+   ],
+   [
+    19,
+    -3,
+    "outQuad"
+   ],
+   [
+    23,
+    2.5,
+    "inOutSine"
+   ],
+   [
+    27,
+    -1.5,
+    "inOutSine"
+   ],
+   [
+    32,
+    0.8,
+    "inOutSine"
+   ],
+   [
+    40,
+    0,
+    "inOutSine"
+   ]
+  ],
+  "aim": [
+   [
+    0,
+    0
+   ],
+   [
+    8,
+    0
+   ],
+   [
+    12,
+    1,
+    "inQuad"
+   ],
+   [
+    16,
+    1
+   ],
+   [
+    22,
+    0,
+    "inOutSine"
+   ]
+  ],
+  "tremble": [
+   [
+    0,
+    1.6
+   ],
+   [
+    5,
+    1.6
+   ],
+   [
+    6,
+    0
+   ]
+  ],
+  "pull": [
+   [
+    0,
+    0
+   ],
+   [
+    8,
+    0
+   ],
+   [
+    14,
+    1,
+    "inQuad"
+   ]
+  ],
+  "tscale": [
+   [
+    0,
+    1
+   ],
+   [
+    8,
+    1.04,
+    "outQuad"
+   ],
+   [
+    14,
+    0.65,
+    "inQuad"
+   ]
+  ],
+  "trot": [
+   [
+    0,
+    0
+   ],
+   [
+    8,
+    0
+   ],
+   [
+    14,
+    1,
+    "inQuad"
+   ]
+  ],
+  "tjit": [
+   [
+    0,
+    0
+   ],
+   [
+    6,
+    2.5
+   ],
+   [
+    8,
+    2.5
+   ],
+   [
+    9,
+    0
+   ]
+  ],
+  "flash": [
+   [
+    0,
+    0
+   ],
+   [
+    6,
+    0
+   ],
+   [
+    7,
+    0.8
+   ],
+   [
+    9,
+    0
+   ],
+   [
+    15,
+    0
+   ],
+   [
+    16,
+    1
+   ],
+   [
+    18,
+    0
+   ]
+  ]
+ },
+ "frames": {
+  "crate": [
+   "antic_a",
+   "antic_b",
+   "antic_a",
+   "antic_b",
+   "antic_a",
+   "antic_b",
+   "open_1",
+   "open_2",
+   "open_3",
+   "hold_a",
+   "hold_b",
+   "hold_a",
+   "hold_b",
+   "hold_a",
+   "close_1",
+   "close_2",
+   "shut",
+   "bulge_c1",
+   "bulge_c1",
+   "bulge_c1",
+   "bulge_c2",
+   "bulge_c2",
+   "bulge_c2",
+   "bulge_c2",
+   "bulge_c3",
+   "bulge_c3",
+   "bulge_c3",
+   "bulge_c3",
+   "bulge_c3",
+   "burp_1",
+   "burp_1",
+   "burp_1",
+   "burp_2",
+   "burp_2",
+   "burp_2",
+   "settle_a",
+   "settle_a",
+   "settle_a",
+   "settle_b",
+   "settle_b",
+   "settle_b"
+  ],
+  "player": [
+   "antic_a",
+   "antic_b",
+   "antic_a",
+   "antic_b",
+   "antic_a",
+   "antic_b",
+   "open_1",
+   "open_2",
+   "open_3",
+   "hold_a",
+   "hold_b",
+   "hold_a",
+   "hold_b",
+   "hold_a",
+   "close_1",
+   "close_2",
+   "shut",
+   "bulge_p1",
+   "bulge_p1",
+   "bulge_p1",
+   "bulge_p2",
+   "bulge_p2",
+   "bulge_p2",
+   "bulge_p2",
+   "bulge_p3",
+   "bulge_p3",
+   "bulge_p3",
+   "bulge_p3",
+   "bulge_p3",
+   "burp_1",
+   "burp_1",
+   "burp_1",
+   "burp_2",
+   "burp_2",
+   "burp_2",
+   "settle_a",
+   "settle_a",
+   "settle_a",
+   "settle_b",
+   "settle_b",
+   "settle_b"
+  ]
+ },
+ "length": 41,
+ "files": {
+  "antic_a": {
+   "back": "/assets/sprites3d/burger_eat/eat_antic_a.png",
+   "front": "/assets/sprites3d/burger_eat/eat_antic_a_front.png"
+  },
+  "antic_b": {
+   "back": "/assets/sprites3d/burger_eat/eat_antic_b.png",
+   "front": "/assets/sprites3d/burger_eat/eat_antic_b_front.png"
+  },
+  "open_1": {
+   "back": "/assets/sprites3d/burger_eat/eat_open_1.png",
+   "front": "/assets/sprites3d/burger_eat/eat_open_1_front.png"
+  },
+  "open_2": {
+   "back": "/assets/sprites3d/burger_eat/eat_open_2.png",
+   "front": "/assets/sprites3d/burger_eat/eat_open_2_front.png"
+  },
+  "open_3": {
+   "back": "/assets/sprites3d/burger_eat/eat_open_3.png",
+   "front": "/assets/sprites3d/burger_eat/eat_open_3_front.png"
+  },
+  "hold_a": {
+   "back": "/assets/sprites3d/burger_eat/eat_hold_a.png",
+   "front": "/assets/sprites3d/burger_eat/eat_hold_a_front.png"
+  },
+  "hold_b": {
+   "back": "/assets/sprites3d/burger_eat/eat_hold_b.png",
+   "front": "/assets/sprites3d/burger_eat/eat_hold_b_front.png"
+  },
+  "close_1": {
+   "back": "/assets/sprites3d/burger_eat/eat_close_1.png",
+   "front": "/assets/sprites3d/burger_eat/eat_close_1_front.png"
+  },
+  "close_2": {
+   "back": "/assets/sprites3d/burger_eat/eat_close_2.png",
+   "front": "/assets/sprites3d/burger_eat/eat_close_2_front.png"
+  },
+  "shut": {
+   "back": "/assets/sprites3d/burger_eat/eat_shut.png",
+   "front": null
+  },
+  "burp_1": {
+   "back": "/assets/sprites3d/burger_eat/eat_burp_1.png",
+   "front": "/assets/sprites3d/burger_eat/eat_burp_1_front.png"
+  },
+  "burp_2": {
+   "back": "/assets/sprites3d/burger_eat/eat_burp_2.png",
+   "front": "/assets/sprites3d/burger_eat/eat_burp_2_front.png"
+  },
+  "settle_a": {
+   "back": "/assets/sprites3d/burger_eat/eat_settle_a.png",
+   "front": null
+  },
+  "settle_b": {
+   "back": "/assets/sprites3d/burger_eat/eat_settle_b.png",
+   "front": null
+  },
+  "bulge_c1": {
+   "back": "/assets/sprites3d/burger_eat/eat_bulge_c1.png",
+   "front": null
+  },
+  "bulge_c2": {
+   "back": "/assets/sprites3d/burger_eat/eat_bulge_c2.png",
+   "front": null
+  },
+  "bulge_c3": {
+   "back": "/assets/sprites3d/burger_eat/eat_bulge_c3.png",
+   "front": null
+  },
+  "bulge_p1": {
+   "back": "/assets/sprites3d/burger_eat/eat_bulge_p1.png",
+   "front": null
+  },
+  "bulge_p2": {
+   "back": "/assets/sprites3d/burger_eat/eat_bulge_p2.png",
+   "front": null
+  },
+  "bulge_p3": {
+   "back": "/assets/sprites3d/burger_eat/eat_bulge_p3.png",
+   "front": null
+  }
+ },
+ "fx": {
+  "fx_splinter_long_1": "/assets/sprites3d/chomp_fx/fx_splinter_long_1.png",
+  "fx_splinter_long_2": "/assets/sprites3d/chomp_fx/fx_splinter_long_2.png",
+  "fx_splinter_thin": "/assets/sprites3d/chomp_fx/fx_splinter_thin.png",
+  "fx_plank_1": "/assets/sprites3d/chomp_fx/fx_plank_1.png",
+  "fx_plank_2": "/assets/sprites3d/chomp_fx/fx_plank_2.png",
+  "fx_splinter_paint": "/assets/sprites3d/chomp_fx/fx_splinter_paint.png",
+  "fx_chip_1": "/assets/sprites3d/chomp_fx/fx_chip_1.png",
+  "fx_chip_2": "/assets/sprites3d/chomp_fx/fx_chip_2.png",
+  "fx_sawdust": "/assets/sprites3d/chomp_fx/fx_sawdust.png",
+  "fx_dust": "/assets/sprites3d/chomp_fx/fx_dust.png",
+  "fx_burp": "/assets/sprites3d/chomp_fx/fx_burp.png",
+  "fx_ring": "/assets/sprites3d/chomp_fx/fx_ring.png",
+  "fx_lines": "/assets/sprites3d/chomp_fx/fx_lines.png",
+  "fx_seed": "/assets/sprites3d/chomp_fx/fx_seed.png",
+  "fx_crumb": "/assets/sprites3d/chomp_fx/fx_crumb.png",
+  "fx_racket": "/assets/sprites3d/chomp_fx/fx_racket.png",
+  "fx_ball": "/assets/sprites3d/chomp_fx/fx_ball.png",
+  "fx_chomp_text": "/assets/sprites3d/chomp_fx/fx_chomp_text.png",
+  "fx_flash": "/assets/sprites3d/chomp_fx/fx_flash.png"
+ },
+ "eat_canvas": [
+  256,
+  384
+ ],
+ "eat_foot_row": 340
+}

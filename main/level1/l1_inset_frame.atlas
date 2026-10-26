@@ -1,0 +1,12 @@
+images {
+  image: "/assets/level1/inset/l1_inset_cabin.png"
+}
+images {
+  image: "/assets/level1/inset/l1_windshield_overlay.png"
+}
+images {
+  image: "/assets/level1/inset/l1_inset_streak.png"
+}
+margin: 0
+extrude_borders: 2
+inner_padding: 0

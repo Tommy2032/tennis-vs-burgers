@@ -1,0 +1,28 @@
+name: "version_shimmer"
+tags: "gui"
+vertex_program: "/main/menu/version_shimmer.vp"
+fragment_program: "/main/menu/version_shimmer.fp"
+vertex_constants {
+  name: "view_proj"
+  type: CONSTANT_TYPE_VIEWPROJ
+}
+fragment_constants {
+  name: "shim1"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 0.0
+    y: 400.0
+    z: 0.0
+    w: 40.0
+  }
+}
+fragment_constants {
+  name: "shim2"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: -1.0
+    y: 0.12
+    z: 0.5
+    w: 0.0
+  }
+}

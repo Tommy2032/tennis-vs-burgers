@@ -1,0 +1,78 @@
+-- traffic_car.script
+-- Moving car on the road lanes: unbreakable, kills the player on contact.
+-- Free Play traffic only drives TOWARDS the player (down the screen); the rules are in main/free_traffic.lua.
+-- The car is spawned with its headlight beam already at the top edge of the screen (the "beam" sprite lies on the asphalt
+-- in front of the nose), so the beam is the first thing the player sees. The burger in the car's lane telegraphs and
+-- jumps over it as well.
+
+go.property("speed", 600.0)
+go.property("car_type", hash("sedan_oncoming"))
+go.property("beam_k", 1.0)   -- beam length factor: fast cars get a longer beam (free_traffic.spawn_for)
+
+local visual = require "main.visual_config"
+local free_traffic = require "main.free_traffic"
+local DESPAWN_Y = free_traffic.geometry().despawn_y
+local BURGER_MANAGER = "/burger_manager#burger_manager"
+local NEAR_DY     = (visual.SIZE.car.h + visual.SIZE.player.h) * 0.5  -- px: vertical window for a "close pass"
+local NEAR_MIN_DX = (visual.SIZE.car.w + visual.SIZE.player.w) * 0.5 * 0.85  -- px: closer is a collision (hitboxes)
+local NEAR_MAX_DX = NEAR_MIN_DX + 100  -- px: farther than this is not close
+
+-- Hitbox half-sizes (art px) per sprite; the default 35x61 is in traffic_car.go
+local HITBOX = {}
+for _, t in ipairs(free_traffic.CAR_TYPES) do HITBOX[hash(t.anim)] = { t.hw, t.hl } end
+
+function init(self)
+    msg.post("#sprite", "play_animation", { id = self.car_type })
+    local hb = HITBOX[self.car_type]
+    if hb then
+        pcall(physics.set_shape, "#collisionobject", "box",
+            { type = physics.SHAPE_TYPE_BOX, dimensions = vmath.vector3(hb[1], hb[2], 10) })
+    end
+    go.set_scale(vmath.vector3(visual.CAR_SCALE, visual.CAR_SCALE, 1))
+    pcall(go.set, "#sprite", "tint", visual.CAR_TINT)
+    if self.beam_k > 1.001 then pcall(go.set, "#beam", "scale", vmath.vector3(1, self.beam_k, 1)) end
+
+    -- Spawned by game_manager at free_traffic geometry().spawn_y
+    local p = go.get_position()
+    p.z = visual.z_of("car", p.y)
+    go.set_position(p)
+    self.shadow = visual.shadow_spawn("car", p)
+
+    -- Speed is constant, so the burger row can work out when the car reaches it
+    -- (the length lets the burger size its flight so the whole car passes underneath;
+    -- queue = true: the burger keeps a queue of cars, they follow each other closely)
+    local half_len = (hb and hb[2] or 61) * visual.CAR_SCALE   -- hitbox half-length, see free_traffic.CAR_TYPES / traffic_car.go
+    pcall(function()
+        msg.post(BURGER_MANAGER, "car_incoming",
+            { x = p.x, y = p.y, speed = self.speed, direction = -1, length = half_len * 2, queue = true })
+    end)
+end
+
+function update(self, dt)
+    local p = go.get_position()
+    p.y = p.y - self.speed * dt
+    -- Dynamic Y-sorting by the rear/front bumper nearest the camera
+    p.z = visual.z_of("car", p.y)
+    go.set_position(p)
+    visual.shadow_follow(self.shadow, "car", p)
+
+    -- Close pass: tell the player once so it can flinch (not a hit: the hit zone is |dx| < NEAR_MIN_DX)
+    if not self.near_sent then
+        local ok, pp = pcall(go.get_position, "/player")
+        if ok then
+            local dx = pp.x - p.x
+            if math.abs(p.y - pp.y) < NEAR_DY and math.abs(dx) > NEAR_MIN_DX and math.abs(dx) < NEAR_MAX_DX then
+                self.near_sent = true
+                msg.post("/player#player", "near_miss", { side = dx > 0 and -1 or 1 })
+            end
+        end
+    end
+
+    if p.y < DESPAWN_Y then
+        go.delete()
+    end
+end
+
+function final(self)
+    visual.shadow_delete(self.shadow)
+end

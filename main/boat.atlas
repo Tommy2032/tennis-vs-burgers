@@ -1,0 +1,196 @@
+animations {
+  id: "boat_sail"
+  images {
+    image: "/assets/boat/boat_0.png"
+  }
+  images {
+    image: "/assets/boat/boat_1.png"
+  }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 3
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "boat_wake"
+  images {
+    image: "/assets/boat/wake_0.png"
+  }
+  images {
+    image: "/assets/boat/wake_1.png"
+  }
+  images {
+    image: "/assets/boat/wake_2.png"
+  }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 8
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "fries_idle"
+  images {
+    image: "/assets/boat/fries_idle.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "fries_windup"
+  images {
+    image: "/assets/boat/fries_windup.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "fries_cast"
+  images {
+    image: "/assets/boat/fries_cast.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "fries_reel"
+  images {
+    image: "/assets/boat/fries_reel.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "rod_0"
+  images {
+    image: "/assets/boat/rod_0.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "rod_1"
+  images {
+    image: "/assets/boat/rod_1.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "rod_2"
+  images {
+    image: "/assets/boat/rod_2.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "boat_bow"
+  images {
+    image: "/assets/boat/bow_0.png"
+  }
+  images {
+    image: "/assets/boat/bow_1.png"
+  }
+  images {
+    image: "/assets/boat/bow_2.png"
+  }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 10
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "hook"
+  images {
+    image: "/assets/boat/hook.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "line"
+  images {
+    image: "/assets/boat/line.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "warn_ring"
+  images {
+    image: "/assets/boat/warn_ring.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "warn_excl"
+  images {
+    image: "/assets/boat/warn_excl.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "splash"
+  images {
+    image: "/assets/boat/splash_0.png"
+  }
+  images {
+    image: "/assets/boat/splash_1.png"
+  }
+  images {
+    image: "/assets/boat/splash_2.png"
+  }
+  images {
+    image: "/assets/boat/splash_3.png"
+  }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 14
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "sand"
+  images {
+    image: "/assets/boat/sand_0.png"
+  }
+  images {
+    image: "/assets/boat/sand_1.png"
+  }
+  images {
+    image: "/assets/boat/sand_2.png"
+  }
+  images {
+    image: "/assets/boat/sand_3.png"
+  }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 14
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+margin: 0
+extrude_borders: 2
+inner_padding: 0

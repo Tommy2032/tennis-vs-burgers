@@ -1,0 +1,78 @@
+-- parked_car.script
+-- Handles downward scrolling of parked cars
+
+go.property("scroll_speed", 800.0)
+
+local lanes = require "main.lanes"
+local visual = require "main.visual_config"
+
+-- Hitbox half-sizes (art px) for types that differ from the default 31x57 in parked_car.go
+local HITBOX = {
+    ignis_khaki = { 31, 45 },
+    ignis_brown = { 31, 45 },
+    lancer      = { 31, 59 },
+}
+
+function init(self)
+    go.set_scale(vmath.vector3(visual.CAR_SCALE, visual.CAR_SCALE, 1))
+    pcall(go.set, "#sprite", "tint", visual.PARKED_TINT)
+    self.shadow = visual.shadow_spawn("car", go.get_position())
+end
+
+function final(self)
+    lanes.parked[go.get_id()] = nil
+    visual.shadow_delete(self.shadow)
+end
+
+function update(self, dt)
+    local pos = go.get_position()
+    pos.y = pos.y - self.scroll_speed * dt
+
+    -- Dynamic Y-sorting
+    pos.z = visual.z_of("car", pos.y)
+
+    go.set_position(pos)
+    visual.shadow_follow(self.shadow, "car", pos)
+    -- Report the occupied slot so the player treats it as solid
+    lanes.parked[go.get_id()] = pos.y
+
+    -- Despawn when it falls completely off the bottom of the screen
+    if pos.y < visual.DESPAWN_BOTTOM - 200 then
+        go.delete()
+    end
+end
+
+function on_message(self, message_id, message, sender)
+    if message_id == hash("contact_point_response") and message.other_group == hash("ball") then
+        if not self.is_damaged then
+            self.is_damaged = true
+
+            -- Switch to damaged sprite
+            if self.car_type then
+                pcall(function() msg.post("#sprite", "play_animation", {id = hash(self.car_type .. "_damaged")}) end)
+            else
+                pcall(function() msg.post("#sprite", "play_animation", {id = hash("sedan_damaged")}) end)
+            end
+
+            -- Trigger visual car alarm (blinking red)
+            pcall(function()
+                go.animate("#sprite", "tint", go.PLAYBACK_LOOP_PINGPONG, vmath.vector4(1, 0.3, 0.3, 1), go.EASING_INOUTSINE, 0.3)
+            end)
+
+            -- Play alarm sound
+            pcall(function() msg.post("#sound_alarm", "play_sound") end)
+            
+            -- Glass shatter particles
+            pcall(function()
+                factory.create("/game_manager#glass_particles", go.get_position())
+            end)
+        end
+    elseif message_id == hash("set_car_type") then
+        self.car_type = message.car_type
+        local hb = HITBOX[self.car_type]
+        if hb then
+            pcall(physics.set_shape, "#collisionobject", "box",
+                { type = physics.SHAPE_TYPE_BOX, dimensions = vmath.vector3(hb[1], hb[2], 10) })
+        end
+    end
+end

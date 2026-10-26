@@ -1,0 +1,178 @@
+animations {
+  id: "player_idle"
+  images {
+    image: "/assets/sprites3d/girl_player/idle_00.png"
+  }
+  images {
+    image: "/assets/sprites3d/girl_player/idle_01.png"
+  }
+  images {
+    image: "/assets/sprites3d/girl_player/idle_02.png"
+  }
+  images {
+    image: "/assets/sprites3d/girl_player/idle_03.png"
+  }
+  images {
+    image: "/assets/sprites3d/girl_player/idle_04.png"
+  }
+  images {
+    image: "/assets/sprites3d/girl_player/idle_05.png"
+  }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 8
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "player_run_up"
+  images {
+    image: "/assets/sprites3d/girl_player/run_up_00.png"
+  }
+  images {
+    image: "/assets/sprites3d/girl_player/run_up_01.png"
+  }
+  images {
+    image: "/assets/sprites3d/girl_player/run_up_02.png"
+  }
+  images {
+    image: "/assets/sprites3d/girl_player/run_up_03.png"
+  }
+  images {
+    image: "/assets/sprites3d/girl_player/run_up_04.png"
+  }
+  images {
+    image: "/assets/sprites3d/girl_player/run_up_05.png"
+  }
+  images {
+    image: "/assets/sprites3d/girl_player/run_up_06.png"
+  }
+  images {
+    image: "/assets/sprites3d/girl_player/run_up_07.png"
+  }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 14
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "player_lean_left"
+  images {
+    image: "/assets/sprites3d/girl_player/lean_left_00.png"
+  }
+  images {
+    image: "/assets/sprites3d/girl_player/lean_left_01.png"
+  }
+  images {
+    image: "/assets/sprites3d/girl_player/lean_left_02.png"
+  }
+  images {
+    image: "/assets/sprites3d/girl_player/lean_left_03.png"
+  }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 12
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "player_lean_right"
+  images {
+    image: "/assets/sprites3d/girl_player/lean_right_00.png"
+  }
+  images {
+    image: "/assets/sprites3d/girl_player/lean_right_01.png"
+  }
+  images {
+    image: "/assets/sprites3d/girl_player/lean_right_02.png"
+  }
+  images {
+    image: "/assets/sprites3d/girl_player/lean_right_03.png"
+  }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 12
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "tennis_serve"
+  images {
+    image: "/assets/sprites3d/girl_player/swing_00.png"
+  }
+  images {
+    image: "/assets/sprites3d/girl_player/swing_01.png"
+  }
+  images {
+    image: "/assets/sprites3d/girl_player/swing_02.png"
+  }
+  images {
+    image: "/assets/sprites3d/girl_player/swing_03.png"
+  }
+  images {
+    image: "/assets/sprites3d/girl_player/swing_04.png"
+  }
+  images {
+    image: "/assets/sprites3d/girl_player/swing_05.png"
+  }
+  images {
+    image: "/assets/sprites3d/girl_player/swing_06.png"
+  }
+  images {
+    image: "/assets/sprites3d/girl_player/swing_07.png"
+  }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 24
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "player_hit_react"
+  images {
+    image: "/assets/sprites3d/girl_player/hit_react_00.png"
+  }
+  images {
+    image: "/assets/sprites3d/girl_player/hit_react_01.png"
+  }
+  images {
+    image: "/assets/sprites3d/girl_player/hit_react_02.png"
+  }
+  images {
+    image: "/assets/sprites3d/girl_player/hit_react_03.png"
+  }
+  images {
+    image: "/assets/sprites3d/girl_player/hit_react_04.png"
+  }
+  images {
+    image: "/assets/sprites3d/girl_player/hit_react_05.png"
+  }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 20
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "player_safe_relief"
+  images {
+    image: "/assets/sprites3d/girl_player/safe_relief_00.png"
+  }
+  images {
+    image: "/assets/sprites3d/girl_player/safe_relief_01.png"
+  }
+  images {
+    image: "/assets/sprites3d/girl_player/safe_relief_02.png"
+  }
+  images {
+    image: "/assets/sprites3d/girl_player/safe_relief_03.png"
+  }
+  images {
+    image: "/assets/sprites3d/girl_player/safe_relief_04.png"
+  }
+  images {
+    image: "/assets/sprites3d/girl_player/safe_relief_05.png"
+  }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 12
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+margin: 0
+extrude_borders: 2
+inner_padding: 0

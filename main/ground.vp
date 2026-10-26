@@ -1,0 +1,16 @@
+// ground.vp: sprite vertex shader that also passes the world position to ground.fp.
+// With VERTEX_SPACE_WORLD the vertices are already in world space.
+uniform mediump mat4 view_proj;
+
+attribute highp vec4 position;
+attribute mediump vec2 texcoord0;
+
+varying highp vec2 var_texcoord0;
+varying highp vec4 var_world;
+
+void main()
+{
+    gl_Position   = view_proj * vec4(position.xyz, 1.0);
+    var_texcoord0 = texcoord0;
+    var_world     = position;
+}

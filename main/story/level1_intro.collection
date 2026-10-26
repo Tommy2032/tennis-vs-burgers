@@ -1,0 +1,79 @@
+name: "story_level1"
+instances {
+  id: "camera"
+  prototype: "/main/story/intro_camera.go"
+}
+instances {
+  id: "director"
+  prototype: "/main/story/intro_director.go"
+}
+instances {
+  id: "backdrop"
+  prototype: "/main/story/intro_pixel.go"
+}
+instances {
+  id: "ground1"
+  prototype: "/main/story/intro_ground.go"
+}
+instances {
+  id: "ground2"
+  prototype: "/main/story/intro_ground.go"
+}
+instances {
+  id: "ground3"
+  prototype: "/main/story/intro_ground.go"
+}
+instances {
+  id: "forest"
+  prototype: "/main/story/intro_forest.go"
+}
+instances {
+  id: "tom_shadow"
+  prototype: "/main/story/intro_shadow.go"
+}
+instances {
+  id: "tom"
+  prototype: "/main/story/intro_tom.go"
+}
+instances {
+  id: "dust1"
+  prototype: "/main/story/intro_dust.go"
+}
+instances {
+  id: "dust2"
+  prototype: "/main/story/intro_dust.go"
+}
+instances {
+  id: "dust3"
+  prototype: "/main/story/intro_dust.go"
+}
+instances {
+  id: "dust4"
+  prototype: "/main/story/intro_dust.go"
+}
+instances {
+  id: "dust5"
+  prototype: "/main/story/intro_dust.go"
+}
+instances {
+  id: "dust6"
+  prototype: "/main/story/intro_dust.go"
+}
+instances {
+  id: "night"
+  prototype: "/main/story/intro_pixel.go"
+}
+instances {
+  id: "car"
+  prototype: "/main/story/intro_car.go"
+  children: "trunk"
+}
+instances {
+  id: "trunk"
+  prototype: "/main/story/intro_trunk.go"
+  position {
+    y: -59.0
+    z: 0.003
+  }
+}
+scale_along_z: 0

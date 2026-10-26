@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <clipPath id="mouth">
+      <path d="M118 262 H394 Q382 348 256 348 Q130 348 118 262 Z"/>
+    </clipPath>
+  </defs>
+
+  <rect width="512" height="512" fill="#0e0e0f"/>
+
+  <!-- speed lines -->
+  <g stroke="#CDE83A" stroke-width="12" stroke-linecap="round">
+    <line x1="428" y1="32" x2="452" y2="8"/>
+    <line x1="449" y1="52" x2="480" y2="21"/>
+    <line x1="470" y1="74" x2="498" y2="46"/>
+  </g>
+
+  <!-- legs -->
+  <g stroke="#F4F4F2" stroke-width="16" stroke-linecap="round" fill="none">
+    <path d="M204 382 L196 436"/>
+    <path d="M308 382 L322 436"/>
+  </g>
+  <!-- sneakers -->
+  <ellipse cx="186" cy="448" rx="28" ry="13" fill="#CDE83A"/>
+  <ellipse cx="334" cy="448" rx="28" ry="13" fill="#CDE83A"/>
+
+  <!-- arms: left clenched, right raised -->
+  <g stroke="#F4F4F2" stroke-width="14" stroke-linecap="round" fill="none">
+    <path d="M98 300 Q56 304 46 346"/>
+    <path d="M414 300 Q460 290 466 238"/>
+  </g>
+  <circle cx="46" cy="350" r="15" fill="#F4F4F2"/>
+  <circle cx="466" cy="232" r="15" fill="#F4F4F2"/>
+
+  <!-- bloodthirsty mouth (under both buns, so it opens between them) -->
+  <g clip-path="url(#mouth)">
+    <rect x="100" y="250" width="312" height="110" fill="#4A0D12"/>
+
+    <!-- red tongue -->
+    <ellipse cx="256" cy="340" rx="50" ry="30" fill="#E5333D"/>
+    <path d="M256 314 V344" stroke="#9E1F28" stroke-width="5" stroke-linecap="round"/>
+
+    <!-- lower teeth -->
+    <g fill="#F4F4F2">
+      <path d="M131 352 L165 352 L148 320 Z"/>
+      <path d="M197 352 L231 352 L214 314 Z"/>
+      <path d="M281 352 L315 352 L298 314 Z"/>
+      <path d="M347 352 L381 352 L364 320 Z"/>
+    </g>
+
+    <!-- upper teeth: small ones and two long fangs -->
+    <g fill="#F4F4F2">
+      <path d="M128 262 L154 262 L141 294 Z"/>
+      <path d="M154 262 L196 262 L175 326 Z"/>
+      <path d="M196 262 L226 262 L211 296 Z"/>
+      <path d="M238 262 L274 262 L256 300 Z"/>
+      <path d="M286 262 L316 262 L301 296 Z"/>
+      <path d="M316 262 L358 262 L337 326 Z"/>
+      <path d="M358 262 L384 262 L371 294 Z"/>
+    </g>
+    <!-- blood on fang tips -->
+    <g fill="#E5333D">
+      <path d="M170.4 312 L179.6 312 L175 326 Z"/>
+      <path d="M332.4 312 L341.6 312 L337 326 Z"/>
+    </g>
+  </g>
+
+  <!-- top bun -->
+  <path d="M96 270 A160 130 0 0 1 416 270 Z" fill="#E8A04C"/>
+  <!-- sesame -->
+  <g fill="#0e0e0f">
+    <ellipse cx="142" cy="232" rx="12" ry="5.5" transform="rotate(-25 142 232)"/>
+    <ellipse cx="170" cy="182" rx="12" ry="5.5" transform="rotate(40 170 182)"/>
+    <ellipse cx="248" cy="160" rx="12" ry="5.5" transform="rotate(10 248 160)"/>
+    <ellipse cx="360" cy="244" rx="12" ry="5.5" transform="rotate(30 360 244)"/>
+  </g>
+
+  <!-- eyes -->
+  <circle cx="214" cy="214" r="24" fill="#F4F4F2"/>
+  <circle cx="298" cy="214" r="24" fill="#F4F4F2"/>
+  <circle cx="226" cy="214" r="10" fill="#0e0e0f"/>
+  <circle cx="310" cy="214" r="10" fill="#0e0e0f"/>
+  <!-- angry lids -->
+  <polygon points="184,176 250,176 250,220 190,196" fill="#E8A04C"/>
+  <polygon points="328,176 262,176 262,220 322,196" fill="#E8A04C"/>
+  <g stroke="#0e0e0f" stroke-width="8" stroke-linecap="round">
+    <line x1="186" y1="192" x2="250" y2="220"/>
+    <line x1="326" y1="192" x2="262" y2="220"/>
+  </g>
+
+  <!-- bottom bun -->
+  <path d="M96 342 H416 V354 A28 28 0 0 1 388 382 H124 A28 28 0 0 1 96 354 Z" fill="#E8A04C"/>
+
+  <!-- tennis ball -->
+  <circle cx="376" cy="124" r="90" fill="#0e0e0f"/>
+  <circle cx="376" cy="124" r="76" fill="#CDE83A"/>
+  <g fill="none" stroke="#0e0e0f" stroke-width="9" stroke-linecap="round">
+    <path d="M336 64 Q373 124 336 184"/>
+    <path d="M416 64 Q379 124 416 184"/>
+  </g>
+</svg>

@@ -1,0 +1,282 @@
+animations {
+  id: "burger_run"
+  images {
+    image: "/assets/sprites3d/burger/walk_00.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger/walk_01.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger/walk_02.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger/walk_03.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger/walk_04.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger/walk_05.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger/walk_06.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger/walk_07.png"
+  }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 14
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "burger_run_wrench"
+  images {
+    image: "/assets/sprites3d/burger_wrench/walk_00.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_wrench/walk_01.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_wrench/walk_02.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_wrench/walk_03.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_wrench/walk_04.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_wrench/walk_05.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_wrench/walk_06.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_wrench/walk_07.png"
+  }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 14
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "burger_telegraph"
+  images {
+    image: "/assets/sprites3d/burger/telegraph_00.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger/telegraph_01.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger/telegraph_02.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger/telegraph_03.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger/telegraph_04.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger/telegraph_05.png"
+  }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 12
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "burger_jump"
+  images {
+    image: "/assets/sprites3d/burger/jump_00.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger/jump_01.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger/jump_02.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger/jump_03.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger/jump_04.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger/jump_05.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger/jump_06.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger/jump_07.png"
+  }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 16
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "burger_land"
+  images {
+    image: "/assets/sprites3d/burger/land_recover_00.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger/land_recover_01.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger/land_recover_02.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger/land_recover_03.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger/land_recover_04.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger/land_recover_05.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger/land_recover_05.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger/land_recover_06.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger/land_recover_06.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger/land_recover_07.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger/land_recover_07.png"
+  }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 15
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "devour"
+  images {
+    image: "/assets/sprites3d/burger/devour_00.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger/devour_01.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger/devour_02.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger/devour_03.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger/devour_04.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger/devour_05.png"
+  }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 12
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "burger_telegraph_wrench"
+  images {
+    image: "/assets/sprites3d/burger_wrench/telegraph_00.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_wrench/telegraph_01.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_wrench/telegraph_02.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_wrench/telegraph_03.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_wrench/telegraph_04.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_wrench/telegraph_05.png"
+  }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 12
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "burger_jump_wrench"
+  images {
+    image: "/assets/sprites3d/burger_wrench/jump_00.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_wrench/jump_01.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_wrench/jump_02.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_wrench/jump_03.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_wrench/jump_04.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_wrench/jump_05.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_wrench/jump_06.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_wrench/jump_07.png"
+  }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 16
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "burger_land_wrench"
+  images {
+    image: "/assets/sprites3d/burger_wrench/land_00.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_wrench/land_01.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_wrench/land_02.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_wrench/land_03.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_wrench/land_04.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_wrench/land_05.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_wrench/land_05.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_wrench/land_06.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_wrench/land_06.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_wrench/land_07.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_wrench/land_07.png"
+  }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 15
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+margin: 0
+extrude_borders: 2
+inner_padding: 0

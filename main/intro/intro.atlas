@@ -1,0 +1,117 @@
+images {
+  image: "/assets/intro/intro_sky.png"
+}
+images {
+  image: "/assets/intro/intro_glass.png"
+}
+images {
+  image: "/assets/intro/intro_window_broken.png"
+}
+images {
+  image: "/assets/intro/intro_lamp.png"
+}
+images {
+  image: "/assets/intro/intro_chair.png"
+}
+images {
+  image: "/assets/intro/intro_table.png"
+}
+images {
+  image: "/assets/intro/intro_ring.png"
+}
+images {
+  image: "/assets/intro/intro_clock.png"
+}
+images {
+  image: "/assets/intro/intro_tom_legs.png"
+}
+images {
+  image: "/assets/intro/intro_tom_torso.png"
+}
+images {
+  image: "/assets/intro/intro_tom_arm_l.png"
+}
+images {
+  image: "/assets/intro/intro_tom_arm_r.png"
+}
+images {
+  image: "/assets/intro/intro_tom_head.png"
+}
+images {
+  image: "/assets/intro/intro_tom_head_turn.png"
+}
+images {
+  image: "/assets/intro/intro_burger.png"
+}
+images {
+  image: "/assets/intro/intro_soft.png"
+}
+images {
+  image: "/assets/intro/intro_dot.png"
+}
+images {
+  image: "/assets/intro/intro_cone.png"
+}
+images {
+  image: "/assets/intro/intro_rain.png"
+}
+images {
+  image: "/assets/intro/intro_panel.png"
+}
+images {
+  image: "/assets/intro/intro_grad.png"
+}
+images {
+  image: "/assets/intro/intro_vignette.png"
+}
+images {
+  image: "/assets/intro/intro_arrow.png"
+}
+images {
+  image: "/assets/intro/intro_skip_icon.png"
+}
+images {
+  image: "/assets/intro/intro_clock_hand.png"
+}
+images {
+  image: "/assets/intro/intro_eye.png"
+}
+images {
+  image: "/assets/intro/intro_iris.png"
+}
+images {
+  image: "/assets/intro/intro_lid.png"
+}
+images {
+  image: "/assets/intro/intro_brow.png"
+}
+images {
+  image: "/assets/intro/intro_mouth_calm.png"
+}
+images {
+  image: "/assets/intro/intro_mouth_talk.png"
+}
+images {
+  image: "/assets/intro/intro_mouth_scared.png"
+}
+images {
+  image: "/assets/intro/intro_sweat.png"
+}
+images {
+  image: "/assets/intro/intro_paper.png"
+}
+images {
+  image: "/assets/intro/intro_paper_b.png"
+}
+images {
+  image: "/assets/intro/intro_shard_1.png"
+}
+images {
+  image: "/assets/intro/intro_shard_2.png"
+}
+images {
+  image: "/assets/intro/intro_shard_3.png"
+}
+margin: 0
+extrude_borders: 2
+inner_padding: 0

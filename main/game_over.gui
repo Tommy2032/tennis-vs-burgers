@@ -1,0 +1,154 @@
+script: "/main/game_over.gui_script"
+fonts { name: "system_font" font: "/assets/fonts/ui_text.font" }
+fonts { name: "bold_hp" font: "/assets/fonts/bold_hp.font" }
+textures { name: "main" texture: "/main/main.atlas" }
+textures { name: "gameover" texture: "/main/gameover.atlas" }
+background_color { x: 0.0 y: 0.0 z: 0.0 w: 0.0 }
+nodes {
+  position { x: 360.0 y: 640.0 z: 0.0 }
+  size { x: 720.0 y: 1280.0 z: 0.0 }
+  color { x: 0.05 y: 0.05 z: 0.05 w: 1.0 }
+  type: TYPE_BOX
+  id: "dark_background"
+  adjust_mode: ADJUST_MODE_STRETCH
+  inherit_alpha: false
+}
+nodes {
+  position { x: 360.0 y: 0.0 z: 0.0 }
+  size { x: 0.0 y: 0.0 z: 0.0 }
+  type: TYPE_BOX
+  id: "root_container"
+  yanchor: YANCHOR_BOTTOM
+  adjust_mode: ADJUST_MODE_FIT
+  inherit_alpha: false
+  color { x: 1.0 y: 1.0 z: 1.0 w: 1.0 }
+}
+nodes {
+  position { x: 0.0 y: 1050.0 z: 0.0 }
+  size { x: 400.0 y: 60.0 z: 0.0 }
+  scale { x: 1.2 y: 1.2 z: 1.0 }
+  color { x: 1.0 y: 0.2 z: 0.0 w: 1.0 }
+  outline { x: 1.0 y: 0.2 z: 0.0 w: 1.0 }
+  shadow { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
+  type: TYPE_TEXT
+  text: "GAME OVER"
+  font: "bold_hp"
+  id: "title_text"
+  parent: "root_container"
+  inherit_alpha: true
+}
+nodes {
+  position { x: 0.0 y: 968.0 z: 0.0 }
+  size { x: 720.0 y: 40.0 z: 0.0 }
+  scale { x: 0.8 y: 0.8 z: 1.0 }
+  color { x: 1.0 y: 0.9 z: 0.6 w: 1.0 }
+  outline { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
+  type: TYPE_TEXT
+  text: ""
+  line_break: true
+  font: "bold_hp"
+  id: "subtitle_text"
+  parent: "root_container"
+  inherit_alpha: true
+}
+nodes {
+  position { x: 0.0 y: 900.0 z: 0.0 }
+  size { x: 300.0 y: 40.0 z: 0.0 }
+  scale { x: 0.7 y: 0.7 z: 1.0 }
+  color { x: 1.0 y: 1.0 z: 1.0 w: 1.0 }
+  outline { x: 1.0 y: 1.0 z: 1.0 w: 1.0 }
+  shadow { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
+  type: TYPE_TEXT
+  text: "FINAL SCORE"
+  font: "bold_hp"
+  id: "score_label_text"
+  parent: "root_container"
+  inherit_alpha: true
+}
+nodes {
+  position { x: 0.0 y: 800.0 z: 0.0 }
+  size { x: 300.0 y: 80.0 z: 0.0 }
+  scale { x: 1.5 y: 1.5 z: 1.0 }
+  color { x: 1.0 y: 0.6 z: 0.0 w: 1.0 }
+  outline { x: 1.0 y: 0.6 z: 0.0 w: 1.0 }
+  shadow { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
+  type: TYPE_TEXT
+  text: "0"
+  font: "bold_hp"
+  id: "score_value_text"
+  parent: "root_container"
+  inherit_alpha: true
+}
+nodes {
+  position { x: 0.0 y: 500.0 z: 0.0 }
+  size { x: 250.0 y: 250.0 z: 0.0 }
+  type: TYPE_BOX
+  texture: "main/burger_anim_1"
+  id: "burger_mascot"
+  parent: "root_container"
+  inherit_alpha: true
+}
+nodes {
+  position { x: 0.0 y: 530.0 z: 0.0 }
+  size { x: 600.0 y: 420.0 z: 0.0 }
+  type: TYPE_BOX
+  id: "illus_box"
+  parent: "root_container"
+  inherit_alpha: true
+  clipping_mode: CLIPPING_MODE_STENCIL
+  clipping_visible: false
+  clipping_inverted: false
+}
+nodes {
+  position { x: 0.0 y: 0.0 z: 0.0 }
+  size { x: 256.0 y: 208.0 z: 0.0 }
+  type: TYPE_BOX
+  texture: "gameover/go_burger"
+  id: "illus"
+  parent: "illus_box"
+  inherit_alpha: true
+}
+nodes {
+  position { x: 0.0 y: 250.0 z: 0.0 }
+  size { x: 340.0 y: 84.0 z: 0.0 }
+  color { x: 0.18 y: 0.80 z: 0.44 w: 1.0 }
+  type: TYPE_BOX
+  id: "btn_play_again"
+  parent: "root_container"
+  inherit_alpha: true
+}
+nodes {
+  position { x: 0.0 y: 0.0 z: 0.0 }
+  size { x: 200.0 y: 60.0 z: 0.0 }
+  scale { x: 1.4 y: 1.4 z: 1.0 }
+  color { x: 1.0 y: 1.0 z: 1.0 w: 1.0 }
+  type: TYPE_TEXT
+  text: "PLAY AGAIN"
+  font: "system_font"
+  id: "text_play_again"
+  parent: "btn_play_again"
+  inherit_alpha: true
+}
+nodes {
+  position { x: 0.0 y: 100.0 z: 0.0 }
+  size { x: 340.0 y: 84.0 z: 0.0 }
+  color { x: 0.20 y: 0.28 z: 0.37 w: 1.0 }
+  type: TYPE_BOX
+  id: "btn_main_menu"
+  parent: "root_container"
+  inherit_alpha: true
+}
+nodes {
+  position { x: 0.0 y: 0.0 z: 0.0 }
+  size { x: 200.0 y: 60.0 z: 0.0 }
+  scale { x: 1.4 y: 1.4 z: 1.0 }
+  color { x: 1.0 y: 1.0 z: 1.0 w: 1.0 }
+  type: TYPE_TEXT
+  text: "MAIN MENU"
+  font: "system_font"
+  id: "text_main_menu"
+  parent: "btn_main_menu"
+  inherit_alpha: true
+}
+material: "/builtins/materials/gui.material"
+adjust_reference: ADJUST_REFERENCE_PARENT

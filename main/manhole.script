@@ -1,0 +1,675 @@
+-- manhole.script
+-- Sidewalk manhole with a pizza monster. Scrolls down with the world (fall_speed, like crates).
+--   sleep -> alert (lid rattles, eyes in the slot, steam) -> attack (lid flies off, pizza rises)
+--   -> grab (squeeze, resist, sink, slam, game over)  or  miss (flail, dive, lid returns, hole stays empty).
+-- Every part (lid, pizza, hands, lip, particles) is a manhole_part.go.
+-- One script for both modes, the numbers come from a profile (self.C, self.PS = C.SCALE):
+--   profile "free"   (default): main/balance.lua MANHOLE - the sidewalk manholes of Free Play (game_manager)
+--   profile "level1": main/level1/level1_config.lua PIZZA - the forward lane of the Level 1 chase (level1_director);
+--                     it also follows the road's "set_scroll_speed" and keeps the hands inside [lane_min, lane_max]
+-- Optional profile keys (absent in MANHOLE, so Free Play is unchanged): LID_SLIDE (px the rattling lid slides off the
+-- hole while the attack comes closer), HAND_R (px, used with the lane clamp).
+
+local visual  = require "main.visual_config"
+local balance = require "main.balance"
+local juice   = require "main.juice"
+local l1cfg   = require "main.level1.level1_config"
+local l1rules = require "main.level1.l1_rules"
+local FX = balance.MANHOLE   -- the particle budget is shared (manhole_part.script counts it down)
+
+go.property("fall_speed", 180.0)
+go.property("profile", hash("free"))
+go.property("hz_id", 0)                        -- Level 1: index in the level's hazard list (l1_rules runtime net); 0 in Free Play
+go.property("lane_min", 0.0)   -- level1: the hands stay inside this lane (lane_max > lane_min turns the clamp on)
+go.property("lane_max", 0.0)
+
+local R_ART = 60
+local PI = math.pi
+local DEG_FIX = 180 / PI   -- lid.rot is kept in degrees
+local Z_FLAT = visual.Z_SHADOW + 0.02      -- a flat manhole lies below every standing object
+local Z_FX = 0.58
+local V3 = vmath.vector3
+
+-- Sounds: one-shots and loops go through main/sfx.lua (components live on the /sfx object).
+local snd = require "main.sfx"
+local function pan_of(x) return math.max(-0.8, math.min(0.8, (x - visual.VIEW_W * 0.5) / (visual.VIEW_W * 0.5) * 0.8)) end
+local function alert_stop(self)
+    snd.release("steam_hiss_loop", self.sid)
+    snd.release("lid_rattle_loop", self.sid)
+end
+
+local function clamp01(k) return k < 0 and 0 or (k > 1 and 1 or k) end
+local function lerp(a, b, k) return a + (b - a) * k end
+local function ease_out(k) return 1 - (1 - k) * (1 - k) end
+local function ease_in(k) return k * k end
+local function ease_io(k) return k * k * (3 - 2 * k) end
+local function ease_out_back(k) local c = 1.70158; k = k - 1; return 1 + (c + 1) * k * k * k + c * k * k end
+local function ease_in_back(k) local c = 1.70158; return (c + 1) * k * k * k - c * k * k end
+local function rnd(a, b) return a + math.random() * (b - a) end
+
+-- art offset (px, y up) of the pizza disc centre above the hole centre, per frame (see tools/render_manhole.js)
+local RISE = { pizza_emerge_0 = -56, pizza_emerge_1 = -30, pizza_emerge_2 = -4, pizza_idle = 22,
+               pizza_grab = 34, pizza_miss = 24, pizza_dive = -2 }
+
+-- ── Parts ────────────────────────────────────────────────────────────────────
+local function make_part(anim, pos, scale, props)
+    props = props or {}
+    props.anim = hash(anim)
+    local ok, id = pcall(factory.create, "#part_factory", pos, nil, props, V3(scale, scale, 1))
+    if ok then return id end
+end
+
+local function set_part(id, x, y, z, sx, sy, rot)
+    if not id then return end
+    go.set_position(V3(x, y, z), id)
+    go.set_scale(V3(sx, sy, 1), id)
+    go.set_rotation(vmath.quat_rotation_z(rot or 0), id)
+end
+
+local function kill(id) if id then pcall(go.delete, id) end end
+local function set_anim(self, key, anim)
+    if self.cur[key] ~= anim and self.parts[key] then
+        self.cur[key] = anim
+        msg.post(msg.url(nil, self.parts[key], "spr"), "play_animation", { id = hash(anim) })
+    end
+end
+
+-- ballistic particles. o: n, ang={min,max} rad, speed={min,max}, grav, drag, life={min,max}, s={s0,s1}, a={a0,a1}, spin, add, flat
+local function emit(self, anim, x, y, o)
+    for _ = 1, (o.n or 1) do
+        if FX.fx_alive >= self.C.FX_CAP then return end
+        local a = rnd(o.ang and o.ang[1] or 0, o.ang and o.ang[2] or PI * 2)
+        local sp = rnd(o.speed[1], o.speed[2])
+        local ok, id = pcall(factory.create, "#part_factory", V3(x + rnd(-(o.jx or 0), o.jx or 0), y, Z_FX), nil, {
+            anim = hash(anim), add = o.add or false,
+            life = rnd(o.life[1], o.life[2]),
+            vx = math.cos(a) * sp, vy = math.sin(a) * sp * (o.flat or 1),
+            grav = o.grav or 0, drag = o.drag or 0, spin = rnd(-(o.spin or 0), o.spin or 0),
+            s0 = o.s[1], s1 = o.s[2], a0 = o.a and o.a[1] or 1, a1 = o.a and o.a[2] or 0,
+            scroll = self.fall,
+        })
+        if ok then FX.fx_alive = FX.fx_alive + 1 end
+    end
+end
+
+local function steam_puff(self, n)
+    emit(self, "fx_steam", self.x, self.y - 11 * self.PS * 1.4, { n = n or 1, ang = { PI * 0.35, PI * 0.65 }, speed = { 40, 90 }, grav = -30,
+        life = { 0.7, 1.1 }, s = { 0.4, 1.1 }, a = { 0.55, 0 }, spin = 40, jx = 18 })
+end
+
+local function dust_burst(self, x, y, n, power)
+    emit(self, "fx_dust", x, y, { n = n, speed = { 40 * power, 130 * power }, drag = 3, life = { 0.35, 0.65 }, s = { 0.35, 1.0 },
+        a = { 0.8, 0 }, spin = 120, flat = 0.55 })
+end
+
+local function sparks(self, x, y, n, power)
+    emit(self, "fx_spark", x, y, { n = n, add = true, ang = { PI * 0.1, PI * 0.9 }, speed = { 120 * power, 360 * power }, grav = 1100,
+        life = { 0.25, 0.5 }, s = { 0.7, 0.2 }, a = { 1, 0 }, spin = 600 })
+end
+
+local function sauce_burst(self, x, y, n)
+    emit(self, "fx_sauce", x, y, { n = n, speed = { 120, 380 }, grav = 900, drag = 0.6, life = { 0.4, 0.8 }, s = { 0.9, 0.5 }, a = { 1, 0 }, spin = 300 })
+    emit(self, "fx_crumb", x, y, { n = n, speed = { 100, 320 }, grav = 1000, drag = 0.5, life = { 0.4, 0.8 }, s = { 1, 0.6 }, a = { 1, 0 }, spin = 500 })
+    emit(self, "fx_cheese", x, y, { n = math.floor(n / 2), speed = { 80, 240 }, grav = 800, life = { 0.4, 0.7 }, s = { 1, 0.5 }, a = { 1, 0 }, spin = 200 })
+end
+
+local function ring_fx(self, x, y, size)
+    emit(self, "fx_ring", x, y, { n = 1, add = true, speed = { 0, 0 }, life = { 0.3, 0.3 }, s = { 0.15 * size, 0.9 * size }, a = { 0.8, 0 }, flat = 0 })
+end
+
+-- ── Player helpers ───────────────────────────────────────────────────────────
+local function player_pos()
+    local ok, p = pcall(go.get_position, "/player")
+    if ok then return p end
+end
+
+-- ── Glow ─────────────────────────────────────────────────────────────────────
+local function set_glow(self, a)
+    go.set("#glow", "tint", vmath.vector4(1, 1, 1, a))
+end
+
+-- ── Lid ──────────────────────────────────────────────────────────────────────
+local function lid_shadow_update(self, L)
+    if not L.shadow then return end
+    local k = 1 / (1 + L.h / 160)
+    go.set_position(V3(self.x + L.ox + 5, self.y + L.oy - 4, visual.Z_SHADOW), L.shadow)
+    go.set_scale(V3(1.05 * k, 0.55 * k, 1), L.shadow)
+end
+
+local function lid_land_fx(self, L, impact)
+    local gx, gy = self.x + L.ox, self.y + L.oy
+    local p = math.min(1.6, impact / 520)
+    dust_burst(self, gx, gy - 10, math.floor(3 + 5 * p), 0.6 + p)
+    sparks(self, gx, gy - 6, math.floor(3 + 6 * p), 0.6 + p)
+    L.sq_t, L.sq_a = 0, 0.22 + 0.2 * p
+    -- the first landing starts the whole bounce / slam / close sound; the follow-up bounces are inside the file
+    if L.slam then
+        if not L.slam_snd then L.slam_snd = true; snd.play("lid_slam", { gain = 1, pan = pan_of(gx) }) end
+    elseif not L.land_snd then
+        L.land_snd = true
+        snd.play(L.mode == "settle" and "lid_close_soft" or "lid_bounce", { gain = L.mode == "settle" and 0.8 or 0.9, pan = pan_of(gx) })
+    end
+    juice.shake(math.min(self.C.SHAKE_SLAM, impact / (L.slam and 38 or 110)), L.slam and 0.55 or 0.25)
+    if L.slam and not L.slammed then
+        L.slammed = true
+        ring_fx(self, gx, gy - 4, 2.2)
+        dust_burst(self, gx, gy - 8, 10, 1.4)
+    end
+end
+
+local function lid_update(self, dt)
+    local L = self.lid
+    if not L then return end
+    if L.mode == "fly" or L.mode == "settle" then
+        L.vh = L.vh - self.C.GRAVITY * dt
+        L.h = L.h + L.vh * dt
+        L.ox, L.oy = L.ox + L.vox * dt, L.oy + L.voy * dt
+        L.rot = L.rot + L.spin * dt
+        if L.h <= 0 then
+            L.h = 0
+            local impact = -L.vh
+            if impact > 140 then
+                L.vh = impact * 0.42
+                L.vox, L.voy, L.spin = L.vox * 0.6, L.voy * 0.6, L.spin * 0.55
+                lid_land_fx(self, L, impact)
+            else
+                L.vh = 0
+                local f = math.max(0, 1 - 7 * dt)         -- rolling friction
+                L.vox, L.voy, L.spin = L.vox * f, L.voy * f, L.spin * f
+                if math.abs(L.vox) < 14 and math.abs(L.spin) < 40 then
+                    if L.mode == "fly" then L.mode = "rest" else L.mode = "done" end
+                end
+            end
+        end
+    elseif L.mode == "return" then
+        L.t = L.t + dt
+        local k = clamp01(L.t / self.C.LID_RETURN)
+        local e = ease_io(k)
+        L.ox, L.oy = L.sox * (1 - e), L.soy * (1 - e)
+        L.h = 120 * math.sin(k * PI) * (1 - 0.3 * k)
+        L.rot = L.srot * (1 - e)
+        if k >= 1 then
+            L.mode, L.h, L.ox, L.oy, L.rot, L.spin, L.vox, L.voy = "settle", 0, 0, 0, 0, 0, 0, 0
+            L.vh = -(L.slam and 760 or 380)                  -- the next step lands with this speed
+            L.h = 0.001
+        end
+    end
+    -- squash & stretch on every landing (damped spring)
+    local sx, sy = 1, 1
+    if L.sq_t then
+        L.sq_t = L.sq_t + dt
+        local q = L.sq_a * math.exp(-11 * L.sq_t) * math.cos(34 * L.sq_t)
+        sx, sy = 1 + q, 1 - q
+    end
+    local z = L.home and (Z_FLAT + 0.0006)
+        or (visual.z_for(self.y + L.oy - 6) + (self.pizza and 0.0007 or 0.0002) + L.h * 0.000004)
+    local persp = 1 + L.h / 700
+    set_part(L.id, self.x + L.ox + L.jx, self.y + L.oy + L.h - 2 * self.PS + L.jy, z, self.PS * sx * persp, self.PS * sy * persp,
+        L.rot / DEG_FIX + L.jr)
+    lid_shadow_update(self, L)
+end
+
+-- the lid lies on the hole; the rattle offsets (jx, jy, jr) are set by the telegraph
+local function lid_create(self)
+    self.lid = { id = make_part("manhole_lid", V3(self.x, self.y, Z_FLAT), self.PS), mode = "rest", home = true,
+        ox = 0, oy = 0, h = 0, rot = 0, jx = 0, jy = 0, jr = 0 }
+end
+
+local function lid_home(self)
+    local L = self.lid
+    kill(L.shadow)
+    L.shadow, L.home, L.mode, L.ox, L.oy, L.h, L.rot, L.sq_t = nil, true, "rest", 0, 0, 0, 0, nil
+end
+
+local function lid_launch(self)
+    local L = self.lid
+    local dir = math.random() < 0.5 and -1 or 1
+    local ok, sh = pcall(factory.create, visual.SHADOW_FACTORY, V3(self.x, self.y, visual.Z_SHADOW), nil, nil, V3(1.05, 0.55, 1))
+    if ok then pcall(go.set, msg.url(nil, sh, "sprite"), "tint", vmath.vector4(0, 0, 0, visual.SHADOW_ALPHA)) end
+    L.shadow, L.home, L.mode, L.ox, L.oy, L.h, L.rot, L.t = ok and sh or nil, false, "fly", 0, -8, 4, 0, 0
+    L.jx, L.jy, L.jr = 0, 0, 0
+    L.land_snd, L.slam_snd = nil, nil
+    L.vox, L.voy = dir * self.C.LID_SPEED_X * rnd(0.85, 1.15), rnd(-40, 40)
+    L.vh, L.spin = self.C.LID_SPEED_UP * rnd(0.9, 1.1), dir * rnd(620, 900)
+end
+
+local function lid_return(self, slam)
+    local L = self.lid
+    if not L then return end
+    L.mode, L.t, L.slam, L.slammed = "return", 0, slam, false
+    L.land_snd, L.slam_snd = nil, nil
+    L.sox, L.soy = L.ox, L.oy
+    L.srot = L.rot - math.floor(L.rot / 360 + 0.5) * 360   -- remaining angle to the nearest full turn: it spins back flat
+    L.vh = 0
+end
+
+local function lid_cleanup(self)
+    local L = self.lid
+    if L then kill(L.id); kill(L.shadow) end
+    self.lid = nil
+end
+
+-- ── Pizza, arms, hands ───────────────────────────────────────────────────────
+local function pizza_layers(self)
+    local pz = visual.z_for(self.y - 8)
+    return pz, pz - 0.00015, pz + 0.0004, pz + 0.0007   -- body, arm, lip, hand
+end
+
+-- body: frame, stretch (sy), squash (sx). Anchored at the hole centre.
+local function set_pizza(self, frame, sx, sy)
+    local pz = pizza_layers(self)
+    set_anim(self, "pizza", frame)
+    self.rise = RISE[frame] or 0
+    set_part(self.parts.pizza, self.x, self.y + 40 * self.PS * sy, pz, self.PS * sx, self.PS * sy, 0)
+    set_part(self.parts.lip, self.x, self.y, select(3, pizza_layers(self)), self.PS, self.PS, 0)
+end
+
+local reach_limb = require "main.reach_limb"
+
+local function limb(self, side, hx, hy, rot_extra, fist)
+    if self.lane_max > self.lane_min then       -- level1: the hands never leave the lane
+        local r = self.C.HAND_R or 0
+        hx = math.max(self.lane_min + r, math.min(self.lane_max - r, hx))
+    end
+    local _, az, _, hz = pizza_layers(self)
+    local sx0 = self.x + side * 44 * self.PS
+    local sy0 = self.y + (self.rise - 4) * self.PS
+    local mid_x, mid_y, arm_sy, ang = reach_limb.calc_limb(sx0, sy0, hx, hy)
+    set_part(self.parts["arm" .. side], mid_x, mid_y, az, self.PS * 0.8, arm_sy, ang)
+    set_anim(self, "hand" .. side, fist and "pizza_hand_fist" or "pizza_hand_open")
+    set_part(self.parts["hand" .. side], hx, hy, hz, self.PS, self.PS, ang + (rot_extra or 0))
+end
+
+local function hide_limbs(self)
+    for _, s in ipairs({ -1, 1 }) do
+        set_part(self.parts["arm" .. s], -999, -999, 0, 0.01, 0.01, 0)
+        set_part(self.parts["hand" .. s], -999, -999, 0, 0.01, 0.01, 0)
+    end
+end
+
+local function cleanup_pizza(self)
+    for k, id in pairs(self.parts) do kill(id); self.parts[k] = nil end
+    self.cur = {}
+    self.pizza = false
+end
+
+-- Elastic rise: starts stretched, squashes below 1, settles (overshoot)
+local function emerge_scale(t)
+    local q = 0.3 * math.exp(-6 * t) * math.cos(24 * t)
+    return 1 - q * 0.5, 1 + q
+end
+
+local function emerge_frame(t)
+    if t < 0.07 then return "pizza_emerge_0" elseif t < 0.14 then return "pizza_emerge_1" elseif t < 0.22 then return "pizza_emerge_2" end
+    return nil
+end
+
+local function start_attack(self)
+    self.state, self.t = "attack", 0
+    self.pizza = true
+    msg.post("#eyes", "disable")
+    local pz = visual.z_for(self.y - 8)
+    self.parts = {
+        pizza = make_part("pizza_emerge_0", V3(self.x, self.y, pz), self.PS),
+        lip = make_part("manhole_front", V3(self.x, self.y, pz + 0.0004), self.PS),
+    }
+    for _, s in ipairs({ -1, 1 }) do
+        self.parts["arm" .. s] = make_part("pizza_arm", V3(-999, -999, 0), self.PS)
+        self.parts["hand" .. s] = make_part("pizza_hand_open", V3(-999, -999, 0), self.PS)
+    end
+    self.cur = {}
+    lid_launch(self)
+    go.animate("#glow", "tint.w", go.PLAYBACK_ONCE_FORWARD, 0.9, go.EASING_OUTQUAD, 0.25)
+    steam_puff(self, 5)
+    dust_burst(self, self.x, self.y - 6, 6, 1)
+    sparks(self, self.x, self.y, 8, 1)
+    juice.shake(self.C.SHAKE_LID, 0.22)
+    alert_stop(self)
+    local pan = pan_of(self.x)
+    snd.play("lid_blast", { gain = 1, pan = pan })
+    snd.play("pizza_emerge", { gain = 0.9, pan = pan, delay = 0.03 })
+    snd.play("pizza_growl", { gain = 0.8, pan = pan, delay = 0.14, jitter = 0.05 })
+    set_pizza(self, "pizza_emerge_0", 1, 1.3)
+    hide_limbs(self)
+end
+
+-- ── Grab ─────────────────────────────────────────────────────────────────────
+local function start_grab(self, pp)
+    self.state, self.t = "grab", 0
+    self.grab_from = V3(pp.x, pp.y, 0)
+    self.pscale = go.get_scale("/player")
+    self.pizza_frame = "pizza_grab"
+    pcall(msg.post, "/player#player", "hooked")
+    balance.active = false
+    juice.time_scale({ { 0.0, self.C.HITSTOP } })
+    juice.shake(self.C.SHAKE_GRAB, 0.4)
+    sauce_burst(self, pp.x, pp.y + 10, 12)
+    sparks(self, pp.x, pp.y + 10, 5, 0.8)
+    snd.play("grab_squish", { gain = 1, pan = pan_of(self.x) })     -- plays in real time: lands on the hit-stop
+    self.jerks = 0
+end
+
+local function update_grab(self, dt)
+    self.t = self.t + dt
+    local t = self.t
+    local P = self.pscale
+    local sx0, sy0 = P.x, P.y
+    local T1, T2, T3, T4 = self.C.T_SQUASH, self.C.T_SQUASH + self.C.T_RESIST, self.C.T_SQUASH + self.C.T_RESIST + self.C.T_SINK,
+        self.C.T_SQUASH + self.C.T_RESIST + self.C.T_SINK + self.C.T_HAND
+    local pz = pizza_layers(self)
+    local hold = V3(self.x, self.y - 10, 0)
+    local pos, sx, sy = hold, 1, 1
+    local frame = "pizza_grab" ---@type string|nil   (nil: the pizza is gone into the shaft)
+    local psx, psy = 1.04, 1
+    local fist = true
+    local hand_target = nil
+
+    if t < T1 then                                          -- pulled in and squashed
+        local k = clamp01(t / T1)
+        local e = ease_out(k)
+        pos = V3(lerp(self.grab_from.x, hold.x, e), lerp(self.grab_from.y, hold.y, e), 0)
+        local b = ease_out_back(k)
+        sx, sy = lerp(1, 1.35, b), lerp(1, 0.55, b)
+        psx, psy = 1.0 + 0.1 * b, 1.0 - 0.1 * b
+    elseif t < T2 then                                      -- two jerks upward
+        local u = (t - T1) / self.C.T_RESIST
+        local j = math.abs(math.sin(u * PI * 2)) * (1 - 0.35 * u)
+        pos = V3(hold.x + math.sin(u * 40) * 2.5 * (1 - u), hold.y + 24 * j, 0)
+        sx, sy = 1.35 - 0.45 * j, 0.55 + 0.7 * j
+        psx, psy = 1.1 - 0.1 * j, 0.9 + 0.12 * j
+        if self.jerks < 2 and u > 0.25 * (self.jerks * 2 + 1) then
+            self.jerks = self.jerks + 1
+            sauce_burst(self, pos.x, pos.y, 4)
+            juice.shake(5, 0.18)
+            snd.play("struggle", { gain = 0.8, pan = pan_of(self.x), speed = self.jerks == 1 and 1 or 1.15 })
+        end
+    elseif t < T3 then                                      -- both drop into the shaft, stretched
+        if not self.slurped then
+            self.slurped = true
+            snd.play("drag_down_slurp", { gain = 0.9, pan = pan_of(self.x) })
+        end
+        local u = clamp01((t - T2) / self.C.T_SINK)
+        local e = ease_in_back(u)
+        local hole = V3(self.x, self.y + 6, 0)
+        pos = V3(lerp(hold.x, hole.x, ease_in(u)), lerp(hold.y, hole.y, e), 0)
+        local shrink = math.max(0.001, 1 - ease_in(u))
+        sx, sy = 0.6 * shrink + 0.001, (1.0 + 0.6 * u) * shrink
+        frame = u < 0.2 and "pizza_idle" or (u < 0.4 and "pizza_emerge_2" or (u < 0.65 and "pizza_emerge_1" or "pizza_emerge_0"))
+        psx, psy = 0.92, 1.0 + 0.3 * u
+        if u > 0.93 then frame = nil end
+    else
+        frame = nil
+    end
+
+    -- player
+    if t < T3 then
+        local pg = visual.z_for(self.y - 8) + 0.0002
+        go.set_position(V3(pos.x, pos.y, pg), "/player")
+        go.set_scale(V3(sx0 * sx, sy0 * sy, 1), "/player")
+        go.set("/player", "euler.z", t < T2 and math.sin(t * 50) * 6 or 0)
+        hand_target = pos
+    elseif not self.player_hidden then
+        self.player_hidden = true
+        pcall(msg.post, "/player#sprite", "disable")
+        pcall(msg.post, "/player#outline", "disable")
+        sauce_burst(self, self.x, self.y, 8)
+    end
+
+    -- pizza body and hands
+    if frame then
+        set_pizza(self, frame, psx, psy)
+        if hand_target then
+            limb(self, -1, hand_target.x - 20 * sx, hand_target.y + 6, 0.25, true)
+            limb(self, 1, hand_target.x + 20 * sx, hand_target.y + 6, -0.25, true)
+        end
+    else
+        set_part(self.parts.pizza, -999, -999, 0, 0.01, 0.01, 0)
+        -- last hand: sticks out of the hole with a cheese strand, then is sucked in
+        if t < T4 then
+            local u = clamp01((t - T3) / self.C.T_HAND)
+            local up = u < 0.5 and ease_out_back(u * 2) or 1 - ease_in_back((u - 0.5) * 2)
+            limb(self, -1, self.x - 6, self.y + 4 + 40 * self.PS * math.max(0, up), 0.1, false)
+            set_part(self.parts.arm1, -999, -999, 0, 0.01, 0.01, 0)
+            set_part(self.parts.hand1, -999, -999, 0, 0.01, 0.01, 0)
+        else
+            hide_limbs(self)
+        end
+        if not self.slam_started and t >= T4 then
+            self.slam_started = true
+            lid_return(self, true)
+        end
+    end
+    set_part(self.parts.lip, self.x, self.y, select(3, pizza_layers(self)), self.PS, self.PS, 0)
+
+    -- glow follows the open hole
+    if self.lid and self.lid.mode == "settle" or self.lid and self.lid.mode == "return" then
+        set_glow(self, 0.9 * (1 - clamp01((self.lid and self.lid.t or 0) / self.C.LID_RETURN)))
+    end
+    -- lid finished: game over
+    if self.slam_started and self.lid and self.lid.mode == "done" and not self.over_t then
+        self.over_t = 0
+        lid_home(self)
+        cleanup_pizza(self)
+        set_glow(self, 0)
+    end
+    if self.over_t then
+        self.over_t = self.over_t + dt
+        if self.over_t >= self.C.GAMEOVER_DELAY then
+            self.over_t = -1e9
+            pcall(msg.post, "/game_manager#game_manager", "show_game_over", { cause = "pizza" })
+            self.state = "done"
+        end
+    end
+end
+
+-- ── Attack / miss ────────────────────────────────────────────────────────────
+local function reach_ok(self, pp)
+    if not pp or not balance.active then return false end
+    local dy = self.y - pp.y
+    return math.abs(pp.x - self.x) <= self.C.REACH_X and dy <= self.C.REACH_Y and dy >= -self.C.REACH_BEHIND
+end
+
+local function update_attack(self, dt)
+    self.t = self.t + dt
+    local t = self.t
+    local pp = player_pos()
+    -- body
+    local f = emerge_frame(t)
+    local sx, sy = emerge_scale(t)
+    local bob = math.sin(t * 14) * 0.02
+    local frame = f or "pizza_idle"
+    if t >= self.C.GRAB_WINDOW - 0.08 then frame = "pizza_grab" end
+    set_pizza(self, frame, sx, sy + bob)
+    -- threatening hands: spread out, fingers wiggling
+    local reveal = ease_out_back(clamp01((t - 0.08) / 0.18))
+    for _, s in ipairs({ -1, 1 }) do
+        local wig = math.sin(t * 22 + s) * 5
+        local tx = self.x + s * (R_ART + 40) * self.PS * reveal + wig
+        local ty = self.y + (self.rise + 30 + math.sin(t * 17 + s * 2) * 6) * self.PS * reveal + 6
+        if t >= self.C.GRAB_WINDOW - 0.06 and pp and balance.active then       -- lean toward the prey
+            local k = ease_out(clamp01((t - (self.C.GRAB_WINDOW - 0.06)) / 0.1))
+            tx, ty = lerp(tx, pp.x + s * 22, k), lerp(ty, pp.y + 6, k)
+        end
+        limb(self, s, tx, ty, -s * 0.15, t >= self.C.GRAB_WINDOW)
+    end
+    set_glow(self, 0.75 + 0.15 * math.sin(t * 25))
+    if t >= self.C.GRAB_WINDOW and t <= self.C.GRAB_WINDOW + self.C.GRAB_ACTIVE and reach_ok(self, pp) then
+        start_grab(self, pp)
+        return
+    end
+    if t > self.C.GRAB_WINDOW + self.C.GRAB_ACTIVE then
+        self.state, self.t = "miss", 0
+        steam_puff(self, 4)
+        snd.play("pizza_miss_grumble", { gain = 0.7, pan = pan_of(self.x) })
+    end
+end
+
+local function update_miss(self, dt)
+    self.t = self.t + dt
+    local t = self.t
+    if t < self.C.T_MISS then
+        local shake = math.sin(t * 60) * 0.03
+        set_pizza(self, "pizza_miss", 1.03 + shake, 0.98 - shake)
+        for _, s in ipairs({ -1, 1 }) do
+            local w = t * 26 + s * 2
+            local tx = self.x + s * (R_ART + 30 + math.sin(w) * 14) * self.PS
+            local ty = self.y + (self.rise + 8 + math.cos(w * 1.3) * 26) * self.PS + 6
+            limb(self, s, tx, ty, math.sin(w) * 0.5, false)
+        end
+        if math.floor(t * 14) ~= math.floor((t - dt) * 14) then
+            emit(self, "fx_steam", self.x + rnd(-24, 24), self.y + (self.rise + 40) * self.PS, { ang = { PI * 0.35, PI * 0.65 }, speed = { 50, 110 },
+                life = { 0.5, 0.8 }, s = { 0.3, 0.9 }, a = { 0.6, 0 }, spin = 50, grav = -30 })
+        end
+    else
+        local u = clamp01((t - self.C.T_MISS) / self.C.T_DIVE)
+        local frame = u < 0.25 and "pizza_dive" or (u < 0.55 and "pizza_emerge_1" or "pizza_emerge_0")
+        set_pizza(self, frame, 0.92, 1.0 + 0.3 * u)
+        hide_limbs(self)
+        set_glow(self, 0.9 * (1 - u))
+        if u >= 0.35 and not self.lid_back then
+            self.lid_back = true
+            lid_return(self, false)
+        end
+        if u >= 1 then
+            set_part(self.parts.pizza, -999, -999, 0, 0.01, 0.01, 0)
+            set_part(self.parts.lip, -999, -999, 0, 0.01, 0.01, 0)
+            self.state = "close"
+        end
+    end
+end
+
+local function update_close(self)
+    if self.lid and self.lid.mode == "done" then
+        lid_home(self)
+        cleanup_pizza(self)
+        set_glow(self, 0)
+        self.state = "empty"
+    end
+end
+
+-- ── Telegraph ────────────────────────────────────────────────────────────────
+local function slot_pos(self) return self.x, self.y - 16.5 * self.PS end
+
+local function update_alert(self, dt, dx)
+    self.t = self.t + dt
+    local near = math.abs(dx) < self.C.ALERT_X
+    local dy = self.y - (self.pp and self.pp.y or 0)
+    local alert_dy = self.C.ALERT_CELLS * self.C.CELL_PX
+    local k = clamp01(1 - (dy - self.C.REACH_Y) / (alert_dy - self.C.REACH_Y))      -- 0 .. 1 as the player gets closer
+    if near then
+        local amp = lerp(0.8, 2.0, k)
+        -- (LID_SLIDE: the lid also slides off the hole bit by bit, a glowing crack opens)
+        self.lid.jx, self.lid.jy, self.lid.jr = rnd(-amp, amp) + (self.C.LID_SLIDE or 0) * k, rnd(0, amp), rnd(-0.02, 0.02) * k
+        -- eyes flicker in the slot
+        if math.random() < 0.25 + 0.4 * k then msg.post("#eyes", "enable") else msg.post("#eyes", "disable") end
+        set_glow(self, 0.18 + 0.2 * k)
+        self.puff_t = self.puff_t - dt
+        if self.puff_t <= 0 then
+            self.puff_t = lerp(0.35, 0.12, k)
+            local sx, sy = slot_pos(self)
+            emit(self, "fx_steam", sx + rnd(-16, 16), sy, { ang = { PI * 0.3, PI * 0.7 }, speed = { 30, 70 }, grav = -20,
+                life = { 0.5, 0.9 }, s = { 0.25, 0.8 }, a = { 0.5, 0 }, spin = 40 })
+        end
+        local pan = pan_of(self.x)
+        snd.loop("steam_hiss_loop", self.sid, 0.12 + 0.3 * k, pan)
+        snd.loop("lid_rattle_loop", self.sid, 0.08 + 0.5 * k, pan)
+    else
+        alert_stop(self)
+        self.lid.jx, self.lid.jy, self.lid.jr = 0, 0, 0
+        msg.post("#eyes", "disable")
+        set_glow(self, 0)
+    end
+end
+
+-- ── Lifecycle ────────────────────────────────────────────────────────────────
+function init(self)
+    self.C = self.profile == hash("level1") and l1cfg.PIZZA or balance.MANHOLE
+    self.PS = self.C.SCALE
+    self.sid = go.get_id()
+    self.state, self.t = "sleep", 0
+    self.fall = self.fall_speed
+    self.parts, self.cur = {}, {}
+    self.puff_t = rnd(1, 3)
+    local p = go.get_position()
+    self.x, self.y = p.x, p.y
+    go.set_scale(self.PS)
+    go.set("#glow", "scale", V3(1.5, 1.5, 1))
+    set_glow(self, 0)
+    msg.post("#eyes", "disable")
+    lid_create(self)
+end
+
+function on_message(self, message_id, message)
+    -- the Level 1 road changes its speed (the finish brakes it): the manhole lies on it
+    if message_id == hash("set_scroll_speed") then self.fall = message.speed or self.fall end
+end
+
+function final(self)
+    alert_stop(self)
+    lid_cleanup(self)
+    for _, id in pairs(self.parts) do kill(id) end
+end
+
+function update(self, dt)
+    -- scroll with the world
+    self.y = self.y - self.fall * dt
+    go.set_position(V3(self.x, self.y, Z_FLAT))
+    if self.y < visual.DESPAWN_BOTTOM - 140 and (self.state == "sleep" or self.state == "alert" or self.state == "empty" or self.state == "done") then
+        go.delete()
+        return
+    end
+
+    local pp = player_pos()
+    self.pp = pp
+    local st = self.state
+
+    if st == "sleep" or st == "alert" then
+        local dy = pp and (self.y - pp.y) or 9999
+        local dx = pp and (pp.x - self.x) or 9999
+        if balance.active and st == "sleep" then
+            self.puff_t = self.puff_t - dt                    -- sleeping: an occasional wisp from the slot
+            if self.puff_t <= 0 and self.y < visual.VIEW_TOP then
+                self.puff_t = rnd(2.2, 4.5)
+                local sx, sy = slot_pos(self)
+                emit(self, "fx_steam", sx + rnd(-14, 14), sy, { ang = { PI * 0.4, PI * 0.6 }, speed = { 15, 35 }, grav = -10,
+                    life = { 0.8, 1.2 }, s = { 0.2, 0.6 }, a = { 0.3, 0 }, spin = 20 })
+            end
+            if dy <= self.C.ALERT_CELLS * self.C.CELL_PX and dy > -self.C.REACH_BEHIND then
+                self.state, self.t = "alert", 0
+            end
+        elseif st == "alert" then
+            if not balance.active then
+                alert_stop(self)
+                self.state = "empty"                          -- the run is over: stay a plain manhole
+                self.lid.jx, self.lid.jy, self.lid.jr = 0, 0, 0; msg.post("#eyes", "disable"); set_glow(self, 0)
+            else
+                update_alert(self, dt, dx)
+                if dy <= self.C.REACH_Y + self.fall * self.C.GRAB_WINDOW and math.abs(dx) <= self.C.ATTACK_NEAR_X then
+                    if self.hz_id ~= 0 and not l1rules.rt_attack_ok(self.hz_id, pp and pp.x or self.x, nil, "pizza") then
+                        -- Level 1 runtime net: this pop-up would leave the hero no way out; the hole stays shut
+                        alert_stop(self)
+                        self.state = "empty"
+                        self.lid.jx, self.lid.jy, self.lid.jr = 0, 0, 0; msg.post("#eyes", "disable"); set_glow(self, 0)
+                    else
+                        start_attack(self)
+                    end
+                elseif dy < -self.C.REACH_BEHIND then
+                    alert_stop(self)
+                    self.state = "empty"
+                    self.lid.jx, self.lid.jy, self.lid.jr = 0, 0, 0; msg.post("#eyes", "disable"); set_glow(self, 0)
+                end
+            end
+        end
+    elseif st == "attack" then
+        update_attack(self, dt)
+    elseif st == "grab" then
+        update_grab(self, dt)
+    elseif st == "miss" then
+        update_miss(self, dt)
+    elseif st == "close" then
+        update_close(self)
+    end
+
+    lid_update(self, dt)
+end
+

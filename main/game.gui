@@ -1,0 +1,218 @@
+script: "/main/game.gui_script"
+fonts {
+  name: "system_font"
+  font: "/assets/fonts/ui_text.font"
+}
+fonts {
+  name: "default"
+  font: "/builtins/fonts/default.font"
+}
+fonts {
+  name: "hud"
+  font: "/assets/fonts/bold_hp.font"
+}
+nodes {
+  position {
+    x: 360.0
+    y: 1190.0
+  }
+  size {
+    x: 1600.0
+    y: 180.0
+  }
+  color {
+    x: 0.05
+    y: 0.07
+    z: 0.1
+  }
+  type: TYPE_BOX
+  id: "hud_strip"
+  yanchor: YANCHOR_TOP
+  inherit_alpha: true
+  alpha: 0.62
+}
+nodes {
+  position {
+    x: 36.0
+    y: 1190.0
+  }
+  scale {
+    x: 0.95
+    y: 0.95
+  }
+  size {
+    x: 300.0
+    y: 60.0
+  }
+  type: TYPE_TEXT
+  text: "0"
+  font: "hud"
+  id: "score_label"
+  xanchor: XANCHOR_LEFT
+  yanchor: YANCHOR_TOP
+  pivot: PIVOT_W
+  inherit_alpha: true
+  shadow_alpha: 0.6
+}
+nodes {
+  position {
+    x: 360.0
+    y: 1190.0
+  }
+  scale {
+    x: 0.5
+    y: 0.5
+  }
+  size {
+    x: 400.0
+    y: 60.0
+  }
+  color {
+    y: 0.72
+    z: 0.35
+  }
+  type: TYPE_TEXT
+  font: "hud"
+  id: "combo_label"
+  yanchor: YANCHOR_TOP
+  inherit_alpha: true
+}
+nodes {
+  position {
+    x: 360.0
+    y: 1060.0
+  }
+  type: TYPE_BOX
+  id: "powerup_container"
+  yanchor: YANCHOR_TOP
+  inherit_alpha: true
+}
+nodes {
+  position {
+    y: 18.0
+  }
+  scale {
+    x: 0.42
+    y: 0.42
+  }
+  size {
+    x: 400.0
+    y: 60.0
+  }
+  color {
+    x: 0.831
+    y: 0.882
+    z: 0.341
+  }
+  type: TYPE_TEXT
+  text: "x2 BALLS"
+  font: "hud"
+  id: "badge_text"
+  parent: "powerup_container"
+  inherit_alpha: true
+}
+nodes {
+  position {
+    y: -6.0
+  }
+  size {
+    x: 220.0
+    y: 12.0
+  }
+  color {
+    x: 0.05
+    y: 0.07
+    z: 0.1
+  }
+  type: TYPE_BOX
+  id: "bar_bg"
+  parent: "powerup_container"
+  inherit_alpha: true
+  alpha: 0.7
+}
+nodes {
+  position {
+    x: -110.0
+  }
+  size {
+    x: 220.0
+    y: 12.0
+  }
+  color {
+    x: 0.831
+    y: 0.882
+    z: 0.341
+  }
+  type: TYPE_BOX
+  id: "bar_fill"
+  pivot: PIVOT_W
+  parent: "bar_bg"
+  inherit_alpha: true
+}
+nodes {
+  position {
+    x: 684.0
+    y: 1190.0
+  }
+  scale {
+    x: 0.62
+    y: 0.62
+  }
+  size {
+    x: 400.0
+    y: 60.0
+  }
+  color {
+    x: 0.3
+    y: 0.9
+    z: 0.5
+  }
+  type: TYPE_TEXT
+  text: "0 / 250 M"
+  font: "hud"
+  id: "weight_display"
+  xanchor: XANCHOR_RIGHT
+  yanchor: YANCHOR_TOP
+  pivot: PIVOT_E
+  inherit_alpha: true
+}
+nodes {
+  position {
+    x: 360.0
+    y: 1134.0
+  }
+  size {
+    x: 648.0
+    y: 18.0
+  }
+  color {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+  }
+  type: TYPE_BOX
+  id: "progress_bg"
+  yanchor: YANCHOR_TOP
+  inherit_alpha: true
+  alpha: 0.75
+}
+nodes {
+  position {
+    x: -324.0
+  }
+  size {
+    y: 18.0
+  }
+  color {
+    x: 0.3
+    y: 0.9
+    z: 0.5
+  }
+  type: TYPE_BOX
+  id: "progress_fill"
+  pivot: PIVOT_W
+  parent: "progress_bg"
+  inherit_alpha: true
+}
+material: "/builtins/materials/gui.material"
+adjust_reference: ADJUST_REFERENCE_PARENT

@@ -1,0 +1,35 @@
+-- test_mode.script
+-- In test mode: shrinks the window and creates the dimming filter.
+-- In recording mode: sizes a 9:16 window for Shorts, no filter.
+-- With both off it does nothing and the filter is never created.
+
+local cfg = require "common.test_config"
+
+local DESKTOP = { Windows = true, Darwin = true, Linux = true }
+
+local function resize_window(th, x, y)
+    if not DESKTOP[sys.get_sys_info().system_name] then return end
+    if not window.set_size then
+        print("[TestMode] window.set_size is not available in this engine version")
+        return
+    end
+    -- Keep the project aspect ratio (display.width / display.height)
+    local w = sys.get_config_int("display.width", 720)
+    local h = sys.get_config_int("display.height", 1280)
+    local tw = math.floor(th * w / h + 0.5)
+    window.set_size(tw, th)
+    if window.set_position then
+        window.set_position(x, y)
+    end
+    local ww, wh = window.get_size()
+    print(string.format("[TestMode] window %dx%d", ww, wh))
+end
+
+function init(self)
+    if cfg.TEST_MODE then
+        resize_window(cfg.TEST_WINDOW_HEIGHT, cfg.TEST_WINDOW_X, cfg.TEST_WINDOW_Y)
+        factory.create("#filter_factory")
+    elseif cfg.RECORD_MODE then
+        resize_window(cfg.RECORD_WINDOW_HEIGHT, cfg.RECORD_WINDOW_X, cfg.RECORD_WINDOW_Y)
+    end
+end

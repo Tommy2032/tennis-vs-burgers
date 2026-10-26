@@ -1,0 +1,38 @@
+-- shoreline_wave.script
+-- Lightweight wave scroller: Y-axis only.
+-- Horizontal tide is baked into the wave_roll sprite animation (ping-pong frames).
+-- Z is locked at -0.5 (above bg at -0.9, below obstacles at 0.0).
+
+local SCROLL_SPEED = 180.0  -- px/sec — matches background.script scroll_speed
+local SHORE_X      = 45.0   -- fixed X: water/sand boundary
+local SHORE_Z      = -0.5   -- safe Z-order
+local TILE_H       = 1280   -- tile height for seamless vertical wrap
+local WRAP_Y       = 640 - TILE_H  -- = -640: snap threshold
+
+function init(self)
+    self.y1 = 640
+    self.y2 = 640 + TILE_H  -- = 1920
+
+    -- Force positions with locked Z immediately (never trust editor placement alone)
+    go.set_position(vmath.vector3(SHORE_X, self.y1, SHORE_Z), "#wave1")
+    go.set_position(vmath.vector3(SHORE_X, self.y2, SHORE_Z), "#wave2")
+
+    -- Start the ping-pong animation on both tiles
+    local ok1 = pcall(sprite.play_flipbook, "#wave1", hash("wave_roll"))
+    local ok2 = pcall(sprite.play_flipbook, "#wave2", hash("wave_roll"))
+    print("[Wave] Init  y1=" .. self.y1 .. "  y2=" .. self.y2 .. "  anim1=" .. tostring(ok1) .. "  anim2=" .. tostring(ok2))
+end
+
+function update(self, dt)
+    -- Scroll both tiles downward in sync with the background
+    self.y1 = self.y1 - SCROLL_SPEED * dt
+    self.y2 = self.y2 - SCROLL_SPEED * dt
+
+    -- Seamless vertical wrap
+    if self.y1 <= WRAP_Y then self.y1 = self.y2 + TILE_H end
+    if self.y2 <= WRAP_Y then self.y2 = self.y1 + TILE_H end
+
+    -- Apply; X and Z are always fixed
+    go.set_position(vmath.vector3(SHORE_X, self.y1, SHORE_Z), "#wave1")
+    go.set_position(vmath.vector3(SHORE_X, self.y2, SHORE_Z), "#wave2")
+end

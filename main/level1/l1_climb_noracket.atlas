@@ -1,0 +1,391 @@
+animations {
+  id: "l1_climb_out_A_noracket"
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_A_01_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_A_02_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_A_03_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_A_04_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_A_05_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_A_06_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_A_07_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_A_08_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_A_09_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_A_10_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_A_11_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_A_12_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_A_13_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_A_14_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_A_15_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_A_16_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_A_17_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_A_18_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_A_19_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_A_20_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_A_21_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_A_22_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_A_23_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_A_24_noracket.png"
+  }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 24
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_climb_out_B_noracket"
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_B_01_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_B_02_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_B_03_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_B_04_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_B_05_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_B_06_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_B_07_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_B_08_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_B_09_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_B_10_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_B_11_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_B_12_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_B_13_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_B_14_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_B_15_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_B_16_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_B_17_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_B_18_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_B_19_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_B_20_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_B_21_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_B_22_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_B_23_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_B_24_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_B_25_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_B_26_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_B_27_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_B_28_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_B_29_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_B_30_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_B_31_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_B_32_noracket.png"
+  }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 24
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_climb_out_C_noracket"
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_01_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_02_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_03_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_04_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_05_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_06_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_07_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_08_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_09_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_10_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_11_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_12_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_13_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_14_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_15_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_16_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_17_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_18_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_19_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_20_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_21_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_22_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_23_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_24_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_25_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_26_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_27_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_28_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_29_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_30_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_31_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_32_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_33_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_34_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_35_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_36_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_37_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_38_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_39_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_C_40_noracket.png"
+  }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 24
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_climb_out_D_noracket"
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_D_01_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_D_02_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_D_03_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_D_04_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_D_05_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_D_06_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_D_07_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_D_08_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_D_09_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_D_10_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_D_11_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_D_12_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_D_13_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_D_14_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_D_15_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_D_16_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_D_17_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_D_18_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_D_19_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_D_20_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_D_21_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_D_22_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_D_23_noracket.png"
+  }
+  images {
+    image: "/assets/level1/climb_noracket/l1_climb_out_D_24_noracket.png"
+  }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 24
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+margin: 0
+extrude_borders: 2
+inner_padding: 0

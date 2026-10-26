@@ -1,0 +1,18 @@
+-- l2_fade.gui_script: the black layer Level 2 starts under. Level 1 ends in black (its own fade, main/level1/l1_fade.gui) and
+-- the loader hands over to this proxy, so the layer starts fully black and fades out.
+-- Render order 3: over the world, like Level 1's fade.
+-- Messages from main/level2/level2_director.script:
+--   "fade_in" { t }   the black layer goes to alpha 0 in t seconds
+local FADE_ORDER = 3
+
+function init(self)
+    gui.set_render_order(FADE_ORDER)
+    self.fade = gui.new_box_node(vmath.vector3(360, 640, 0), vmath.vector3(720 * 3, 1280 * 3, 0))
+    gui.set_color(self.fade, vmath.vector4(0, 0, 0, 1))
+end
+
+function on_message(self, message_id, message, sender)
+    if message_id == hash("fade_in") then
+        gui.animate(self.fade, "color.w", 0, gui.EASING_INOUTQUAD, message.t or 0)
+    end
+end

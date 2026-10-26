@@ -1,0 +1,33 @@
+-- level1_intro.gui_script: black fade and the "tap to skip" hint of the Story Level 1 opening.
+-- Messages: "fade" {alpha, t} from level1_intro.script, "hide_hint", "reveal" from the loader once Level 1
+-- gameplay runs (the black fades away over it, then the loader is told to unload this proxy).
+local L = require "main.localization"
+
+local LOADER = "controller:/loader#loader"
+local REVEAL_T = 0.45
+local HINT_DELAY = 1.2
+local HINT_ALPHA = 0.6
+
+function init(self)
+    self.fade = gui.new_box_node(vmath.vector3(360, 640, 0), vmath.vector3(720 * 3, 1280 * 3, 0))
+    gui.set_color(self.fade, vmath.vector4(0, 0, 0, 1))
+    self.hint = gui.new_text_node(vmath.vector3(360, 90, 0), L.t("story_skip_hint"))
+    gui.set_font(self.hint, "system_font")
+    gui.set_color(self.hint, vmath.vector4(1, 1, 1, 0))
+    gui.animate(self.hint, "color.w", HINT_ALPHA, gui.EASING_OUTQUAD, 0.5, HINT_DELAY)
+end
+
+function on_message(self, message_id, message, sender)
+    if message_id == hash("fade") then
+        gui.animate(self.fade, "color.w", message.alpha, gui.EASING_INOUTQUAD, message.t)
+        if message.alpha > 0.5 then
+            gui.animate(self.hint, "color.w", 0, gui.EASING_OUTQUAD, 0.2)
+        end
+    elseif message_id == hash("hide_hint") then
+        gui.animate(self.hint, "color.w", 0, gui.EASING_OUTQUAD, 0.2)
+    elseif message_id == hash("reveal") then
+        gui.animate(self.fade, "color.w", 0, gui.EASING_OUTQUAD, REVEAL_T, 0, function()
+            msg.post(LOADER, "story_intro_release")
+        end)
+    end
+end

@@ -1,0 +1,223 @@
+animations {
+  id: "manhole_back"
+  images {
+    image: "/assets/manhole/manhole_back.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "manhole_front"
+  images {
+    image: "/assets/manhole/manhole_front.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "manhole_lid"
+  images {
+    image: "/assets/manhole/manhole_lid.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "manhole_eyes"
+  images {
+    image: "/assets/manhole/manhole_eyes.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "manhole_glow"
+  images {
+    image: "/assets/manhole/manhole_glow.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "pizza_emerge_0"
+  images {
+    image: "/assets/manhole/pizza_emerge_0.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "pizza_emerge_1"
+  images {
+    image: "/assets/manhole/pizza_emerge_1.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "pizza_emerge_2"
+  images {
+    image: "/assets/manhole/pizza_emerge_2.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "pizza_idle"
+  images {
+    image: "/assets/manhole/pizza_idle.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "pizza_grab"
+  images {
+    image: "/assets/manhole/pizza_grab.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "pizza_miss"
+  images {
+    image: "/assets/manhole/pizza_miss.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "pizza_dive"
+  images {
+    image: "/assets/manhole/pizza_dive.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "pizza_hand_open"
+  images {
+    image: "/assets/manhole/pizza_hand_open.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "pizza_hand_fist"
+  images {
+    image: "/assets/manhole/pizza_hand_fist.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "pizza_arm"
+  images {
+    image: "/assets/manhole/pizza_arm.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "fx_spark"
+  images {
+    image: "/assets/manhole/fx_spark.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "fx_steam"
+  images {
+    image: "/assets/manhole/fx_steam.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "fx_dust"
+  images {
+    image: "/assets/manhole/fx_dust.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "fx_sauce"
+  images {
+    image: "/assets/manhole/fx_sauce.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "fx_crumb"
+  images {
+    image: "/assets/manhole/fx_crumb.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "fx_cheese"
+  images {
+    image: "/assets/manhole/fx_cheese.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "fx_ring"
+  images {
+    image: "/assets/manhole/fx_ring.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+margin: 0
+extrude_borders: 2
+inner_padding: 0

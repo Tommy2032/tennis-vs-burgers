@@ -1,0 +1,63 @@
+-- parking_manager.script
+-- Grid-based parking spawner for realistic vehicles
+
+go.property("scroll_speed", 180.0)
+
+local lanes = require "main.lanes"
+local visual = require "main.visual_config"
+local game_mode = require "main.game_mode"
+local OCCUPIED_CHANCE = 0.8 -- share of parking slots with a car; the rest are safe empty spots
+local CAR_SCALE = vmath.vector3(visual.CAR_SCALE, visual.CAR_SCALE, 1)
+
+local function spawn_vehicle(self)
+    if math.random() > OCCUPIED_CHANCE then return end
+
+    -- Parked cars stand only in the PARKING zone, centred (they fit with a margin on both sides)
+    local spawn_x = visual.lane_x(lanes.PARKING)
+
+    -- Spawn above the zoomed-out view so it scrolls down into view smoothly
+    local pos = vmath.vector3(spawn_x, visual.CAR_SPAWN_TOP, visual.z_of("car", visual.CAR_SPAWN_TOP))
+
+    if msg.url("#car_factory") then
+        local car_id = factory.create("#car_factory", pos, nil, { scroll_speed = self.scroll_speed }, CAR_SCALE)
+        local vehicle_types = {"sedan", "hatchback", "truck", "ignis_khaki", "ignis_brown", "lancer"}  -- equal chance each; no gazelle
+        local selected = vehicle_types[math.random(1, #vehicle_types)]
+        
+        -- Set the initial normal sprite
+        msg.post(msg.url(nil, car_id, "sprite"), "play_animation", {id = hash(selected .. "_normal")})
+        
+        -- Inform the car script of its base type so it knows which damaged sprite to use
+        msg.post(msg.url(nil, car_id, "parked_car"), "set_car_type", {car_type = selected})
+    end
+end
+
+function init(self)
+    self.distance_scrolled = 0
+    -- Level 1 is a forest road: the right-hand zone is forest, no parked cars
+    self.disabled = game_mode.is_level1()
+    self.slot_height = 256 * visual.GROUND_SCALE -- Must match the visual distance between parking lines (tile is scaled)
+    self.next_spawn_distance = 0
+    if game_mode.is_level1() then
+        -- the world stands still during the Level 1 opening: nothing spawns until the director sets a scroll speed
+        self.scroll_speed = 0
+        self.next_spawn_distance = self.slot_height
+    end
+    
+    print("[ParkingManager] Grid-based spawner initialized.")
+end
+
+function update(self, dt)
+    if self.disabled then return end
+    self.distance_scrolled = self.distance_scrolled + (self.scroll_speed * dt)
+
+    if self.distance_scrolled >= self.next_spawn_distance then
+        spawn_vehicle(self)
+        self.next_spawn_distance = self.next_spawn_distance + self.slot_height
+    end
+end
+
+function on_message(self, message_id, message, sender)
+    if message_id == hash("set_scroll_speed") then
+        self.scroll_speed = message.speed or self.scroll_speed
+    end
+end

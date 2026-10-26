@@ -1,0 +1,33 @@
+images {
+  image: "/assets/menu_mascot/mascot_brow.png"
+}
+images {
+  image: "/assets/menu_mascot/mascot_bun_top.png"
+}
+images {
+  image: "/assets/menu_mascot/mascot_cheese.png"
+}
+images {
+  image: "/assets/menu_mascot/mascot_eye.png"
+}
+images {
+  image: "/assets/menu_mascot/mascot_jaw.png"
+}
+images {
+  image: "/assets/menu_mascot/mascot_patty.png"
+}
+images {
+  image: "/assets/menu_mascot/mascot_pupil.png"
+}
+images {
+  image: "/assets/menu_mascot/mascot_racket.png"
+}
+images {
+  image: "/assets/menu_mascot/mascot_racket_bit.png"
+}
+images {
+  image: "/assets/menu_mascot/mascot_teeth.png"
+}
+margin: 0
+extrude_borders: 2
+inner_padding: 0

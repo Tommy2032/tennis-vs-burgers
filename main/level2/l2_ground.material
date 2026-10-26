@@ -1,0 +1,209 @@
+name: "l2_ground"
+tags: "tile"
+vertex_program: "/main/level2/l2_ground.vp"
+fragment_program: "/main/level2/l2_ground.fp"
+vertex_space: VERTEX_SPACE_WORLD
+vertex_constants {
+  name: "view_proj"
+  type: CONSTANT_TYPE_VIEWPROJ
+}
+fragment_constants {
+  name: "view"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 90.0
+    y: 212.0
+    z: 150.0
+    w: 1008.0
+  }
+}
+fragment_constants {
+  name: "cam"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 0.0
+    y: -6.0
+    z: 0.0
+    w: 1.0
+  }
+}
+fragment_constants {
+  name: "misc"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 0.0
+    y: 320.0
+    z: 2.6
+    w: 0.45
+  }
+}
+fragment_constants {
+  name: "lt0"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+    w: 0.0
+  }
+}
+fragment_constants {
+  name: "lt1"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+    w: 0.0
+  }
+}
+fragment_constants {
+  name: "lt2"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+    w: 0.0
+  }
+}
+fragment_constants {
+  name: "lt3"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+    w: 0.0
+  }
+}
+fragment_constants {
+  name: "lt4"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+    w: 0.0
+  }
+}
+fragment_constants {
+  name: "lt5"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+    w: 0.0
+  }
+}
+fragment_constants {
+  name: "heroP"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+    w: 0.0
+  }
+}
+fragment_constants {
+  name: "gfx"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 2.0
+    y: 0.0
+    z: 0.0
+    w: 0.0
+  }
+}
+fragment_constants {
+  name: "fogp"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 18.0
+    y: 72.0
+    z: 48.0
+    w: 280.0
+  }
+}
+fragment_constants {
+  name: "segA"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+    w: 1.0
+  }
+}
+fragment_constants {
+  name: "bendA"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 100.0
+    y: 0.0
+    z: 50.0
+    w: 0.0
+  }
+}
+fragment_constants {
+  name: "segB"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+    w: 1.0
+  }
+}
+fragment_constants {
+  name: "bendB"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: -100.0
+    y: 0.0
+    z: 50.0
+    w: 0.0
+  }
+}
+fragment_constants {
+  name: "brL"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 0.0
+    y: 0.0
+    z: -1.0
+    w: 0.0
+  }
+}
+fragment_constants {
+  name: "brR"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 0.0
+    y: 0.0
+    z: 1.0
+    w: 0.0
+  }
+}
+fragment_constants {
+  name: "brInfo"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: -100.0
+    y: -100.0
+    z: 20.0
+    w: 12.0
+  }
+}
+fragment_constants {
+  name: "brBend"
+  type: CONSTANT_TYPE_USER
+  value {
+    x: 100.0
+    y: 0.0
+    z: 50.0
+    w: 0.0
+  }
+}

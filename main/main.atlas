@@ -1,0 +1,675 @@
+images {
+  image: "/assets/burger_anim_1.png"
+}
+images {
+  image: "/assets/app_icons/icon_180.png"
+}
+images {
+  image: "/assets/background.png"
+}
+images {
+  image: "/assets/water_bottle.png"
+}
+
+images {
+  image: "/assets/icons/icon_gear.png"
+}
+images {
+  image: "/assets/icons/icon_music.png"
+}
+images {
+  image: "/assets/icons/icon_music_off.png"
+}
+images {
+  image: "/assets/box.png"
+}
+images {
+  image: "/assets/tennis_ball.png"
+}
+images {
+  image: "/assets/ball_shadow.png"
+}
+images {
+  image: "/assets/chubby_player.png"
+}
+images {
+  image: "/assets/powerup_multiball.png"
+}
+images {
+  image: "/assets/powerup_2x.png"
+}
+images {
+  image: "/assets/powerup_3x.png"
+}
+images {
+  image: "/assets/logo/logo_ball.png"
+}
+images {
+  image: "/assets/logo/logo_burger.png"
+}
+images {
+  image: "/assets/logo/logo_vs_badge.png"
+}
+images {
+  image: "/assets/logo/logo_gloss.png"
+}
+images {
+  image: "/assets/shard_tri.png"
+}
+images {
+  image: "/assets/shard_trap.png"
+}
+images {
+  image: "/assets/shard_poly.png"
+}
+images {
+  image: "/assets/spark.png"
+}
+images {
+  image: "/assets/obstacles/crates/crate_coral_red_1.png"
+}
+images {
+  image: "/assets/obstacles/crates/crate_coral_red_2.png"
+}
+images {
+  image: "/assets/obstacles/crates/crate_coral_red_3.png"
+}
+images {
+  image: "/assets/obstacles/crates/crate_coral_red_4.png"
+}
+images {
+  image: "/assets/obstacles/crates/crate_coral_red_5.png"
+}
+images {
+  image: "/assets/obstacles/crates/crate_mint_green_1.png"
+}
+images {
+  image: "/assets/obstacles/crates/crate_mint_green_2.png"
+}
+images {
+  image: "/assets/obstacles/crates/crate_mint_green_3.png"
+}
+images {
+  image: "/assets/obstacles/crates/crate_mint_green_4.png"
+}
+images {
+  image: "/assets/obstacles/crates/crate_mint_green_5.png"
+}
+images {
+  image: "/assets/obstacles/crates/crate_warm_amber_1.png"
+}
+images {
+  image: "/assets/obstacles/crates/crate_warm_amber_2.png"
+}
+images {
+  image: "/assets/obstacles/crates/crate_warm_amber_3.png"
+}
+images {
+  image: "/assets/obstacles/crates/crate_warm_amber_4.png"
+}
+images {
+  image: "/assets/obstacles/crates/crate_warm_amber_5.png"
+}
+images {
+  image: "/assets/obstacles/crates/crate_electric_cyan_1.png"
+}
+images {
+  image: "/assets/obstacles/crates/crate_electric_cyan_2.png"
+}
+images {
+  image: "/assets/obstacles/crates/crate_electric_cyan_3.png"
+}
+images {
+  image: "/assets/obstacles/crates/crate_electric_cyan_4.png"
+}
+images {
+  image: "/assets/obstacles/crates/crate_electric_cyan_5.png"
+}
+images {
+  image: "/assets/obstacles/crates/crate_natural_pine_1.png"
+}
+images {
+  image: "/assets/obstacles/crates/crate_natural_pine_2.png"
+}
+images {
+  image: "/assets/obstacles/crates/crate_natural_pine_3.png"
+}
+images {
+  image: "/assets/obstacles/crates/crate_natural_pine_4.png"
+}
+images {
+  image: "/assets/obstacles/crates/crate_natural_pine_5.png"
+}
+images {
+  image: "/assets/obstacles/crates/crate_industrial_slate_1.png"
+}
+images {
+  image: "/assets/obstacles/crates/crate_industrial_slate_2.png"
+}
+images {
+  image: "/assets/obstacles/crates/crate_industrial_slate_3.png"
+}
+images {
+  image: "/assets/obstacles/crates/crate_industrial_slate_4.png"
+}
+images {
+  image: "/assets/obstacles/crates/crate_industrial_slate_5.png"
+}
+images {
+  image: "/assets/obstacles/crates/splinter_1.png"
+}
+images {
+  image: "/assets/obstacles/crates/splinter_2.png"
+}
+images {
+  image: "/assets/obstacles/crates/splinter_3.png"
+}
+images {
+  image: "/assets/obstacles/crates/splinter_4.png"
+}
+images {
+  image: "/assets/coastal_bg.png"
+}
+images {
+  image: "/assets/wave_foam_1.png"
+}
+images {
+  image: "/assets/wave_foam_2.png"
+}
+images {
+  image: "/assets/wave_foam_3.png"
+}
+images {
+  image: "/assets/wave_foam_4.png"
+}
+images {
+  image: "/assets/buildings/building_brick.png"
+}
+images {
+  image: "/assets/buildings/building_pastel.png"
+}
+images {
+  image: "/assets/buildings/building_deco.png"
+}
+images {
+  image: "/assets/buildings/building_modern.png"
+}
+images {
+  image: "/assets/wave_frame_01.png"
+}
+images {
+  image: "/assets/wave_frame_02.png"
+}
+images {
+  image: "/assets/wave_frame_03.png"
+}
+images {
+  image: "/assets/wave_frame_04.png"
+}
+images {
+  image: "/assets/wave_frame_05.png"
+}
+images {
+  image: "/assets/wave_frame_06.png"
+}
+images {
+  image: "/assets/wave_frame_07.png"
+}
+images {
+  image: "/assets/wave_frame_08.png"
+}
+animations {
+  id: "wave_roll"
+  images {
+    image: "/assets/wave_frame_01.png"
+  }
+  images {
+    image: "/assets/wave_frame_02.png"
+  }
+  images {
+    image: "/assets/wave_frame_03.png"
+  }
+  images {
+    image: "/assets/wave_frame_04.png"
+  }
+  images {
+    image: "/assets/wave_frame_05.png"
+  }
+  images {
+    image: "/assets/wave_frame_06.png"
+  }
+  images {
+    image: "/assets/wave_frame_07.png"
+  }
+  images {
+    image: "/assets/wave_frame_08.png"
+  }
+  playback: PLAYBACK_LOOP_PINGPONG
+  fps: 10
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "wave_foam_strip"
+  images {
+    image: "/assets/wave_foam_strip.png"
+  }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "wave_foam"
+  images {
+    image: "/assets/wave_foam_1.png"
+  }
+  images {
+    image: "/assets/wave_foam_2.png"
+  }
+  images {
+    image: "/assets/wave_foam_3.png"
+  }
+  images {
+    image: "/assets/wave_foam_4.png"
+  }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 8
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "tennis_serve"
+  images {
+    image: "/assets/player/player_idle_back.png"
+  }
+  images {
+    image: "/assets/player/player_toss_back.png"
+  }
+  images {
+    image: "/assets/player/player_strike_back.png"
+  }
+  images {
+    image: "/assets/player/player_followthrough_back.png"
+  }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 12
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "player_idle"
+  images {
+    image: "/assets/player/player_idle_back.png"
+  }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "burger_run"
+  images { image: "/assets/burger_walk_1.png" }
+  images { image: "/assets/burger_walk_2.png" }
+  images { image: "/assets/burger_walk_3.png" }
+  images { image: "/assets/burger_walk_4.png" }
+  images { image: "/assets/burger_walk_5.png" }
+  images { image: "/assets/burger_walk_6.png" }
+  images { image: "/assets/burger_walk_7.png" }
+  images { image: "/assets/burger_walk_8.png" }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 14
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "burger_idle"
+  images {
+    image: "/assets/running_burger_1.png"
+  }
+  images {
+    image: "/assets/running_burger_2.png"
+  }
+  images {
+    image: "/assets/running_burger_3.png"
+  }
+  images {
+    image: "/assets/running_burger_4.png"
+  }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 12
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "devour"
+  images {
+    image: "/assets/running_burger_5.png"
+  }
+  images {
+    image: "/assets/running_burger_6.png"
+  }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 10
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "burger_lick"
+  images {
+    image: "/assets/burger_lick_1.png"
+  }
+  images {
+    image: "/assets/burger_lick_2.png"
+  }
+  images {
+    image: "/assets/burger_lick_3.png"
+  }
+  playback: PLAYBACK_LOOP_PINGPONG
+  fps: 6
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "burger_jump"
+  images {
+    image: "/assets/burger_lick_2.png"
+  }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 10
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "burger_anim_16"
+  images { image: "/assets/burger_anim_1.png" }
+  images { image: "/assets/burger_anim_2.png" }
+  images { image: "/assets/burger_anim_3.png" }
+  images { image: "/assets/burger_anim_4.png" }
+  images { image: "/assets/burger_anim_5.png" }
+  images { image: "/assets/burger_anim_6.png" }
+  images { image: "/assets/burger_anim_7.png" }
+  images { image: "/assets/burger_anim_8.png" }
+  images { image: "/assets/burger_anim_9.png" }
+  images { image: "/assets/burger_anim_10.png" }
+  images { image: "/assets/burger_anim_11.png" }
+  images { image: "/assets/burger_anim_12.png" }
+  images { image: "/assets/burger_anim_13.png" }
+  images { image: "/assets/burger_anim_14.png" }
+  images { image: "/assets/burger_anim_15.png" }
+  images { image: "/assets/burger_anim_16.png" }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 12
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+images {
+  image: "/assets/donut.png"
+}
+images {
+  image: "/assets/parking_lane.png"
+}
+animations {
+  id: "car_ignis"
+  images {
+    image: "/assets/car_ignis.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "car_accent"
+  images {
+    image: "/assets/car_accent.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "car_k3"
+  images {
+    image: "/assets/car_k3.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "sedan"
+  images { image: "/assets/sedan.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "hatchback"
+  images { image: "/assets/hatchback.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "pickup"
+  images { image: "/assets/pickup.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "box_truck"
+  images { image: "/assets/box_truck.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "ignis_25d"
+  images { image: "/assets/ignis_25d.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "note_25d"
+  images { image: "/assets/note_25d.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "accent_25d"
+  images { image: "/assets/accent_25d.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "k3_25d"
+  images { image: "/assets/k3_25d.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "box_truck_25d"
+  images { image: "/assets/box_truck_25d.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "sedan_vert"
+  images { image: "/assets/sedan_vert.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "hatchback_vert"
+  images { image: "/assets/hatchback_vert.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "pickup_vert"
+  images { image: "/assets/pickup_vert.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "box_truck_vert"
+  images { image: "/assets/box_truck_vert.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "sedan_polished"
+  images { image: "/assets/sedan_polished.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "hatchback_polished"
+  images { image: "/assets/hatchback_polished.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "truck_polished"
+  images { image: "/assets/truck_polished.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "tire_roll"
+  images { image: "/assets/tire_1.png" }
+  images { image: "/assets/tire_2.png" }
+  images { image: "/assets/tire_3.png" }
+  images { image: "/assets/tire_4.png" }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 15
+}
+animations {
+  id: "weapon_powerup"
+  images { image: "/assets/weapon_powerup.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "sedan_normal"
+  images { image: "/assets/sedan_normal.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "sedan_damaged"
+  images { image: "/assets/sedan_damaged.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "hatchback_normal"
+  images { image: "/assets/hatchback_normal.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "hatchback_damaged"
+  images { image: "/assets/hatchback_damaged.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "truck_normal"
+  images { image: "/assets/truck_normal.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "truck_damaged"
+  images { image: "/assets/truck_damaged.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "sedan_oncoming"
+  images { image: "/assets/sedan_oncoming.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "hatchback_oncoming"
+  images { image: "/assets/hatchback_oncoming.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "truck_oncoming"
+  images { image: "/assets/truck_oncoming.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "ignis_khaki_normal"
+  images { image: "/assets/ignis_khaki_normal.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "ignis_khaki_oncoming"
+  images { image: "/assets/ignis_khaki_oncoming.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "ignis_brown_normal"
+  images { image: "/assets/ignis_brown_normal.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "ignis_brown_oncoming"
+  images { image: "/assets/ignis_brown_oncoming.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "lancer_normal"
+  images { image: "/assets/lancer_normal.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "lancer_oncoming"
+  images { image: "/assets/lancer_oncoming.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "gazelle_normal"
+  images { image: "/assets/gazelle_normal.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "gazelle_oncoming"
+  images { image: "/assets/gazelle_oncoming.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "ignis_khaki_damaged"
+  images { image: "/assets/ignis_khaki_damaged.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "ignis_brown_damaged"
+  images { image: "/assets/ignis_brown_damaged.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "lancer_damaged"
+  images { image: "/assets/lancer_damaged.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+margin: 0
+extrude_borders: 2
+inner_padding: 0

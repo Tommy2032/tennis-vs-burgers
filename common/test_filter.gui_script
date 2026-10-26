@@ -1,0 +1,29 @@
+-- test_filter.gui_script
+-- Semi-transparent full-screen dimming filter for test mode. F1 (filter_toggle) shows/hides it.
+-- Created only by test_mode.script when test mode is on.
+
+local cfg = require "common.test_config"
+
+function init(self)
+    gui.set_render_order(cfg.FILTER_RENDER_ORDER)
+
+    -- Oversized box: covers the screen at any window size / scaling
+    local w, h = gui.get_width(), gui.get_height()
+    self.node = gui.new_box_node(vmath.vector3(w * 0.5, h * 0.5, 0), vmath.vector3(w * 4, h * 4, 0))
+    local c = cfg.FILTER_COLOR
+    gui.set_color(self.node, vmath.vector4(c.x, c.y, c.z, cfg.FILTER_ALPHA))
+    gui.set_adjust_mode(self.node, gui.ADJUST_STRETCH)
+    -- A disabled node is not drawn at all
+    gui.set_enabled(self.node, cfg.FILTER_START_ENABLED)
+
+    msg.post(".", "acquire_input_focus")
+end
+
+function on_input(self, action_id, action)
+    if action_id == cfg.FILTER_TOGGLE_ACTION and action.pressed then
+        gui.set_enabled(self.node, not gui.is_enabled(self.node))
+        return true
+    end
+    -- Touches and everything else pass through to the game
+    return false
+end

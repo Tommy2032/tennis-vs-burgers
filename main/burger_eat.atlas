@@ -1,0 +1,815 @@
+images {
+  image: "/assets/sprites3d/burger_eat/eat_antic_a.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/burger_eat/eat_antic_a_front.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/burger_eat/eat_antic_b.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/burger_eat/eat_antic_b_front.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/burger_eat/eat_open_1.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/burger_eat/eat_open_1_front.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/burger_eat/eat_open_2.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/burger_eat/eat_open_2_front.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/burger_eat/eat_open_3.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/burger_eat/eat_open_3_front.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/burger_eat/eat_hold_a.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/burger_eat/eat_hold_a_front.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/burger_eat/eat_hold_b.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/burger_eat/eat_hold_b_front.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/burger_eat/eat_close_1.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/burger_eat/eat_close_1_front.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/burger_eat/eat_close_2.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/burger_eat/eat_close_2_front.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/burger_eat/eat_shut.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/burger_eat/eat_burp_1.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/burger_eat/eat_burp_1_front.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/burger_eat/eat_burp_2.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/burger_eat/eat_burp_2_front.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/burger_eat/eat_settle_a.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/burger_eat/eat_settle_b.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/burger_eat/eat_bulge_c1.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/burger_eat/eat_bulge_c2.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/burger_eat/eat_bulge_c3.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/burger_eat/eat_bulge_p1.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/burger_eat/eat_bulge_p2.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/burger_eat/eat_bulge_p3.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+animations {
+  id: "eat_crate"
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_antic_a.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_antic_b.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_antic_a.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_antic_b.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_antic_a.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_antic_b.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_open_1.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_open_2.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_open_3.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_hold_a.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_hold_b.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_hold_a.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_hold_b.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_hold_a.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_close_1.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_close_2.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_shut.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_shut.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_shut.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_shut.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_bulge_c1.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_bulge_c1.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_bulge_c1.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_bulge_c2.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_bulge_c2.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_bulge_c2.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_bulge_c2.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_bulge_c3.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_bulge_c3.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_bulge_c3.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_bulge_c3.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_bulge_c3.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_burp_1.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_burp_1.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_burp_1.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_burp_2.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_burp_2.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_burp_2.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_settle_a.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_settle_a.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_settle_a.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_settle_b.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_settle_b.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_settle_b.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 60
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "eat_crate_front"
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_antic_a_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_antic_b_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_antic_a_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_antic_b_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_antic_a_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_antic_b_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_open_1_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_open_2_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_open_3_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_hold_a_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_hold_b_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_hold_a_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_hold_b_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_hold_a_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_close_1_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_close_2_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_burp_1_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_burp_1_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_burp_1_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_burp_2_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_burp_2_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_burp_2_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 60
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "eat_player"
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_antic_a.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_antic_b.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_antic_a.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_antic_b.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_antic_a.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_antic_b.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_open_1.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_open_2.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_open_3.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_hold_a.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_hold_b.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_hold_a.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_hold_b.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_hold_a.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_close_1.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_close_2.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_shut.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_shut.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_shut.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_shut.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_bulge_p1.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_bulge_p1.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_bulge_p1.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_bulge_p2.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_bulge_p2.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_bulge_p2.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_bulge_p2.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_bulge_p3.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_bulge_p3.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_bulge_p3.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_bulge_p3.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_bulge_p3.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_burp_1.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_burp_1.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_burp_1.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_burp_2.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_burp_2.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_burp_2.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_settle_a.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_settle_a.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_settle_a.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_settle_b.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_settle_b.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_settle_b.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 60
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "eat_player_front"
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_antic_a_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_antic_b_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_antic_a_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_antic_b_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_antic_a_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_antic_b_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_open_1_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_open_2_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_open_3_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_hold_a_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_hold_b_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_hold_a_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_hold_b_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_hold_a_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_close_1_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_close_2_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_burp_1_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_burp_1_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_burp_1_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_burp_2_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_burp_2_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_burp_2_front.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_8
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  images {
+    image: "/assets/sprites3d/burger_eat/eat_blank.png"
+  }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 60
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+margin: 0
+extrude_borders: 2
+inner_padding: 0

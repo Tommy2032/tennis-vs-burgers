@@ -1,0 +1,15 @@
+images {
+  image: "/assets/level1/forest/l1_forest_edge.png"
+}
+images {
+  image: "/assets/level1/forest/l1_fir_a.png"
+}
+images {
+  image: "/assets/level1/forest/l1_fir_b.png"
+}
+images {
+  image: "/assets/level1/forest/l1_fir_c.png"
+}
+margin: 0
+extrude_borders: 2
+inner_padding: 0

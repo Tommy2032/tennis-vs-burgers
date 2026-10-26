@@ -1,0 +1,61 @@
+local visual = require "main.visual_config"
+-- powerup.script
+-- Multi-ball power-up token: falls down a lane, collected by player to upgrade shot
+
+go.property("fall_speed", 180.0)
+go.property("level", 2)
+
+function init(self)
+    self.is_collected = false
+
+    -- Switch visual icon between Level 2 (+2 parallel) and Level 3 (+3 spread fan)
+    local anim = (self.level == 3) and hash("powerup_3x") or hash("powerup_2x")
+    pcall(function()
+        sprite.play_flipbook("#sprite", anim)
+    end)
+
+    -- Scale to ~50px diameter (from 128px sprite)
+    go.set_scale(vmath.vector3(0.55, 0.55, 1.0))
+    go.animate(".", "scale", go.PLAYBACK_LOOP_PINGPONG, vmath.vector3(0.62, 0.62, 1.0), go.EASING_INOUTSINE, 0.6)
+    go.animate(".", "euler.z", go.PLAYBACK_LOOP_PINGPONG, 7, go.EASING_INOUTSINE, 0.75)
+end
+
+function update(self, dt)
+    if self.is_collected then return end
+
+    local p = go.get_position()
+    p.y = p.y - (self.fall_speed * dt)
+    p.z = visual.z_for(p.y)  -- Y-sorting
+    go.set_position(p)
+
+    -- Check collection with player
+    local ok, player_pos = pcall(function() return go.get_position("/player") end)
+    if ok and player_pos then
+        if math.abs(player_pos.y - p.y) < 48 and math.abs(player_pos.x - p.x) < 62 then
+            self.is_collected = true
+
+            -- Send the weapon upgrade message to the player
+            pcall(function()
+                msg.post("/player", "powerup_weapon")
+            end)
+
+            -- Notify game manager for score bonus (higher bonus for level 3)
+            pcall(function()
+                msg.post("/game_manager#game_manager", "powerup_collected", { level = self.level })
+            end)
+
+            -- Juicy burst animation then delete
+            go.cancel_animations(".", "scale")
+            go.cancel_animations(".", "euler.z")
+            go.animate(".", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(1.05, 1.05, 1.0), go.EASING_OUTQUAD, 0.12, 0, function()
+                go.delete()
+            end)
+            return
+        end
+    end
+
+    -- Cleanup if past screen bottom
+    if p.y < visual.DESPAWN_BOTTOM - 100 then
+        go.delete()
+    end
+end

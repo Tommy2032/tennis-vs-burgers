@@ -1,0 +1,304 @@
+-- localization.lua: UI strings (en / ru), language choice and change notifications.
+--
+--   local L = require "main.localization"
+--   L.t("hud_combo", { count = 3 })          -- "x3 PERFECT!" / "x3 ИДЕАЛЬНО!"
+--   L.subscribe()                             -- in init(): receive "language_changed" messages
+--   L.unsubscribe()                           -- in final()
+--   L.set_language("ru")                      -- saves the choice and notifies subscribers
+--
+-- A screen fills its texts in init() and again on the "language_changed" message.
+-- A key missing in the current language falls back to English (with a warning in debug builds).
+-- Placeholders: {name} is replaced by params.name.
+local M = {}
+
+M.LANGUAGES = { "en", "ru" }
+M.MESSAGE = hash("language_changed")
+
+local SAVE_APP, SAVE_NAME = "scroll_to_fit", "save"   -- same file as best_score and the skin
+local SAVE_KEY = "language"
+
+local STRINGS = {
+    en = {
+        -- main menu
+        menu_subtitle    = "OUTRUN THE HUNGRY BURGERS!",
+        menu_play        = "PLAY",
+        menu_story       = "STORY",
+        menu_free_play   = "FREE PLAY",
+        shop_skins       = "SKINS",
+        story_skip_hint  = "Tap to skip",
+        menu_shop        = "SKIN SHOP",
+        menu_soon        = "SOON",
+        menu_skin        = "SKIN",
+        -- settings
+        settings_title   = "SETTINGS",
+        settings_lang    = "LANGUAGE",
+        settings_replay_intro = "REPLAY INTRO",
+        common_back      = "BACK",
+        -- test-mode start menu (main/start_points.lua)
+        start_title      = "TEST: START FROM",
+        start_cutscene1  = "CUTSCENE 1",
+        start_level1     = "LEVEL 1 (AFTER CUTSCENE 1)",
+        start_cutscene2  = "CUTSCENE 2",
+        start_level2     = "LEVEL 2 (FOREST)",
+        start_free_play  = "FREE PLAY",
+        level1_stub_title = "LEVEL 1",
+        level1_stub_hint = "Placeholder. Tap to go back",
+        -- intro cutscene
+        speaker_tom      = "TOM",
+        intro_line_1     = "I'll tell you my story.",
+        intro_line_2     = "Just listen carefully... and keep quiet.",
+        intro_line_3     = "They are everywhere...",
+        -- Level 1 opening (main/level1/): the burger at the wheel
+        speaker_burger   = "BURGER",
+        l1_line_tennis   = "That tennis guy could still come in handy...",
+        -- Level 1 end (main/level1/): boarding hint, cutscene 2 (the engine won't start), the end screen
+        speaker_hero     = "TOM",
+        l1_board_hint    = "GET IN THE CAR!",
+        l1_cs2_try1      = "Come on...",
+        l1_cs2_try2      = "Come on, come on!",
+        l1_cs2_go        = "Yes! Let's go!",
+        l1_complete_title = "LEVEL 1 COMPLETE!",
+        skip_hint        = "Hold {key} to skip",
+        intro_key_button = "the button",
+        -- skin screen
+        skin_title       = "SKIN",
+        skin_select      = "SELECT",
+        skin_selected    = "SELECTED",
+        skin_locked      = "LOCKED",
+        skin_tom         = "TOM",
+        skin_bob7        = "BOB #7",
+        skin_stacey      = "STACEY",
+        skin_locked_hint = "Coming soon",
+        skin_unlock_cond = "Run {m} m in Free Play",
+        skin_record      = "Record: {best} / {m} m",
+        skin_unlocked_banner = "New skin unlocked: {name}!",
+        skin_equip       = "EQUIP",
+        shop_new         = "NEW",
+        shop_progress    = "{best} / {m} m",
+        -- Free Play lock, tutorial-complete screen (Story = the tutorial)
+        menu_free_locked = "Finish the tutorial in Story",
+        menu_free_toast  = "Finish the tutorial in Story to unlock Free Play",
+        tutorial_done_title = "TUTORIAL COMPLETE!",
+        tutorial_done_sub   = "The story continues in future updates",
+        tutorial_btn_free   = "FREE PLAY",
+        -- first-launch hints in the main menu (main/onboarding.lua)
+        onb_lang         = "You can change the language here",
+        onb_skins        = "Pick a skin here. New skins unlock with records in Free Play",
+        onb_free         = "Free Play opens after you finish the tutorial in Story",
+        onb_skip         = "SKIP",
+        onb_tap          = "Tap to continue",
+        -- test menu only
+        test_reset_progress = "RESET PROGRESS",
+        -- HUD
+        hud_balls        = "x{count} BALLS",
+        hud_combo        = "x{count} PERFECT!",
+        hud_distance     = "{distance} / {total} m",
+        float_water      = "-0.5 KG",
+        -- game over / victory
+        over_title       = "GAME OVER",
+        go_title_car     = "RUN OVER!",
+        go_sub_car       = "Should have looked both ways",
+        go_title_pizza   = "EATEN BY PIZZA!",
+        go_sub_pizza     = "Extra cheese, extra dead",
+        go_title_fries   = "HOOKED BY FRIES!",
+        go_sub_fries     = "Caught on a fishing line",
+        go_title_burger  = "BURGERS ARE HUNGRY!",
+        go_sub_burger    = "You were on the menu",
+        over_score       = "FINAL SCORE",
+        over_again       = "PLAY AGAIN",
+        over_menu        = "MAIN MENU",
+        win_title        = "LEVEL PASSED!",
+        win_distance     = "DISTANCE REACHED",
+        win_value        = "{distance} M",
+    },
+    ru = {
+        menu_subtitle    = "УБЕГИ ОТ ГОЛОДНЫХ БУРГЕРОВ!",
+        menu_play        = "ИГРАТЬ",
+        menu_story       = "СЮЖЕТ",
+        menu_free_play   = "СВОБОДНАЯ ИГРА",
+        shop_skins       = "СКИНЫ",
+        story_skip_hint  = "Нажми, чтобы пропустить",
+        menu_shop        = "МАГАЗИН СКИНОВ",
+        menu_soon        = "СКОРО",
+        menu_skin        = "СКИНЫ",
+        settings_title   = "НАСТРОЙКИ",
+        settings_lang    = "ЯЗЫК",
+        settings_replay_intro = "ПЕРЕСМОТРЕТЬ ВСТУПЛЕНИЕ",
+        common_back      = "НАЗАД",
+        start_title      = "ТЕСТ: НАЧАТЬ С",
+        start_cutscene1  = "КАТСЦЕНА 1",
+        start_level1     = "УРОВЕНЬ 1 (ПОСЛЕ КАТСЦЕНЫ 1)",
+        start_cutscene2  = "КАТСЦЕНА 2",
+        start_level2     = "УРОВЕНЬ 2 (ЛЕС)",
+        start_free_play  = "СВОБОДНАЯ ИГРА",
+        level1_stub_title = "УРОВЕНЬ 1",
+        level1_stub_hint = "Заглушка. Нажми, чтобы вернуться",
+        speaker_tom      = "ТОМ",
+        intro_line_1     = "Я тебе расскажу свою историю.",
+        intro_line_2     = "Только слушай внимательно и не шуми.",
+        intro_line_3     = "Они повсюду...",
+        -- Вступление уровня 1 (main/level1/): бургер за рулём
+        speaker_burger   = "БУРГЕР",
+        l1_line_tennis   = "Этот теннисист нам ещё пригодится...",
+        -- Конец уровня 1 (main/level1/): подсказка посадки, катсцена 2 (мотор не заводится), финальный экран
+        speaker_hero     = "ТОМ",
+        l1_board_hint    = "САДИСЬ В МАШИНУ!",
+        l1_cs2_try1      = "Ну же...",
+        l1_cs2_try2      = "Давай же, давай!",
+        l1_cs2_go        = "Есть! Поехали!",
+        l1_complete_title = "УРОВЕНЬ 1 ПРОЙДЕН!",
+        skip_hint        = "Удерживай {key}, чтобы пропустить",
+        intro_key_button = "кнопку",
+        skin_title       = "СКИН",
+        skin_select      = "ВЫБРАТЬ",
+        skin_selected    = "ВЫБРАН",
+        skin_locked      = "ЗАКРЫТ",
+        skin_tom         = "ТОМ",
+        skin_bob7        = "БОБ №7",
+        skin_stacey      = "СТЕЙСИ",
+        skin_locked_hint = "Скоро в продаже",
+        skin_unlock_cond = "Пробеги {m} м в свободной игре",
+        skin_record      = "Рекорд: {best} / {m} м",
+        skin_unlocked_banner = "Новый скин открыт: {name}!",
+        skin_equip       = "НАДЕТЬ",
+        shop_new         = "НОВЫЙ",
+        shop_progress    = "{best} / {m} м",
+        menu_free_locked = "Пройди обучение в сюжете",
+        menu_free_toast  = "Пройди обучение в сюжете, чтобы открыть свободную игру",
+        tutorial_done_title = "ОБУЧЕНИЕ ПРОЙДЕНО!",
+        tutorial_done_sub   = "Сюжет продолжится в следующих обновлениях",
+        tutorial_btn_free   = "СВОБОДНАЯ ИГРА",
+        onb_lang         = "Здесь можно сменить язык",
+        onb_skins        = "Здесь можно выбрать скин. Новые скины открываются за рекорды в свободной игре",
+        onb_free         = "Свободная игра откроется после прохождения обучения в сюжете",
+        onb_skip         = "ПРОПУСТИТЬ",
+        onb_tap          = "Нажми, чтобы продолжить",
+        test_reset_progress = "СБРОСИТЬ ПРОГРЕСС",
+        hud_balls        = "МЯЧИ x{count}",
+        hud_combo        = "x{count} ИДЕАЛЬНО!",
+        hud_distance     = "{distance} / {total} м",
+        float_water      = "-0,5 КГ",
+        over_title       = "КОНЕЦ ИГРЫ",
+        go_title_car     = "СБИЛ ГРУЗОВИК!",
+        go_sub_car       = "Надо было смотреть по сторонам",
+        go_title_pizza   = "ТЕБЯ СЪЕЛА ПИЦЦА!",
+        go_sub_pizza     = "Двойной сыр, двойной конец",
+        go_title_fries   = "КАРТОШКА ПОЙМАЛА НА УДОЧКУ!",
+        go_sub_fries     = "Клюнул на крючок",
+        go_title_burger  = "БУРГЕРЫ ГОЛОДНЫ!",
+        go_sub_burger    = "Ты был в меню",
+        over_score       = "ИТОГОВЫЙ СЧЁТ",
+        over_again       = "ЕЩЁ РАЗ",
+        over_menu        = "В МЕНЮ",
+        win_title        = "ПОБЕДА!",
+        win_distance     = "ПРОЙДЕНО",
+        win_value        = "{distance} М",
+    },
+}
+
+-- Languages whose speakers are offered Russian on the first launch
+local RUSSIAN_SYSTEM_LANGS = { ru = true, be = true, kk = true }
+
+local current   -- cached language code
+local subscribers = {}   -- tostring(url) -> url
+
+local function is_debug()
+    local ok, info = pcall(sys.get_engine_info)
+    return ok and info and info.is_debug
+end
+
+local function load_data()
+    local ok, data = pcall(function() return sys.load(sys.get_save_file(SAVE_APP, SAVE_NAME)) end)
+    if ok and type(data) == "table" then return data end
+    return {}
+end
+
+local function valid(lang)
+    return STRINGS[lang] ~= nil
+end
+
+-- Language from the system settings (first launch)
+local function detect()
+    local ok, info = pcall(sys.get_sys_info)
+    local lang = ok and info and info.language or ""
+    return RUSSIAN_SYSTEM_LANGS[lang] and "ru" or "en"
+end
+
+function M.get_language()
+    if not current then
+        local saved = load_data()[SAVE_KEY]
+        current = valid(saved) and saved or detect()
+    end
+    return current
+end
+
+-- Selects and saves a language, then tells every subscriber. Other keys of the save file stay.
+function M.set_language(lang)
+    if not valid(lang) then return false end
+    if lang == M.get_language() then return true end
+    current = lang
+    local data = load_data()
+    data[SAVE_KEY] = lang
+    pcall(sys.save, sys.get_save_file(SAVE_APP, SAVE_NAME), data)
+    for _, url in pairs(subscribers) do
+        pcall(msg.post, url, M.MESSAGE, { language = lang })
+    end
+    return true
+end
+
+-- String by key; {name} placeholders come from params
+function M.t(key, params)
+    local lang = M.get_language()
+    local s = STRINGS[lang][key]
+    if s == nil then
+        if is_debug() then print("[Localization] missing '" .. tostring(key) .. "' for '" .. lang .. "'") end
+        s = STRINGS.en[key]
+        if s == nil then
+            if is_debug() then print("[Localization] unknown key '" .. tostring(key) .. "'") end
+            return tostring(key)
+        end
+    end
+    if params then
+        s = s:gsub("{(%w+)}", function(name)
+            local v = params[name]
+            if v == nil then return nil end   -- keep the placeholder as is
+            return tostring(v)
+        end)
+    end
+    return s
+end
+
+-- The calling script (or gui script) receives "language_changed" until it unsubscribes
+function M.subscribe()
+    local url = msg.url()
+    subscribers[tostring(url)] = url
+end
+
+function M.unsubscribe()
+    subscribers[tostring(msg.url())] = nil
+end
+
+-- Unscaled text metrics of a gui text node ({ width, height, ... }); nil if unavailable.
+-- (gui.get_text_metrics_from_node no longer exists in Defold 1.13: the metrics come from the font resource.)
+function M.metrics(node)
+    local ok, m = pcall(function()
+        if gui.get_text_metrics_from_node then return gui.get_text_metrics_from_node(node) end
+        local font = gui.get_font_resource(gui.get_font(node))
+        return resource.get_text_metrics(font, gui.get_text(node))
+    end)
+    if ok then return m end
+end
+
+-- Shrinks a text node so its width fits max_width (never above base_scale). Call after gui.set_text.
+function M.fit(node, base_scale, max_width)
+    local m = M.metrics(node)
+    local ok = m ~= nil
+    local s = base_scale
+    if ok and m and m.width > 0 then
+        s = math.min(base_scale, max_width / m.width)
+    end
+    gui.set_scale(node, vmath.vector3(s, s, 1))
+    return s
+end
+
+return M

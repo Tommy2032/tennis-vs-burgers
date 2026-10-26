@@ -1,0 +1,40 @@
+-- building.script
+-- Controls individual modular 2.5D top-down coastal building instance.
+-- Scrolls downwards along the Y-axis at background scroll speed.
+-- Implements safe Z-order = 0.2 (safely above background at -0.9, below UI).
+
+go.property("scroll_speed", 180.0)
+go.property("anim_id", hash("building_brick"))
+
+function init(self)
+    if self.anim_id and self.anim_id ~= hash("") then
+        pcall(function()
+            sprite.play_flipbook("#sprite", self.anim_id)
+        end)
+    end
+    
+    -- Enforce safe Z-order = 0.2
+    local pos = go.get_position()
+    pos.z = 0.2
+    go.set_position(pos)
+end
+
+function update(self, dt)
+    local pos = go.get_position()
+    pos.y = pos.y - self.scroll_speed * dt
+    pos.z = 0.2
+    
+    -- Cleanup when completely passed below the screen
+    if pos.y < -500.0 then
+        go.delete()
+        return
+    end
+    
+    go.set_position(pos)
+end
+
+function on_message(self, message_id, message, sender)
+    if message_id == hash("set_scroll_speed") then
+        self.scroll_speed = message.speed or self.scroll_speed
+    end
+end

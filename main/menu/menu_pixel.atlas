@@ -1,0 +1,54 @@
+images {
+  image: "/assets/menu_pixel/title_tennis.png"
+}
+images {
+  image: "/assets/menu_pixel/title_vs.png"
+}
+images {
+  image: "/assets/menu_pixel/title_burgers.png"
+}
+images {
+  image: "/assets/menu_pixel/brand_logo.png"
+}
+images {
+  image: "/assets/menu_pixel/pill.png"
+}
+images {
+  image: "/assets/menu_pixel/bg_art.png"
+}
+images {
+  image: "/assets/menu_pixel/bg_stars.png"
+}
+images {
+  image: "/assets/menu_pixel/shop_title_en.png"
+}
+images {
+  image: "/assets/menu_pixel/shop_title_ru.png"
+}
+images {
+  image: "/assets/menu_pixel/icon_lock.png"
+}
+images {
+  image: "/assets/menu_pixel/icon_arrow_l.png"
+}
+images {
+  image: "/assets/menu_pixel/icon_arrow_r.png"
+}
+images {
+  image: "/assets/menu_pixel/icon_check.png"
+}
+images {
+  image: "/assets/menu_pixel/icon_spark.png"
+}
+images {
+  image: "/assets/menu_pixel/icon_spark_s.png"
+}
+images {
+  image: "/assets/menu_pixel/shop_stage.png"
+}
+images {
+  image: "/assets/menu_pixel/shop_shadow.png"
+}
+margin: 0
+extrude_borders: 1
+inner_padding: 0

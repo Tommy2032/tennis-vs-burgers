@@ -1,0 +1,74 @@
+-- tire.script
+-- Bouncing tire obstacle
+
+go.property("fall_speed", 250.0)
+go.property("bounce_speed_x", 150.0)
+
+function init(self)
+    self.is_destroyed = false
+    
+    -- Randomize initial X direction
+    if math.random() > 0.5 then
+        self.vx = self.bounce_speed_x
+    else
+        self.vx = -self.bounce_speed_x
+    end
+    
+    self.left_boundary = 120
+    self.right_boundary = 520
+    
+    msg.post("#sprite", "play_animation", { id = hash("tire_roll") })
+end
+
+function update(self, dt)
+    if self.is_destroyed then return end
+
+    local p = go.get_position()
+    
+    -- Move downwards and diagonally
+    p.y = p.y - (self.fall_speed * dt)
+    p.x = p.x + (self.vx * dt)
+    
+    -- Bounce off boundaries
+    if p.x < self.left_boundary then
+        p.x = self.left_boundary
+        self.vx = -self.vx
+    elseif p.x > self.right_boundary then
+        p.x = self.right_boundary
+        self.vx = -self.vx
+    end
+    
+    -- Y-sorting
+    p.z = -p.y * 0.0001
+    
+    go.set_position(p)
+
+    if p.y < -120 then
+        go.delete()
+    end
+end
+
+function on_message(self, message_id, message, sender)
+    if self.is_destroyed then return end
+
+    if message_id == hash("collision_response") or message_id == hash("trigger_response") then
+        if message.other_group == hash("player") then
+            -- Let player handle getting hit
+            go.delete()
+        end
+    end
+    
+    if message_id == hash("hit") then
+        self.is_destroyed = true
+        pcall(function() sound.play("#sound_shatter") end)
+        pcall(function() msg.post("#collisionobject", "disable") end)
+        
+        -- Flash and pop
+        go.set("#sprite", "tint", vmath.vector4(1.4, 1.4, 1.4, 1.0))
+        go.animate(".", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(1.2, 1.2, 1.0), go.EASING_OUTQUAD, 0.05, 0, function()
+            go.animate(".", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(0.1, 0.1, 1.0), go.EASING_INQUAD, 0.06, 0, function()
+                go.delete()
+            end)
+        end)
+    end
+end

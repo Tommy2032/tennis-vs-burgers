@@ -1,0 +1,10 @@
+name: "level2"
+scale_along_z: 0
+instances {
+  id: "director"
+  prototype: "/main/level2/l2_director.go"
+}
+instances {
+  id: "ground"
+  prototype: "/main/level2/l2_ground.go"
+}

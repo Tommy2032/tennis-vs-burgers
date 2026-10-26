@@ -1,0 +1,103 @@
+animations {
+  id: "go_car"
+  images {
+    image: "/assets/gameover/car_0.png"
+  }
+  images {
+    image: "/assets/gameover/car_1.png"
+  }
+  images {
+    image: "/assets/gameover/car_2.png"
+  }
+  images {
+    image: "/assets/gameover/car_3.png"
+  }
+  images {
+    image: "/assets/gameover/car_4.png"
+  }
+  images {
+    image: "/assets/gameover/car_5.png"
+  }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 10
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "go_pizza"
+  images {
+    image: "/assets/gameover/pizza_0.png"
+  }
+  images {
+    image: "/assets/gameover/pizza_1.png"
+  }
+  images {
+    image: "/assets/gameover/pizza_2.png"
+  }
+  images {
+    image: "/assets/gameover/pizza_3.png"
+  }
+  images {
+    image: "/assets/gameover/pizza_4.png"
+  }
+  images {
+    image: "/assets/gameover/pizza_5.png"
+  }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 10
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "go_fries"
+  images {
+    image: "/assets/gameover/fries_0.png"
+  }
+  images {
+    image: "/assets/gameover/fries_1.png"
+  }
+  images {
+    image: "/assets/gameover/fries_2.png"
+  }
+  images {
+    image: "/assets/gameover/fries_3.png"
+  }
+  images {
+    image: "/assets/gameover/fries_4.png"
+  }
+  images {
+    image: "/assets/gameover/fries_5.png"
+  }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 10
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "go_burger"
+  images {
+    image: "/assets/gameover/burger_0.png"
+  }
+  images {
+    image: "/assets/gameover/burger_1.png"
+  }
+  images {
+    image: "/assets/gameover/burger_2.png"
+  }
+  images {
+    image: "/assets/gameover/burger_3.png"
+  }
+  images {
+    image: "/assets/gameover/burger_4.png"
+  }
+  images {
+    image: "/assets/gameover/burger_5.png"
+  }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 10
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+margin: 0
+extrude_borders: 2
+inner_padding: 0

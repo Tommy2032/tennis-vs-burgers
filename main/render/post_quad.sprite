@@ -1,0 +1,4 @@
+tile_set: "/main/render/post_white.atlas"
+default_animation: "post_white"
+material: "/main/render/post_desat.material"
+blend_mode: BLEND_MODE_ALPHA

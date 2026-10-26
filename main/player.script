@@ -1,0 +1,795 @@
+-- player.script
+-- "Tennis vs Burgers" player: horizontal swipe control + auto tennis serve
+-- Features: Swipe Momentum, Push-up/Push-down Y mechanics, Stacking Multi-Ball System
+
+local lanes = require "main.lanes"
+local physics_config = require "main.physics_config"
+local visual = require "main.visual_config"
+local skins = require "main.skins"
+local boat_cfg = require "main.balance"
+local game_mode = require "main.game_mode"
+local PLAYER_HALF_W    = visual.SIZE.player.w * 0.5  -- keeps the player's body inside the walkable zones
+local MIN_X            = lanes.WALK_MIN + PLAYER_HALF_W   -- the sea (zone 1) is blocked
+local MAX_X            = lanes.WALK_MAX - PLAYER_HALF_W
+-- Right edge when the parking slot at the player's height is occupied
+local PARKING_WALL_X   = lanes.zones[lanes.PARKING].x_min - PLAYER_HALF_W
+local PLAYER_Y         = visual.PLAYER_Y      -- Resting / recovery Y position (safe buffer above the burgers)
+local PLAYER_Y_MIN     = visual.PLAYER_Y_MIN  -- Minimum allowed Y (close to burgers but not dead yet)
+local S                = visual.PLAYER_SCALE  -- go scale; every scale animation below is relative to it
+local OUTLINE_SCALE    = 1.06    -- dark silhouette behind the sprite: racket and body read on any ground
+local OUTLINE_TINT     = vmath.vector4(0.06, 0.08, 0.16, 0.9)
+local PUSH_AMOUNT      = 60.0    -- Pixels pushed per pickup event
+local PUSH_DURATION    = 0.25    -- Seconds for the Y push animation
+local FIRE_RATE        = 0.45    -- Seconds between auto-serves
+local HIT_DELAY        = 0.17    -- Seconds after serve starts when ball is spawned (unused but kept for reference)
+
+local MIN_FIRE_RATE    = 0.25    -- Fastest serve interval reachable through upgrades
+local MAX_SHOT_LEVEL   = 3       -- Maximum ball cluster cap
+local SWIPE_THRESHOLD  = 600.0   -- px/sec threshold for frantic chaotic swipe
+
+-- в”Ђв”Ђ Game-feel tunables в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+local ACCEL            = 9000.0  -- px/s^2 speeding up toward the finger (ease-in)
+local DECEL            = 14000.0 -- px/s^2 braking (ease-out)
+local MAX_RUN_SPEED    = 1500.0  -- px/s cap on lateral speed
+local RUN_FULL_SPEED   = 500.0   -- px/s at which run animation is at full strength
+local LEAN_ANGLE       = 9.0     -- degrees of tilt at RUN_FULL_SPEED (toward movement)
+local LEAN_SMOOTH      = 14.0    -- how fast the lean follows its target
+local STEP_DISTANCE    = 90.0    -- px travelled per step (step cycle speed ~ current speed)
+local BOB_AMOUNT       = 0.035   -- sprite scale bob per step
+local BREATH_AMOUNT    = 0.012   -- idle breathing (scale)
+local BREATH_SPEED     = 3.2     -- idle breathing rad/s
+local START_STRETCH    = 0.07    -- stretch (tall) when starting to run
+local STOP_SQUASH      = 0.08    -- squash when stopping
+local TURN_SQUASH      = 0.05    -- squash when reversing direction
+local START_SPEED      = 120.0   -- px/s considered "started"
+local STOP_SPEED       = 80.0    -- px/s considered "stopped"
+local PULSE_TIME       = 0.18    -- seconds for squash/stretch to settle
+local SWING_WINDUP_T   = 0.06    -- swing phase times (s)
+local SWING_HIT_T      = 0.05
+local SWING_FOLLOW_T   = 0.12
+local SWING_WINDUP_AMT = 0.05    -- stretch during wind-up
+local SWING_HIT_AMT    = 0.06    -- squash on contact
+local SWING_ROT        = 6.0     -- degrees of racket-side twist during swing
+local FLINCH_AMT       = 0.12    -- squash on near-miss / damage
+local FLINCH_ROT       = 12.0    -- degrees of flinch tilt
+local SAFE_HOP_AMT     = 0.10    -- stretch when entering a safe parking slot
+local FLASH_DURATION   = 0.25    -- seconds of damage tint
+local SHAKE_STRENGTH   = 4.0     -- px, very light camera shake on hit
+local DUST_ENABLED     = false   -- needs a particlefx component "#dust" on the player (see summary)
+local CAMERA_URL       = nil     -- e.g. "/camera#camera"; receives "shake" {strength, duration} when set
+-- Sound hooks: set a component url to enable; nil = silent (nothing is called)
+local SFX = { step = "#sound_step", swing = "#sound_hit", damage = nil, safe = nil, near_miss = nil }
+
+go.property("squash", 0.0)      -- signed: + squash (wide/short), - stretch (tall/narrow)
+go.property("swing_rot", 0.0)   -- extra tilt in degrees for swing / flinch
+go.property("atlas_3d", resource.atlas("/main/player3d.atlas"))  -- used when visual.SPRITES_3D
+-- One atlas property per skin; skins.lua names the one to use (skin.go_property)
+go.property("atlas_fat", resource.atlas("/main/fat_player3d.atlas"))
+go.property("atlas_girl", resource.atlas("/main/girl_player3d.atlas"))
+
+local ANIM = visual.ANIM   -- replaced in init by the selected skin's table (skins.anim_table)
+
+-- Racket: Level 1 starts without one (main/level1/level1_director.script). While has_racket is false the hero neither
+-- serves nor fires balls, and his frames come without the racket: either a whole racket-less atlas with the same ids
+-- (skins.lua noracket_art, loaded by the Level 1 director, which posts "set_noracket_atlas"), or flipbooks named
+-- "<id>_noracket" inside the skin's own atlas. Skins with neither keep the racket baked into their frames.
+-- TODO(level1): when and how the hero gets the racket: the director (level1_config CLIMB.WITH_RACKET) or a pickup posts
+-- "set_racket" { has = true }.
+local NORACKET = {}          -- hashed flipbook id -> hashed "<id>_noracket" (filled in init from the atlas)
+local has_racket = true
+
+-- Flipbooks: a looping base (run / lean / idle) and one-shots (serve, hit, relief) that return to it
+local function play_anim(id, done)
+    if not has_racket and NORACKET[id] then id = NORACKET[id] end
+    pcall(sprite.play_flipbook, "#sprite", id, done)
+    pcall(sprite.play_flipbook, "#outline", id)
+end
+
+-- the sprite's atlas: the racket-less one (Level 1) while the hero has no racket, the skin's otherwise
+local function apply_atlas(self)
+    local atlas = (not self.has_racket and self.noracket_atlas) or self.skin_atlas
+    if not atlas or atlas == self.cur_atlas then return end
+    self.cur_atlas = atlas
+    pcall(go.set, "#sprite", "image", atlas)
+    pcall(go.set, "#outline", "image", atlas)
+    play_anim(self.one_shot or self.base_anim or ANIM.idle)
+end
+
+local function play_once(self, id)
+    if not id then return end   -- not in this sprite set
+    self.one_shot = id
+    play_anim(id, function()
+        self.one_shot = nil
+        play_anim(self.base_anim)
+    end)
+end
+
+local function set_base_anim(self, id)
+    if self.base_anim == id then return end
+    self.base_anim = id
+    if not self.one_shot then play_anim(id) end
+end
+
+local TINT_NORMAL = vmath.vector4(1.0, 1.0, 1.0, 1.0)
+local TINT_RED    = vmath.vector4(1.0, 0.2, 0.2, 1.0)
+
+local function play_sfx(name)
+    local url = SFX[name]
+    if url then pcall(function() sound.play(url) end) end
+end
+
+local function dust(self)
+    if DUST_ENABLED then pcall(function() particlefx.play("#dust") end) end
+end
+
+-- Quick squash/stretch kick that settles back to 0
+local function pulse(amount, time)
+    go.cancel_animations("#player", "squash")
+    go.set("#player", "squash", amount)
+    go.animate("#player", "squash", go.PLAYBACK_ONCE_FORWARD, 0, go.EASING_OUTBACK, time or PULSE_TIME)
+end
+
+local function tilt_kick(deg, time)
+    go.cancel_animations("#player", "swing_rot")
+    go.set("#player", "swing_rot", deg)
+    go.animate("#player", "swing_rot", go.PLAYBACK_ONCE_FORWARD, 0, go.EASING_OUTQUAD, time or PULSE_TIME)
+end
+
+local function flash(self, color)
+    if self.flash_timer then timer.cancel(self.flash_timer) end
+    pcall(function() go.set("#sprite", "tint", color) end)
+    self.flash_timer = timer.delay(FLASH_DURATION, false, function()
+        self.flash_timer = nil
+        pcall(function() go.set("#sprite", "tint", TINT_NORMAL) end)
+    end)
+end
+
+local function shake(self)
+    if CAMERA_URL then
+        pcall(function() msg.post(CAMERA_URL, "shake", { strength = SHAKE_STRENGTH, duration = 0.15 }) end)
+    end
+end
+
+-- Wind-up -> hit -> follow-through using the signed squash and the swing tilt
+local function swing_anim(self)
+    go.cancel_animations("#player", "squash")
+    go.cancel_animations("#player", "swing_rot")
+    go.animate("#player", "swing_rot", go.PLAYBACK_ONCE_FORWARD, SWING_ROT, go.EASING_INOUTSINE, SWING_WINDUP_T)
+    go.animate("#player", "squash", go.PLAYBACK_ONCE_FORWARD, -SWING_WINDUP_AMT, go.EASING_INOUTSINE, SWING_WINDUP_T, 0, function()
+        go.animate("#player", "swing_rot", go.PLAYBACK_ONCE_FORWARD, -SWING_ROT * 0.8, go.EASING_OUTQUAD, SWING_HIT_T)
+        go.animate("#player", "squash", go.PLAYBACK_ONCE_FORWARD, SWING_HIT_AMT, go.EASING_OUTQUAD, SWING_HIT_T, 0, function()
+            go.animate("#player", "swing_rot", go.PLAYBACK_ONCE_FORWARD, 0, go.EASING_OUTBACK, SWING_FOLLOW_T)
+            go.animate("#player", "squash", go.PLAYBACK_ONCE_FORWARD, 0, go.EASING_OUTBACK, SWING_FOLLOW_T)
+        end)
+    end)
+end
+
+function init(self)
+    msg.post(".", "acquire_input_focus")
+
+    self.target_x        = lanes.center(lanes.SIDEWALK)  -- 320 was the sidewalk before the zone rescale
+    self.prev_x          = self.target_x
+    self.player_dx       = 0.0
+    self.swipe_speed     = 0.0
+    self.is_dead         = false
+    self.is_won          = false
+    self.last_touch_x    = nil
+    self.fire_timer      = 0
+    self.fire_rate       = FIRE_RATE
+    self.is_serving      = false
+    self.weapon_level    = 1
+    self.default_y       = PLAYER_Y
+    self.correction      = vmath.vector3()
+    self.is_pushed       = false
+    self.move_speed      = 0.32
+    self.is_y_animating  = false   -- Guard: prevent overlapping Y push animations
+    self.vx              = 0.0     -- lateral velocity (smoothed)
+    self.lean            = 0.0
+    self.anim_t          = 0.0
+    self.step_phase      = 0.0
+    self.was_moving      = false
+    self.in_parking      = false
+    self.flash_timer     = nil
+    self.spr_scale       = vmath.vector3(1.0, 1.0, 1.0)  -- reused every frame
+    self.outline_scale   = vmath.vector3(OUTLINE_SCALE, OUTLINE_SCALE, 1.0)
+
+    local start = vmath.vector3(self.target_x, PLAYER_Y, visual.z_of("player", PLAYER_Y))
+    go.set_position(start)
+    go.set_scale(vmath.vector3(S, S, 1.0))
+    pcall(go.set, "#outline", "tint", OUTLINE_TINT)
+    self.shadow = visual.shadow_spawn("player", start)
+
+    if visual.SPRITES_3D then
+        local skin = skins.get_selected()
+        local atlas = (skin and self[skin.go_property]) or self.atlas_3d
+        go.set("#sprite", "image", atlas)
+        pcall(go.set, "#outline", "image", atlas)
+        self.skin_atlas, self.cur_atlas = atlas, atlas
+        -- per-skin animation ids; missing ones fall back (fall -> hit -> idle, ...)
+        ANIM = skins.anim_table(skin, atlas)
+        NORACKET = {}
+        pcall(function()
+            for _, a in ipairs(resource.get_atlas(atlas).animations) do
+                local base = a.id:match("^(.+)_noracket$")
+                if base then NORACKET[hash(base)] = hash(a.id) end
+            end
+        end)
+        -- optional per-skin hitbox (art px, the shape in player.go is 37 x 74); needs Defold >= 1.8
+        if skin and skin.hitbox then
+            pcall(physics.set_shape, "#collisionobject", "box", {
+                type = physics.SHAPE_TYPE_BOX,
+                dimensions = vmath.vector3(skin.hitbox.w, skin.hitbox.h, 10),
+            })
+        end
+    end
+
+    -- Start in idle loop (update switches to run / lean)
+    self.one_shot  = nil
+    self.base_anim = ANIM.idle
+    play_anim(ANIM.idle)
+
+    -- Level 1: the opening scene moves the hero; the director unlocks it ("set_locked") when the chase starts
+    self.locked = game_mode.is_level1()
+    if self.locked then pcall(msg.post, "#collisionobject", "disable") end
+    -- ... and without a racket (Free Play and every other mode keep it)
+    self.has_racket = not game_mode.is_level1()
+    has_racket = self.has_racket
+end
+
+function final(self)
+    visual.shadow_delete(self.shadow)
+end
+
+-- в”Ђв”Ђ Serve sequence в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+local function shoot(self)
+    if self.is_dead or not self.has_racket then return end
+
+    -- A hit / relief reaction keeps playing; the ball still goes out
+    if not self.one_shot or self.one_shot == ANIM.serve then
+        play_once(self, ANIM.serve)
+    end
+
+    local pos = go.get_position()
+    pos.x = pos.x + visual.BALL_SPAWN_DX  -- racket side, clear of the head
+    pos.y = pos.y + visual.BALL_SPAWN_DY
+
+    if self.weapon_level == 1 then
+        pcall(function()
+            local b = factory.create("#ball_factory", pos)
+            msg.post(b, "set_velocity", { x = 0, y = 900 })
+        end)
+
+    elseif self.weapon_level == 2 then
+        pcall(function()
+            -- Narrow spread so both balls hit the crate in front of the player
+            local pos_l = vmath.vector3(pos.x - 12, pos.y, pos.z)
+            local pos_r = vmath.vector3(pos.x + 12, pos.y, pos.z)
+            local b1 = factory.create("#ball_factory", pos_l)
+            msg.post(b1, "set_velocity", { x = -25, y = 900 })
+            local b2 = factory.create("#ball_factory", pos_r)
+            msg.post(b2, "set_velocity", { x = 25, y = 900 })
+        end)
+
+    elseif self.weapon_level >= 3 then
+        pcall(function()
+            local pos_c = vmath.vector3(pos.x,      pos.y, pos.z)
+            local pos_l = vmath.vector3(pos.x - 16, pos.y, pos.z)
+            local pos_r = vmath.vector3(pos.x + 16, pos.y, pos.z)
+            local b1 = factory.create("#ball_factory", pos_c)
+            msg.post(b1, "set_velocity", { x = 0,    y = 900 })
+            local b2 = factory.create("#ball_factory", pos_l)
+            msg.post(b2, "set_velocity", { x = -45, y = 900 })
+            local b3 = factory.create("#ball_factory", pos_r)
+            msg.post(b3, "set_velocity", { x = 45,  y = 900 })
+        end)
+    end
+
+    swing_anim(self)
+    play_sfx("swing")
+end
+
+-- в”Ђв”Ђ Y Push helpers в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+local function do_push_up(self)
+    if self.is_dead or self.is_y_animating then return end
+    local pos = go.get_position()
+    local target_y = math.min(PLAYER_Y, pos.y + PUSH_AMOUNT)   -- never higher than default Y
+    if target_y <= pos.y + 1 then
+        -- Already at full height: turn the water into score instead of wasting it
+        pcall(function() msg.post("/game_manager#game_manager", "water_bonus") end)
+        return
+    end
+    self.is_y_animating = true
+    go.cancel_animations(".", "position.y")
+    go.animate(".", "position.y", go.PLAYBACK_ONCE_FORWARD, target_y, go.EASING_OUTBACK, PUSH_DURATION, 0, function()
+        self.is_y_animating = false
+    end)
+end
+
+local function do_push_down(self)
+    if self.is_dead or self.is_y_animating then return end
+    local pos = go.get_position()
+    local target_y = math.max(PLAYER_Y_MIN, pos.y - PUSH_AMOUNT)  -- never below safety floor
+    -- Temporary knock-back only: the resting height (default_y) is kept, so recovery brings the player back
+    self.is_y_animating = true
+    go.cancel_animations(".", "position.y")
+    go.animate(".", "position.y", go.PLAYBACK_ONCE_FORWARD, target_y, go.EASING_OUTQUAD, PUSH_DURATION, 0, function()
+        self.is_y_animating = false
+    end)
+end
+
+-- в”Ђв”Ђ Update: movement + shooting в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+function update(self, dt)
+    if self.is_dead or self.is_won or self.locked then return end
+
+    -- Reset penetration correction vector each frame
+    self.correction = vmath.vector3()
+
+    -- Smooth horizontal slide
+    local pos = go.get_position()
+    local real_dx = pos.x - (self.prev_x or pos.x)
+    self.prev_x = pos.x
+
+    -- An occupied parking slot is solid: it stops the player and pushes them out
+    -- when a parked car scrolls into them
+    if lanes.parking_blocked(pos.y) then
+        self.target_x = math.min(self.target_x, PARKING_WALL_X)
+    end
+
+    -- Accelerate toward the (already zone-clamped) target; desired speed matches the old per-frame lerp
+    local to_target = self.target_x - pos.x
+    local desired = to_target * self.move_speed * 60.0
+    if desired > MAX_RUN_SPEED then desired = MAX_RUN_SPEED elseif desired < -MAX_RUN_SPEED then desired = -MAX_RUN_SPEED end
+    local speeding_up = (desired * self.vx > 0) and (math.abs(desired) > math.abs(self.vx))
+    local max_dv = (speeding_up and ACCEL or DECEL) * dt
+    local dv = desired - self.vx
+    if dv > max_dv then dv = max_dv elseif dv < -max_dv then dv = -max_dv end
+    local prev_vx = self.vx
+    self.vx = self.vx + dv
+    pos.x = pos.x + self.vx * dt
+    -- Never overshoot the target, so zone and parking limits hold exactly
+    if (self.vx > 0 and pos.x > self.target_x) or (self.vx < 0 and pos.x < self.target_x) or
+       (math.abs(to_target) < 0.3 and math.abs(self.vx) < 20.0) then
+        pos.x = self.target_x
+        self.vx = 0.0
+    end
+
+    -- Recovery mechanic: smoothly recover back to default_y when not being pushed by a crate
+    if not self.is_pushed and not self.is_y_animating then
+        if pos.y < self.default_y then
+            pos.y = vmath.lerp(3.0 * dt, pos.y, self.default_y)
+            if self.default_y - pos.y < 0.5 then
+                pos.y = self.default_y
+            end
+        end
+    end
+    self.is_pushed = false
+
+    -- Dynamic Y-sorting by the feet
+    pos.z = visual.z_of("player", pos.y)
+
+    go.set_position(pos)
+    visual.shadow_follow(self.shadow, "player", pos)
+
+    -- Track horizontal drag momentum (blend physical movement delta if no active touch)
+    if not self.last_touch_x then
+        self.player_dx = vmath.lerp(0.30, self.player_dx or 0.0, real_dx)
+    end
+
+    self.swipe_speed = math.abs(self.player_dx or 0.0) / math.max(0.001, dt)
+
+    -- в”Ђв”Ђ Procedural animation: state from speed (idle / run) в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+    local speed = math.abs(self.vx)
+    local moving = speed > START_SPEED or (self.was_moving and speed > STOP_SPEED)
+    if moving and not self.was_moving then
+        pulse(-START_STRETCH)
+        dust(self)
+    elseif self.was_moving and not moving then
+        pulse(STOP_SQUASH)
+        dust(self)
+    elseif moving and prev_vx * self.vx < 0 and math.abs(prev_vx) > START_SPEED then
+        pulse(TURN_SQUASH)   -- direction change
+        dust(self)
+    end
+    self.was_moving = moving
+    -- Always running up the promenade; lean frames while changing lanes
+    if moving then
+        set_base_anim(self, self.vx < 0 and ANIM.lean_left or ANIM.lean_right)
+    else
+        set_base_anim(self, ANIM.run)
+    end
+
+    local run = math.min(1.0, speed / RUN_FULL_SPEED)
+    self.anim_t = self.anim_t + dt
+
+    -- Step cycle speed follows current speed; footstep on each wrap
+    if moving then
+        self.step_phase = self.step_phase + speed * dt / STEP_DISTANCE
+        if self.step_phase >= 1.0 then
+            self.step_phase = self.step_phase - 1.0
+            play_sfx("step")
+        end
+    end
+    local bob = math.abs(math.sin(self.step_phase * math.pi)) * BOB_AMOUNT * run
+    local breath = math.sin(self.anim_t * BREATH_SPEED) * BREATH_AMOUNT * (1.0 - run)
+    local sy = 1.0 + bob + breath - self.squash
+    self.spr_scale.x = 1.0 - (bob + breath) * 0.5 + self.squash
+    self.spr_scale.y = sy
+    go.set("#sprite", "scale", self.spr_scale)
+    self.outline_scale.x = self.spr_scale.x * OUTLINE_SCALE
+    self.outline_scale.y = sy * OUTLINE_SCALE
+    pcall(go.set, "#outline", "scale", self.outline_scale)
+
+    -- Lean toward the movement direction (+ swing / flinch tilt)
+    local lean_target = -(self.vx / RUN_FULL_SPEED) * LEAN_ANGLE
+    if lean_target > LEAN_ANGLE * 1.5 then lean_target = LEAN_ANGLE * 1.5 elseif lean_target < -LEAN_ANGLE * 1.5 then lean_target = -LEAN_ANGLE * 1.5 end
+    self.lean = self.lean + (lean_target - self.lean) * math.min(1.0, LEAN_SMOOTH * dt)
+    go.set(".", "euler.z", self.lean + self.swing_rot)
+
+    -- Safe spot: relief hop when stepping into the parking slot
+    local in_parking = lanes.zone_at(pos.x) == lanes.PARKING
+    if in_parking and not self.in_parking then
+        pulse(-SAFE_HOP_AMT, 0.25)
+        play_once(self, ANIM.relief)
+        play_sfx("safe")
+        dust(self)
+    end
+    self.in_parking = in_parking
+
+    -- Auto-serve timer
+    self.fire_timer = self.fire_timer + dt
+    if self.fire_timer >= self.fire_rate then
+        self.fire_timer = 0
+        shoot(self)
+    end
+end
+
+-- в”Ђв”Ђ Input: horizontal swipe в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+function on_input(self, action_id, action)
+    if self.is_dead or self.is_won or self.locked then return end
+
+    if action_id == hash("touch") then
+        -- pressed and released can arrive in the same frame on a quick tap: handle both
+        -- Touch coordinates are screen space; the camera is zoomed out (visual.WORLD_ZOOM)
+        if action.pressed then
+            self.last_touch_x = action.x
+            self.player_dx    = 0.0
+            self.target_x     = math.max(MIN_X, math.min(MAX_X, visual.screen_to_world_x(action.x)))
+        end
+        if action.released then
+            self.last_touch_x = nil
+            self.player_dx    = 0.0
+        elseif not action.pressed then
+            local dx = action.dx
+            if not dx and self.last_touch_x then
+                dx = action.x - self.last_touch_x
+            end
+            self.last_touch_x = action.x
+
+            if dx then
+                dx = visual.screen_dx_to_world(dx)
+                self.player_dx = dx
+                self.target_x  = math.max(MIN_X, math.min(MAX_X, self.target_x + dx * 1.15))
+            else
+                self.player_dx = 0.0
+                self.target_x  = math.max(MIN_X, math.min(MAX_X, visual.screen_to_world_x(action.x)))
+            end
+        end
+    end
+end
+
+-- в”Ђв”Ђ Burger devour sequence в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+-- The burger swallows the player whole (burger.script "eat_target"): it moves and scales this
+-- game object into its mouth, then sends "eat_swallowed" at the chomp, which hides the sprites.
+local function trigger_devour(self, other_id)
+    if self.dead or self.is_dead then return end
+    boat_cfg.active = false
+    self.dead    = true
+    self.is_dead = true
+    msg.post("/level1_director#level1_director", "hero_down")   -- Level 1: the run is lost (inert in other modes)
+
+    print("[Player] Devoured by Wall of Death Burger!")
+
+    pcall(function() msg.post("#collisionobject", "disable") end)
+    msg.post(".", "release_input_focus")
+
+    -- freeze in a scared pose; the burger drives position / scale / rotation from now on
+    go.cancel_animations(".", "position.y")
+    go.cancel_animations(".", "scale")
+    go.cancel_animations("#player", "squash")
+    go.cancel_animations("#player", "swing_rot")
+    go.set(".", "euler.z", 0)
+    go.set("#sprite", "scale", vmath.vector3(1.0, 1.0, 1.0))
+    pcall(go.set, "#outline", "scale", vmath.vector3(OUTLINE_SCALE, OUTLINE_SCALE, 1.0))
+    if ANIM.hit then play_anim(ANIM.hit) end
+
+    if other_id then
+        -- the burger may have seen the contact first; it ignores a second request for the same target
+        pcall(msg.post, msg.url(nil, other_id, "burger"), "eat_target", { target = go.get_id(), kind = "player" })
+    end
+
+    pcall(function() msg.post("/hud#game_gui", "deactivate_powerup") end)
+    pcall(function() msg.post("/game_manager#game_manager", "stop_spawning") end)
+
+    timer.delay(1.5, false, function()
+        pcall(function() msg.post("/game_manager#game_manager", "show_game_over", { cause = "burger" }) end)
+        pcall(function() msg.post("main:/game_manager", "show_game_over", { cause = "burger" }) end)
+    end)
+end
+
+-- в”Ђв”Ђ Hit by a traffic car в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+local function trigger_run_over(self)
+    if self.dead or self.is_dead or self.is_won then return end
+    boat_cfg.active = false
+    self.dead    = true
+    self.is_dead = true
+    msg.post("/level1_director#level1_director", "hero_down")   -- Level 1: the run is lost (inert in other modes)
+
+    pcall(function() msg.post("#collisionobject", "disable") end)
+    msg.post(".", "release_input_focus")
+    pcall(function() msg.post("/hud#game_gui", "deactivate_powerup") end)
+
+    flash(self, TINT_RED)
+    shake(self)
+    play_sfx("damage")
+    -- Flatten and fling sideways out of the lane
+    go.cancel_animations(".", "scale")
+    go.cancel_animations(".", "position.y")
+    local p = go.get_position()
+    go.animate(".", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(1.6 * S, 0.25 * S, 1.0), go.EASING_OUTBOUNCE, 0.25)
+    go.animate(".", "position.x", go.PLAYBACK_ONCE_FORWARD, p.x - 70, go.EASING_OUTQUAD, 0.3)
+    go.animate(".", "euler.z", go.PLAYBACK_ONCE_FORWARD, 90, go.EASING_OUTQUAD, 0.3)
+
+    timer.delay(1.2, false, function()
+        pcall(function() msg.post("/game_manager#game_manager", "show_game_over", { cause = "car" }) end)
+    end)
+end
+
+-- в”Ђв”Ђ Hooked by the fries boat в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+-- boat.script drags this game object to the boat and posts the game over itself.
+local function trigger_hooked(self)
+    if self.dead or self.is_dead or self.is_won then return end
+    self.dead    = true
+    self.is_dead = true
+    msg.post("/level1_director#level1_director", "hero_down")   -- Level 1: the run is lost (inert in other modes)
+    boat_cfg.active = false
+
+    pcall(function() msg.post("#collisionobject", "disable") end)
+    msg.post(".", "release_input_focus")
+    pcall(function() msg.post("/hud#game_gui", "deactivate_powerup") end)
+    go.cancel_animations(".", "scale")
+    go.cancel_animations(".", "position")
+    go.cancel_animations("#player", "squash")
+    go.cancel_animations("#player", "swing_rot")
+    go.set(".", "euler.z", 0)
+    go.set("#sprite", "scale", vmath.vector3(1.0, 1.0, 1.0))
+    pcall(go.set, "#outline", "scale", vmath.vector3(OUTLINE_SCALE, OUTLINE_SCALE, 1.0))
+    if ANIM.hit then play_anim(ANIM.hit) end
+    flash(self, TINT_RED)
+    visual.shadow_delete(self.shadow)
+    self.shadow = nil
+end
+
+-- в”Ђв”Ђ Messages в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+function on_message(self, message_id, message, sender)
+
+    -- Level 1 director (main/level1/level1_director.script): no control, no serving, no collisions while a scripted
+    -- scene moves the hero; unlocking hands control back from the hero's current position
+    if message_id == hash("set_locked") then
+        self.locked = message.locked and true or false
+        pcall(msg.post, "#collisionobject", self.locked and "disable" or "enable")
+        if not self.locked then
+            local p = go.get_position()
+            self.target_x, self.prev_x, self.vx, self.player_dx = p.x, p.x, 0.0, 0.0
+            self.base_anim = nil          -- the director drew its own frames: set_base_anim starts the run cycle again
+            self.one_shot = nil
+            self.fire_timer = 0
+        end
+        return
+    end
+
+    -- Racket on / off (Level 1 starts without one; see has_racket at the top)
+    if message_id == hash("set_racket") then
+        self.has_racket = message.has and true or false
+        has_racket = self.has_racket
+        self.fire_timer = 0
+        apply_atlas(self)
+        if self.base_anim then play_anim(self.base_anim) end
+        return
+    end
+
+    -- Level 1 director: the racket-less atlas is loaded (hash of its texture set), use it while there is no racket
+    if message_id == hash("set_noracket_atlas") then
+        self.noracket_atlas = message.atlas
+        apply_atlas(self)
+        return
+    end
+
+    -- Level 1 director: move the hero (and its shadow) while locked; z is optional (default: Y-sorting)
+    if message_id == hash("place") then
+        local p = vmath.vector3(message.x, message.y, message.z or visual.z_of("player", message.y))
+        go.set_position(p)
+        visual.shadow_follow(self.shadow, "player", p)
+        return
+    end
+
+    -- Steer to a world x as a swipe would (clamped to the walkable zones); used by the Level 1 test autopilot
+    if message_id == hash("set_target_x") then
+        self.target_x = math.max(MIN_X, math.min(MAX_X, message.x))
+        return
+    end
+
+    -- Level 1 director: draw one of the skin's animations (ANIM key: fall, hit, idle, run, dust_off, look_around ...)
+    if message_id == hash("play_key") then
+        if ANIM[message.key] then play_anim(ANIM[message.key]) end
+        return
+    end
+
+    -- в”Ђв”Ђ Weapon powerup в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+    if message_id == hash("powerup_weapon") then
+        if self.is_dead then return end
+        if self.weapon_level < MAX_SHOT_LEVEL then
+            self.weapon_level = self.weapon_level + 1
+        else
+            -- Ball count is maxed: further upgrades speed up the serve instead
+            self.fire_rate = math.max(MIN_FIRE_RATE, self.fire_rate * 0.88)
+        end
+        local pop_scale = 1.14 + (self.weapon_level * 0.03)
+        go.cancel_animations(".", "scale")
+        go.set_scale(vmath.vector3(pop_scale * S, pop_scale * S, 1.0))
+        go.animate(".", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(S, S, 1.0), go.EASING_OUTBACK, 0.22)
+        return
+    end
+
+    -- в”Ђв”Ђ Water pickup: push player UP (away from burgers) в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+    if message_id == hash("push_up") then
+        do_push_up(self)
+        return
+    end
+
+    -- в”Ђв”Ђ Junk food: push player DOWN (toward burgers) в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+    if message_id == hash("push_down") then
+        do_push_down(self)
+        return
+    end
+
+    if message_id == hash("hooked") then
+        trigger_hooked(self)
+        return
+    end
+
+    -- в”Ђв”Ђ Burger eat sequence (burger.script) в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+    if message_id == hash("eat_grabbed") then
+        trigger_devour(self, nil)
+        return
+    end
+    if message_id == hash("eat_swallowed") then
+        msg.post("#sprite", "disable")
+        pcall(function() msg.post("#outline", "disable") end)
+        visual.shadow_delete(self.shadow)
+        self.shadow = nil
+        return
+    end
+
+    -- в”Ђв”Ђ Burger collision: Game Over в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+    if message_id == hash("trigger_response") or message_id == hash("collision_response") then
+        local is_burger = (message.group == hash("burger") or message.other_group == hash("burger"))
+        if is_burger then
+            trigger_devour(self, message.other_id)
+        end
+        return
+    end
+
+    -- в”Ђв”Ђ Contact point: crate push + burger check в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+    if message_id == hash("contact_point_response") then
+        if self.is_dead or self.dead then return end
+
+        local is_burger = (message.group == hash("burger") or message.other_group == hash("burger"))
+        if is_burger then
+            trigger_devour(self, message.other_id)
+            return
+        end
+
+        if message.other_group == hash("car") then
+            -- An empty parking slot is a safe spot: moving cars can't hit the player there
+            if lanes.zone_at(go.get_position().x) == lanes.PARKING then return end
+            trigger_run_over(self)
+            return
+        end
+
+        local is_crate = (message.group == hash("crate") or message.group == hash("obstacle") or
+                          message.other_group == hash("crate") or message.other_group == hash("obstacle"))
+        if is_crate then
+            -- Ignore collisions from behind/top (passed crates)
+            if message.normal.y > 0.5 then return end
+
+            -- Flag active push from above/front
+            if message.normal.y < -0.15 then
+                self.is_pushed = true
+            end
+
+            -- Push player back for front and side collisions
+            if message.distance > 0 then
+                local proj = vmath.project(self.correction, message.normal * message.distance)
+                if proj < 1 then
+                    local comp = (message.distance - message.distance * proj) * message.normal
+                    local len = vmath.length(comp)
+                    if len > physics_config.MAX_CORRECTION then comp = comp * (physics_config.MAX_CORRECTION / len) end
+                    local new_pos = go.get_position() + comp
+                    go.set_position(new_pos)
+                    self.correction = self.correction + comp
+
+                    if math.abs(message.normal.x) > 0.5 then
+                        self.target_x = new_pos.x
+                        self.player_dx = 0.0
+                        self.vx = 0.0
+                    end
+                end
+            end
+        end
+        return
+    end
+
+    -- в”Ђв”Ђ Death messages в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+    if message_id == hash("defeat") or message_id == hash("crush") then
+        if self.is_dead then return end
+        self.is_dead = true
+        pcall(function() msg.post("/hud#game_gui", "deactivate_powerup") end)
+        go.cancel_animations(".", "scale")
+        go.animate(".", "scale.x", go.PLAYBACK_ONCE_FORWARD, 1.8 * S, go.EASING_OUTBOUNCE, 0.25)
+        go.animate(".", "scale.y", go.PLAYBACK_ONCE_FORWARD, 0.2 * S, go.EASING_OUTBOUNCE, 0.25)
+        local p = go.get_position()
+        go.animate(".", "position.y", go.PLAYBACK_ONCE_FORWARD, p.y - 25, go.EASING_OUTQUAD, 0.25)
+        go.animate(".", "position.x", go.PLAYBACK_ONCE_PINGPONG, p.x + 12, go.EASING_OUTBOUNCE, 0.1, 0, function()
+            go.animate(".", "position.x", go.PLAYBACK_ONCE_PINGPONG, p.x - 12, go.EASING_OUTBOUNCE, 0.1)
+        end)
+
+    -- в”Ђв”Ђ Level complete (win) в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+    elseif message_id == hash("level_complete") then
+        if self.is_won then return end
+        self.is_won = true
+        boat_cfg.active = false
+        self.one_shot  = nil
+        self.base_anim = ANIM.idle
+        play_anim(ANIM.idle)
+        go.set(".", "euler.z", 0)
+        go.set("#sprite", "scale", vmath.vector3(1.0, 1.0, 1.0))
+        pcall(go.set, "#outline", "scale", vmath.vector3(OUTLINE_SCALE, OUTLINE_SCALE, 1.0))
+        msg.post(".", "release_input_focus")
+        pcall(function() msg.post("/hud#game_gui", "deactivate_powerup") end)
+        go.cancel_animations(".", "position.y")
+        go.cancel_animations(".", "scale")
+        local p = go.get_position()
+        go.animate(".", "position.y", go.PLAYBACK_LOOP_PINGPONG, p.y + 35, go.EASING_OUTQUAD, 0.35)
+        go.animate(".", "scale", go.PLAYBACK_LOOP_PINGPONG, vmath.vector3(1.15 * S, 1.15 * S, 1.0), go.EASING_INOUTSINE, 0.35)
+
+    -- в”Ђв”Ђ Flash red on junk eat в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+    elseif message_id == hash("flash_red") then
+        -- Damage: red flash, stumble (squash + tilt), light camera shake
+        if self.is_dead then return end
+        flash(self, TINT_RED)
+        play_once(self, ANIM.hit)
+        pulse(FLINCH_AMT, 0.25)
+        tilt_kick((self.vx >= 0 and 1 or -1) * FLINCH_ROT, 0.3)
+        shake(self)
+        play_sfx("damage")
+
+    -- в”Ђв”Ђ A car passed close (posted by traffic_car.script): quick flinch hop в”Ђв”Ђ
+    elseif message_id == hash("near_miss") then
+        if self.is_dead or self.is_won then return end
+        pulse(-FLINCH_AMT, 0.2)
+        tilt_kick((message.side or 1) * FLINCH_ROT * 0.6, 0.25)
+        play_sfx("near_miss")
+
+    -- в”Ђв”Ђ Scale pulse on water collect в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+    elseif message_id == hash("pulse") then
+        go.cancel_animations(".", "scale")
+        go.set_scale(vmath.vector3(1.15 * S, 1.15 * S, 1.0))
+        go.animate(".", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(S, S, 1.0), go.EASING_OUTBACK, 0.2)
+
+    -- в”Ђв”Ђ Progress update from weight_manager (speed/anim sync) в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+    elseif message_id == hash("update_progress") then
+        local anim_speed = 1.0 + (message.ratio * 0.8)
+        pcall(function() go.set("#sprite", "playback_rate", anim_speed) end)
+        self.move_speed = 0.32 + (message.ratio * 0.23)
+    end
+end

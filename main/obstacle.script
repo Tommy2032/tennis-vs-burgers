@@ -1,0 +1,305 @@
+-- obstacle.script
+-- Stylized Wooden Crate with soft matte pastel finishes.
+-- Features:
+-- 1. Wooden Crate Visual Architecture (Mint, Coral, Lavender, Honey Yellow).
+-- 2. Dark Stencil Stamp HP Label sitting dead-center.
+-- 3. Procedural Squash-and-Stretch Bounce & Bright Tint Pulse on hit.
+-- 4. Wood Splinter Shards Debris Burst matching wood tone and pastel paint.
+-- 5. Camera micro-shake and smooth shatter animation.
+
+go.property("hp", 5)
+go.property("fall_speed", 180.0)
+
+local visual = require "main.visual_config"
+
+local CRATE_VARIANTS = {
+    -- coral_red
+    { anim = hash("crate_coral_red_1"), color = vmath.vector4(0.906, 0.435, 0.318, 1.0) },
+    { anim = hash("crate_coral_red_2"), color = vmath.vector4(0.906, 0.435, 0.318, 1.0) },
+    { anim = hash("crate_coral_red_3"), color = vmath.vector4(0.906, 0.435, 0.318, 1.0) },
+    { anim = hash("crate_coral_red_4"), color = vmath.vector4(0.906, 0.435, 0.318, 1.0) },
+    { anim = hash("crate_coral_red_5"), color = vmath.vector4(0.906, 0.435, 0.318, 1.0) },
+    -- mint_green
+    { anim = hash("crate_mint_green_1"), color = vmath.vector4(0.165, 0.616, 0.561, 1.0) },
+    { anim = hash("crate_mint_green_2"), color = vmath.vector4(0.165, 0.616, 0.561, 1.0) },
+    { anim = hash("crate_mint_green_3"), color = vmath.vector4(0.165, 0.616, 0.561, 1.0) },
+    { anim = hash("crate_mint_green_4"), color = vmath.vector4(0.165, 0.616, 0.561, 1.0) },
+    { anim = hash("crate_mint_green_5"), color = vmath.vector4(0.165, 0.616, 0.561, 1.0) },
+    -- warm_amber
+    { anim = hash("crate_warm_amber_1"), color = vmath.vector4(0.914, 0.769, 0.416, 1.0) },
+    { anim = hash("crate_warm_amber_2"), color = vmath.vector4(0.914, 0.769, 0.416, 1.0) },
+    { anim = hash("crate_warm_amber_3"), color = vmath.vector4(0.914, 0.769, 0.416, 1.0) },
+    { anim = hash("crate_warm_amber_4"), color = vmath.vector4(0.914, 0.769, 0.416, 1.0) },
+    { anim = hash("crate_warm_amber_5"), color = vmath.vector4(0.914, 0.769, 0.416, 1.0) },
+    -- electric_cyan
+    { anim = hash("crate_electric_cyan_1"), color = vmath.vector4(0.000, 0.467, 0.714, 1.0) },
+    { anim = hash("crate_electric_cyan_2"), color = vmath.vector4(0.000, 0.467, 0.714, 1.0) },
+    { anim = hash("crate_electric_cyan_3"), color = vmath.vector4(0.000, 0.467, 0.714, 1.0) },
+    { anim = hash("crate_electric_cyan_4"), color = vmath.vector4(0.000, 0.467, 0.714, 1.0) },
+    { anim = hash("crate_electric_cyan_5"), color = vmath.vector4(0.000, 0.467, 0.714, 1.0) },
+    -- natural_pine
+    { anim = hash("crate_natural_pine_1"), color = vmath.vector4(0.776, 0.545, 0.349, 1.0) },
+    { anim = hash("crate_natural_pine_2"), color = vmath.vector4(0.776, 0.545, 0.349, 1.0) },
+    { anim = hash("crate_natural_pine_3"), color = vmath.vector4(0.776, 0.545, 0.349, 1.0) },
+    { anim = hash("crate_natural_pine_4"), color = vmath.vector4(0.776, 0.545, 0.349, 1.0) },
+    { anim = hash("crate_natural_pine_5"), color = vmath.vector4(0.776, 0.545, 0.349, 1.0) },
+    -- industrial_slate is left out: its light planks make the dark HP label unreadable
+}
+
+-- Crates at or below this HP form the "golden path"
+local HP_MULT = require("main.balance").CRATE_HP_MULT
+local GOLDEN_MAX_HP = 3 * HP_MULT
+
+-- Fall speed multiplier while the crate is pushing the player down.
+-- Weight follows current HP: golden crates are light, 25+ HP crates bulldoze the player,
+-- and every hit makes the crate a bit lighter.
+local PUSH_SLOWDOWN_LIGHT = 0.45
+local PUSH_SLOWDOWN_HEAVY = 0.85
+local PUSH_HEAVY_HP       = 25 * HP_MULT
+
+local function push_slowdown(hp)
+    local t = (hp - GOLDEN_MAX_HP) / (PUSH_HEAVY_HP - GOLDEN_MAX_HP)
+    t = math.max(0.0, math.min(1.0, t))
+    return PUSH_SLOWDOWN_LIGHT + (PUSH_SLOWDOWN_HEAVY - PUSH_SLOWDOWN_LIGHT) * t
+end
+
+local function update_visuals(self)
+    -- Update dark stencil numerical label
+    pcall(function()
+        go.set("#hp_label", "text", tostring(self.hp))
+    end)
+end
+
+local function spawn_wood_splinters(self, center_pos)
+    local crate_col = (self.crate_variant and self.crate_variant.color) or vmath.vector4(0.85, 0.75, 0.65, 1.0)
+
+    -- Spawn 6 to 9 wooden splinter debris shards
+    local num_shards = math.random(6, 9)
+    for i = 1, num_shards do
+        -- High explosive outward velocity: V in [350, 750 px/sec]
+        local speed = math.random(350, 750)
+        local theta = math.random() * math.pi * 2.0
+        local vx = math.cos(theta) * speed
+        local vy = math.sin(theta) * speed + math.random(120, 260) -- Upward explosion bias
+
+        -- Rapid random spin rate: omega in [-900 deg, +900 deg/sec]
+        local spin = (math.random() * 2.0 - 1.0) * 900.0
+        -- Random scale
+        local scale_val = 0.50 + (math.random() * 0.45)
+
+        local shard_props = {
+            color     = crate_col,
+            vx        = vx,
+            vy        = vy,
+            spin      = spin,
+            scale_val = scale_val,
+            tint_r    = crate_col.x,
+            tint_g    = crate_col.y,
+            tint_b    = crate_col.z
+        }
+
+        -- Try local #shard_factory first, then fallback to /game_manager#shard_factory
+        local spawned = pcall(function()
+            factory.create("#shard_factory", center_pos, nil, shard_props)
+        end)
+        if not spawned then
+            pcall(function()
+                factory.create("/game_manager#shard_factory", center_pos, nil, shard_props)
+            end)
+        end
+    end
+end
+
+local function drop_loot(self)
+    -- Breaking a crate is always rewarded: water or a weapon upgrade, never junk food
+    -- (donuts are spawned separately by game_manager so they can be dodged)
+    local pos = go.get_position()
+    local roll = math.random(1, 100)
+
+    pcall(function()
+        if roll <= 45 then
+            factory.create("#water_factory", pos, nil, { fall_speed = self.fall_speed })
+        elseif roll <= 70 then
+            factory.create("#powerup_factory", pos, nil, { fall_speed = self.fall_speed })
+        end
+    end)
+end
+
+function init(self)
+    self.is_destroyed = false
+    self.has_crashed   = false
+    self.push_timer   = 0
+    self.max_hp       = self.hp
+
+    -- Randomly assign one of the crate visual skins
+    self.crate_variant = CRATE_VARIANTS[math.random(#CRATE_VARIANTS)]
+
+    -- Play crate flipbook texture and ensure default bright tint
+    pcall(function()
+        msg.post("#sprite", "play_animation", { id = self.crate_variant.anim })
+        go.set("#sprite", "tint", vmath.vector4(1.0, 1.0, 1.0, 1.0))
+    end)
+
+    -- Spawn appearance pop
+    local s = visual.CRATE_SCALE
+    self.base_scale = vmath.vector3(s, s, 1.0)
+    go.set_scale(vmath.vector3(s * 0.79, s * 0.79, 1.0))
+    go.animate(".", "scale", go.PLAYBACK_ONCE_FORWARD, self.base_scale, go.EASING_OUTBACK, 0.18)
+    self.shadow = visual.shadow_spawn("crate", go.get_position())
+
+    -- Golden path crate: pulsing glow so the weak spot reads at a glance
+    if self.hp <= GOLDEN_MAX_HP then
+        pcall(function()
+            go.set("#sprite", "tint", vmath.vector4(1.0, 0.95, 0.55, 1.0))
+            go.animate("#sprite", "tint", go.PLAYBACK_LOOP_PINGPONG, vmath.vector4(1.5, 1.35, 0.6, 1.0), go.EASING_INOUTSINE, 0.35)
+        end)
+    end
+
+    update_visuals(self)
+end
+
+function update(self, dt)
+    -- While a burger eats the crate, burger.script moves it into the mouth and deletes it
+    if self.is_destroyed or self.being_eaten then return end
+
+    -- Move downwards along the lane; slow down while pushing the player
+    -- so a contact gives time to finish the crate or slide out instead of an instant death
+    local speed = self.fall_speed
+    if self.push_timer > 0 then
+        self.push_timer = self.push_timer - dt
+        speed = speed * push_slowdown(self.hp)
+    end
+    local p = go.get_position()
+    p.y = p.y - (speed * dt)
+    
+    -- Dynamic Y-sorting by the bottom edge
+    p.z = visual.z_of("crate", p.y)
+
+    go.set_position(p)
+    visual.shadow_follow(self.shadow, "crate", p)
+
+    -- Cleanup if it went past bottom of screen
+    if p.y < visual.DESPAWN_BOTTOM - 120 then
+        go.delete()
+    end
+end
+
+function final(self)
+    visual.shadow_delete(self.shadow)
+end
+
+function on_message(self, message_id, message, sender)
+    if self.is_destroyed or self.being_eaten then return end
+
+    -- A burger caught the crate (burger.script eat sequence): stop falling, no more hits
+    if message_id == hash("eat_grabbed") then
+        self.being_eaten = true
+        pcall(function() msg.post("#collisionobject", "disable") end)
+        go.cancel_animations(".", "scale")
+        pcall(function()
+            go.cancel_animations("#sprite", "tint")
+            go.set("#sprite", "tint", vmath.vector4(1.0, 1.0, 1.0, 1.0))
+        end)
+        -- the label sits at z 0.1 and would float over the burger's closing lid
+        pcall(function() go.set("#hp_label", "text", "") end)
+        visual.shadow_delete(self.shadow)
+        self.shadow = nil
+        msg.post(sender, "eat_paint", { color = self.crate_variant.color })
+        return
+    end
+
+    if message_id == hash("contact_point_response") and message.other_group == hash("player") then
+        self.push_timer = 0.1
+        return
+    end
+
+    if message_id == hash("hit") then
+        local damage = (message and message.amount) and message.amount or 1
+        self.hp = self.hp - damage
+        pcall(function() sound.play("#sound_crate_hit") end)
+
+        -- 1. Procedural Squash-and-Stretch Bounce on hit
+        go.cancel_animations(".", "scale")
+        local punch_scale = vmath.vector3(self.base_scale.x * 1.14, self.base_scale.y * 0.88, 1.0)
+        go.set_scale(punch_scale)
+        go.animate(".", "scale", go.PLAYBACK_ONCE_FORWARD, self.base_scale, go.EASING_OUTELASTIC, 0.16)
+
+        -- Wobble: a quick tilt that springs back, on top of the squash and flash
+        go.cancel_animations(".", "euler.z")
+        go.set(".", "euler.z", (math.random() < 0.5 and -1 or 1) * (4 + math.random() * 3))
+        go.animate(".", "euler.z", go.PLAYBACK_ONCE_FORWARD, 0, go.EASING_OUTELASTIC, 0.22)
+
+        -- 2. Flash the crate slightly brighter (tint pulse) for 0.05 seconds
+        pcall(function()
+            go.cancel_animations("#sprite", "tint")
+            go.set("#sprite", "tint", vmath.vector4(1.4, 1.4, 1.4, 1.0))
+            go.animate("#sprite", "tint", go.PLAYBACK_ONCE_FORWARD, vmath.vector4(1.0, 1.0, 1.0, 1.0), go.EASING_OUTQUAD, 0.05)
+        end)
+
+        if self.hp <= 0 then
+            self.is_destroyed = true
+
+            pcall(function() sound.play("#sound_shatter") end)
+
+            -- Immediately disable collision object so subsequent incoming balls fly freely
+            pcall(function()
+                msg.post("#collisionobject", "disable")
+            end)
+
+            -- Drop loot (Water, Junk, or Weapon Upgrade)
+            drop_loot(self)
+
+            -- Reward score
+            msg.post("/game_manager#game_manager", "block_destroyed", { hp = self.max_hp / HP_MULT })
+
+            -- Floating text "-1" (or -HP)
+            pcall(function()
+                local txt_pos = go.get_position()
+                txt_pos.y = txt_pos.y + visual.SIZE.crate.h * 0.6
+                factory.create("/game_manager#floating_text_factory", txt_pos, nil, { text = hash("-1") })
+            end)
+
+            -- Hide numerical HP label immediately so shatter looks pure
+            pcall(function()
+                go.set("#hp_label", "text", "")
+            end)
+
+            -- 3. Screen Shake: Trigger micro screen-shake on camera (amplitude 3.5 px for 0.10s)
+            pcall(function()
+                -- Return to the camera's rest position so it doesn't permanently shift
+                local cam_orig_x, cam_orig_y = visual.CAM_X, visual.CAM_Y
+                local shake_x = (math.random() * 2.0 - 1.0) * 3.5
+                local shake_y = (math.random() * 2.0 - 1.0) * 3.5
+                go.cancel_animations("/camera", "position.x")
+                go.cancel_animations("/camera", "position.y")
+                go.set("/camera", "position.x", cam_orig_x + shake_x)
+                go.set("/camera", "position.y", cam_orig_y + shake_y)
+                
+                -- Animate back to origin, then explicitly force the final position in a callback to prevent drift
+                go.animate("/camera", "position.x", go.PLAYBACK_ONCE_FORWARD, cam_orig_x, go.EASING_OUTQUAD, 0.10, 0, function()
+                    go.set("/camera", "position.x", cam_orig_x)
+                end)
+                go.animate("/camera", "position.y", go.PLAYBACK_ONCE_FORWARD, cam_orig_y, go.EASING_OUTQUAD, 0.10, 0, function()
+                    go.set("/camera", "position.y", cam_orig_y)
+                end)
+            end)
+
+            -- 4. Wood Splinter Shards Debris Burst matching wood tone and pastel paint
+            local p = go.get_position()
+            spawn_wood_splinters(self, p)
+
+            -- 5. Pop and delete crate smoothly
+            go.cancel_animations(".", "scale")
+            local pop_scale = vmath.vector3(self.base_scale.x * 1.15, self.base_scale.y * 1.15, 1.0)
+            go.animate(".", "scale", go.PLAYBACK_ONCE_FORWARD, pop_scale, go.EASING_OUTQUAD, 0.05, 0, function()
+                go.animate(".", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(0.08, 0.08, 1.0), go.EASING_INQUAD, 0.06, 0, function()
+                    -- Explicitly disable collision object right before deletion to prevent physics impulse glitches
+                    pcall(function() msg.post("#collisionobject", "disable") end)
+                    go.delete()
+                end)
+            end)
+        else
+            update_visuals(self)
+        end
+    end
+end

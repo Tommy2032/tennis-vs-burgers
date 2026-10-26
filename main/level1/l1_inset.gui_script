@@ -1,0 +1,351 @@
+-- l1_inset.gui_script: stage 2 of the Level 1 opening - the cut-in with a diagonal edge.
+--
+-- The top part of the screen is covered by a cut-in (the burgers in our car, seen from the front) whose lower edge is a
+-- small diagonal; the road keeps running underneath. The shape is a STENCIL box turned by INSET.ANGLE (children are
+-- clipped to it); the cut-in is drawn inside it. Height, angle, slide-in / slide-out times: INSET in level1_config.lua.
+-- The subtitle is the panel of cutscene 1 (same fonts, panel sprites, colours and typewriter numbers from
+-- main/intro/intro_config.lua), localization keys INSET.LINE_KEY / INSET.SPEAKER_KEY.
+--
+-- Render order 2: over the world, under the fade (3) and the HUD (4).
+-- Messages in: "inset_show". Out: "inset_done" to the director when the cut-in has slid away again.
+--
+-- The picture (tools/render_level1.js): the cabin, the two burgers (l1_inset.atlas: 3 serious expressions + a blink each,
+-- the passenger's thumbs-up in 4 frames) and the windshield overlay (dashboard, mirror, reflections) on top. Their life
+-- is code: blinks, the driver's mouth while the line is typed, glances, slow head turns, breathing, light streaks of the
+-- oncoming traffic sweeping over the faces; after the line IDLE_EXTRA s of just that (numbers: INSET in level1_config).
+-- The game object is made by a dynamically loaded factory of the director, so these textures are only in memory in
+-- Level 1 until the inset has played.
+-- TODO(sound): typewriter blips (the cutscene's "intro_blip" lives in the intro collection, not in the game).
+local cfg = require "main.intro.intro_config"
+local L = require "main.localization"
+local Cutscene = require "main.intro.cutscene_manager"
+local l1 = require "main.level1.level1_config"
+local art = require "main.level1.l1_art"
+local DI = require "main.level1.l1_diag_inset"
+local SUB = require "main.level1.l1_subtitle"
+
+local I, C = l1.INSET, cfg.C
+local IA = art.inset
+local ORDER = 2
+local DIRECTOR = "/level1_director#level1_director"
+local v3, v4 = vmath.vector3, vmath.vector4
+
+local ART_W, ART_H = IA.art[1], IA.art[2]   -- the windshield art, in its own px
+local HUD_H = 112                       -- top strip of the HUD that the car art keeps clear of
+local STREAKS = 10
+local FACES = {
+    driver = { "l1_burger_driver_serious_01", "l1_burger_driver_serious_02", "l1_burger_driver_serious_03",
+               blink = "l1_burger_driver_blink" },
+    passenger = { "l1_burger_passenger_serious_01", "l1_burger_passenger_serious_02", "l1_burger_passenger_serious_03",
+                  blink = "l1_burger_passenger_blink" },
+}
+local THUMB = { "l1_burger_passenger_thumb_01", "l1_burger_passenger_thumb_02", "l1_burger_passenger_thumb_03",
+                "l1_burger_passenger_thumb_04" }
+local NEUTRAL, GLANCE, SPEAK = 1, 2, 3
+
+-- ═════════════════════════════════════════════ NODE HELPERS ═════════════════════════════════════════════
+
+local function group(parent, pos)
+    local n = gui.new_box_node(pos or v3(), v3(1, 1, 0))
+    gui.set_visible(n, false)               -- renders nothing, children still render
+    if parent then gui.set_parent(n, parent, false) end
+    return n
+end
+
+local function box(parent, pos, size, color)
+    local n = gui.new_box_node(pos or v3(), size or v3(1, 1, 0))
+    gui.set_color(n, color or v4(1))
+    if parent then gui.set_parent(n, parent, false) end
+    return n
+end
+
+-- sprite from the intro / burger atlases at its texture size
+local function sprite(parent, texture, anim, pos, color)
+    local n = gui.new_box_node(pos or v3(), v3(1, 1, 0))
+    gui.set_texture(n, texture)
+    gui.play_flipbook(n, anim)
+    gui.set_size_mode(n, gui.SIZE_MODE_AUTO)
+    if parent then gui.set_parent(n, parent, false) end
+    if color then gui.set_color(n, color) end
+    return n
+end
+
+local function glow(parent, pos, sx, sy, color)
+    local n = sprite(parent, "intro", "intro_soft", pos, color)
+    gui.set_scale(n, v3(sx, sy, 1))
+    gui.set_blend_mode(n, gui.BLEND_ADD)
+    return n
+end
+
+local function text(parent, font, pos, scale, color, pivot)
+    local n = gui.new_text_node(pos, "")
+    gui.set_font(n, font)
+    gui.set_scale(n, v3(scale, scale, 1))
+    gui.set_color(n, color)
+    if pivot then gui.set_pivot(n, pivot) end
+    if parent then gui.set_parent(n, parent, false) end
+    return n
+end
+
+local function set_alpha(node, a) local c = gui.get_color(node); c.w = a; gui.set_color(node, c) end
+
+-- ═════════════════════════════════════════════ TEXT ═════════════════════════════════════════════
+
+local function say(self) SUB.say(self, I.LINE_KEY) end
+local function update_typing(self, dt) SUB.update(self, dt) end
+local function refresh_texts(self) SUB.refresh(self, I.SPEAKER_KEY) end
+
+-- ═════════════════════════════════════════════ SCENE ═════════════════════════════════════════════
+
+-- One burger behind the windshield: its node, its seat and the state of its face
+local function new_burger(self, parent, who, phase)
+    local seat = IA[who]
+    local b = {
+        who = who, base = v3(seat[1], seat[2], 0), phase = phase,
+        expr = NEUTRAL, anim = nil, thumb = nil,
+        blink_t = I.BLINK_EVERY * (0.4 + math.random() * 0.6),
+    }
+    b.node = sprite(parent, "l1_inset", FACES[who][NEUTRAL], b.base)
+    gui.set_scale(b.node, v3(IA.scale, IA.scale, 1))
+    return b
+end
+
+-- The cut-in: night, rain streaks, the two burgers in the cabin seen through the windshield.
+local function build_scene(self)
+    local content = self.content
+    self.bg = box(content, v3(), v3(1, 1, 0), I.BG)
+    self.streaks = {}
+    for i = 1, STREAKS do
+        local n = box(content, v3(), v3(3, 70, 0), v4(0.65, 0.75, 1, 0.22))
+        self.streaks[i] = { node = n, x = math.random(), y = math.random(), sp = 0.9 + math.random() * 0.9 }
+    end
+
+    local art_n = group(content)
+    self.art = art_n
+    self.art_bob = group(art_n)
+    local a = self.art_bob
+
+    sprite(a, "l1_inset_frame", "l1_inset_cabin", v3())
+    self.passenger = new_burger(self, a, "passenger", 1.7)
+    self.driver = new_burger(self, a, "driver", 0)
+    -- light streaks of the oncoming traffic sweep over the faces (additive, under the glass reflections)
+    self.face_light = sprite(a, "l1_inset_frame", "l1_inset_streak", v3(-9999, 0, 0), v4(0.78, 0.86, 1, 0))
+    gui.set_blend_mode(self.face_light, gui.BLEND_ADD)
+    gui.set_scale(self.face_light, v3(2.6, 1.7, 1))
+    gui.set_euler(self.face_light, v3(0, 0, -16))
+    self.light_t, self.light_next = 0, 0.4
+    sprite(a, "l1_inset_frame", "l1_windshield_overlay", v3())
+    -- the gauges glow on the driver's side, a soft wash of the dashboard light
+    self.dash = glow(a, v3(IA.driver[1], -150, 0), 6, 1.4, v4(0.3, 0.92, 0.86, 0.14))
+
+    self.vignette = sprite(content, "intro", "intro_vignette", v3(), v4(1, 1, 1, 0.6))
+    gui.set_size_mode(self.vignette, gui.SIZE_MODE_MANUAL)
+end
+
+-- The subtitle panel of cutscene 1 (no gradient, no arrow, no skip button)
+local function build_subtitle(self) SUB.build(self, self.content) end
+
+-- ═════════════════════════════════════════════ LAYOUT ═════════════════════════════════════════════
+
+local TAN = math.abs(math.tan(math.rad(I.ANGLE)))
+
+local function layout(self)
+    DI.layout(self)                 -- the diagonal clip (main/level1/l1_diag_inset.lua): y_final, y_hidden, vw, vh
+    local vw, vh = self.vw, self.vh
+
+    gui.set_size(self.bg, v3(vw + 200, vh, 0))
+    gui.set_position(self.bg, v3(0, self.y_final + vh * 0.5, 0))
+    gui.set_size(self.vignette, v3(vw * 1.15, I.HEIGHT * vh * 1.1, 0))
+    gui.set_position(self.vignette, v3(0, self.y_final + I.HEIGHT * vh * 0.5, 0))
+    self.region_h = I.HEIGHT * vh
+
+    -- subtitle panel above the cut line (the diagonal rises half the panel width * tan at its higher end)
+    local pw = SUB.panel_w(vw)
+    local ph = I.PANEL_H
+    local rise = pw * 0.5 * TAN
+    local py = self.y_final + I.SUB_MARGIN + rise + ph * 0.5
+    SUB.layout(self, pw, ph, py)
+
+    -- the car art fits between the panel and the HUD strip
+    local free_top = vh * 0.5 - HUD_H
+    local free_bottom = py + ph * 0.5 + 12
+    local s = math.max(0.3, math.min(1.0, (free_top - free_bottom) / ART_H, vw * 0.92 / ART_W))
+    gui.set_scale(self.art, v3(s, s, 1))
+    gui.set_position(self.art, v3(0, (free_top + free_bottom) * 0.5, 0))
+end
+
+-- ═════════════════════════════════════════════ ANIMATION ═════════════════════════════════════════════
+
+local function show_thumb(self)
+    self.thumb_t = 0            -- the frames run in update_thumb
+end
+
+-- the passenger's thumbs-up: idle hand -> raising -> hold -> lowering -> back to the faces
+local function update_thumb(self, dt)
+    local p = self.passenger
+    if not self.thumb_t then p.thumb = nil return end
+    self.thumb_t = self.thumb_t + dt
+    local t, r = self.thumb_t, I.THUMB_RAISE
+    if t < r then p.thumb = THUMB[1]
+    elseif t < 2 * r then p.thumb = THUMB[2]
+    elseif t < 2 * r + I.THUMB_HOLD then p.thumb = THUMB[3]
+    elseif t < 3 * r + I.THUMB_HOLD then p.thumb = THUMB[4]
+    else p.thumb, self.thumb_t = nil, nil end
+end
+
+-- which expression each face wants now: the driver speaks while the line is typed (mouth frames flip), the passenger
+-- glances at him; afterwards (the IDLE_EXTRA part) they just drive, with a glance now and then
+local function update_moods(self)
+    local d, p = self.driver, self.passenger
+    if self.typing then
+        d.expr = (math.floor(self.t / I.TALK_FLIP) % 3 == 0) and NEUTRAL or SPEAK
+        p.expr = GLANCE
+    elseif self.idle_t then
+        local t = self.idle_t
+        p.expr = (t > 0.6 and t < 1.5) and GLANCE or NEUTRAL
+        d.expr = (t > 1.9 and t < 2.5) and GLANCE or NEUTRAL
+    else
+        d.expr, p.expr = NEUTRAL, NEUTRAL
+    end
+end
+
+local function update_burger(self, b, dt)
+    b.blink_t = b.blink_t - dt
+    local anim
+    if b.thumb then
+        anim = b.thumb
+    elseif b.blink_t < 0 then
+        anim = FACES[b.who].blink
+        if b.blink_t < -I.BLINK_TIME then b.blink_t = I.BLINK_EVERY * (0.7 + math.random() * 0.6) end
+    else
+        anim = FACES[b.who][b.expr]
+    end
+    if anim ~= b.anim then
+        b.anim = anim
+        gui.play_flipbook(b.node, anim)
+    end
+    -- slow head turn, breathing, the sway of the car
+    local t = self.t + b.phase
+    gui.set_euler(b.node, v3(0, 0, math.sin(t * 0.9) * I.HEAD_SWAY))
+    local br = 1 + I.BREATH * math.sin(t * 1.7)
+    gui.set_scale(b.node, v3(IA.scale, IA.scale * br, 1))
+    gui.set_position(b.node, b.base + v3(math.sin(t * 0.6) * 2.5, math.sin(t * 1.7) * 1.2, 0))
+end
+
+-- headlights of the oncoming traffic: a soft bright band sweeps across the cabin now and then
+local function update_light(self, dt)
+    self.light_t = self.light_t + dt
+    local n = self.face_light
+    local k = (self.light_t - self.light_next) / 0.55
+    if k < 0 then
+        gui.set_position(n, v3(-9999, 0, 0))
+    elseif k <= 1 then
+        gui.set_position(n, v3(-ART_W * 0.6 + k * ART_W * 1.2, 20, 0))
+        set_alpha(n, 0.22 * math.sin(math.pi * k))
+    else
+        self.light_t, self.light_next = 0, I.STREAK_EVERY * (0.6 + math.random() * 0.8)
+    end
+end
+
+local function update_scene(self, dt)
+    self.t = self.t + dt
+    if self.idle_t then self.idle_t = self.idle_t + dt end
+    -- engine shake of the car and the cabin
+    gui.set_position(self.art_bob, v3(0, math.sin(self.t * 31) * 1.6, 0))
+    update_thumb(self, dt)
+    update_moods(self)
+    update_burger(self, self.driver, dt)
+    update_burger(self, self.passenger, dt)
+    update_light(self, dt)
+    set_alpha(self.dash, 0.12 + 0.03 * math.sin(self.t * 3.1))
+    -- rain streaks rush past
+    local top, h = self.vh * 0.5, self.region_h
+    for _, s in ipairs(self.streaks) do
+        s.y = s.y + dt * s.sp * 1.6
+        if s.y > 1 then s.y, s.x = s.y - 1, math.random() end
+        gui.set_position(s.node, v3((s.x - 0.5) * (self.vw + 60), top - s.y * h, 0))
+    end
+end
+
+-- ═════════════════════════════════════════════ TIMELINE ═════════════════════════════════════════════
+
+local function director(cs, self)
+    gui.set_enabled(self.stage, true)
+    DI.slide_to(self, 0, 1, I.SLIDE_IN)
+    cs:wait(I.SLIDE_IN + I.PRE_LINE)
+    gui.animate(self.sub, "color.w", 1, gui.EASING_OUTQUAD, 0.25)
+    say(self)
+    cs:wait_until(function() return not self.typing end)
+    cs:wait(I.THUMB_DELAY)
+    show_thumb(self)
+    cs:wait(I.HOLD_AFTER)
+    gui.animate(self.sub, "color.w", 0, gui.EASING_INQUAD, 0.2)
+    -- the line is gone; they just drive on for a while (blinks, glances, light streaks)
+    self.idle_t = 0
+    cs:wait(I.IDLE_EXTRA)
+    DI.slide_to(self, 1, 0, I.SLIDE_OUT)
+    cs:wait(I.SLIDE_OUT)
+end
+
+local function reset(self)
+    self.chars, self.typing, self.slide = nil, false, nil
+    gui.set_text(self.line, "")
+    set_alpha(self.sub, 0)
+    self.thumb_t, self.idle_t = nil, nil
+    self.passenger.thumb = nil
+    DI.set_slide(self, 0)
+end
+
+local function on_complete(self)
+    reset(self)
+    gui.set_enabled(self.stage, false)
+    self.cs = nil
+    msg.post(DIRECTOR, "inset_done")
+end
+
+-- ═════════════════════════════════════════════ LIFECYCLE ═════════════════════════════════════════════
+
+function init(self)
+    gui.set_render_order(ORDER)
+    self.t = 0
+    self.k = 0
+
+    -- stage, stencil clip (pivot at the cut line, turned by the diagonal's angle) and content: l1_diag_inset.lua
+    DI.build(self, I)
+
+    build_scene(self)
+    build_subtitle(self)
+
+    DI.build_edge(self)             -- the bright line along the cut (not clipped)
+
+    layout(self)
+    refresh_texts(self)
+    L.subscribe()
+    gui.set_enabled(self.stage, false)
+end
+
+function final(self)
+    L.unsubscribe()
+end
+
+function update(self, dt)
+    if not self.cs then return end
+    dt = math.min(dt, 1 / 20)
+    if DI.resized(self) then layout(self) end
+    DI.update(self, dt)
+    self.cs:update(dt)
+    update_typing(self, dt)
+    update_scene(self, dt)
+end
+
+function on_message(self, message_id, message, sender)
+    if message_id == hash("inset_show") then
+        if self.cs then return end
+        reset(self)
+        self.cs = Cutscene.new(function(cs) director(cs, self) end)
+        self.cs:on_complete(function() on_complete(self) end)
+        self.cs:play()
+    elseif message_id == L.MESSAGE then
+        refresh_texts(self)
+    end
+end

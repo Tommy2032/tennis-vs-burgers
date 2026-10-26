@@ -1,0 +1,78 @@
+images {
+  image: "/assets/sprites3d/chomp_fx/fx_splinter_long_1.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/chomp_fx/fx_splinter_long_2.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/chomp_fx/fx_splinter_thin.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/chomp_fx/fx_plank_1.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/chomp_fx/fx_plank_2.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/chomp_fx/fx_splinter_paint.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/chomp_fx/fx_chip_1.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/chomp_fx/fx_chip_2.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/chomp_fx/fx_sawdust.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/chomp_fx/fx_dust.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/chomp_fx/fx_burp.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/chomp_fx/fx_ring.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/chomp_fx/fx_lines.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/chomp_fx/fx_seed.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/chomp_fx/fx_crumb.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/chomp_fx/fx_racket.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/chomp_fx/fx_ball.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/chomp_fx/fx_chomp_text.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_8
+}
+images {
+  image: "/assets/sprites3d/chomp_fx/fx_flash.png"
+}
+margin: 0
+extrude_borders: 2
+inner_padding: 0

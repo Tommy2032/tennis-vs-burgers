@@ -1,0 +1,449 @@
+animations {
+  id: "chase"
+  images {
+    image: "/assets/menu_pixel/chase_00.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_01.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_02.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_03.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_04.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_05.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_06.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_07.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_08.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_09.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_10.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_11.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_12.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_13.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_14.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_15.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_16.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_17.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_18.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_19.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_20.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_21.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_22.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_23.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_24.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_25.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_26.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_27.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_28.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_29.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_30.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_31.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_32.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_33.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_34.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_35.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_36.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_37.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_38.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_39.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_40.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_41.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_42.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_43.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_44.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_45.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_43.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_44.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_48.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_49.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_50.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_51.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_52.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_53.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_54.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_55.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_56.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_57.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_58.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_59.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_60.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_61.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_62.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_63.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_64.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_65.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_66.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_67.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_68.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_68.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_68.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_68.png"
+  }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 12
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "chase_b"
+  images {
+    image: "/assets/menu_pixel/chase_00.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_01.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_02.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_03.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_04.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_05.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_06.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_07.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_08.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_09.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_10.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_11.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_12.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_13.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_14.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_15.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_16.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_17.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_18.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_19.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_20.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_21.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_22.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_23.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_24.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_25.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_26.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_27.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_28.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_29.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_30.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_31.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_32.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_33.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_34.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_35.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_36.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_37.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_38.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_39.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_40.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_41.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_42.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_43.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_44.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_45.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_46.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_47.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_48.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_49.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_50.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_51.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_52.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_53.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_54.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_55.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_56.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_57.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_58.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_59.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_60.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_61.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_62.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_63.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_64.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_65.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chaseb_66.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_67.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_68.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_68.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_68.png"
+  }
+  images {
+    image: "/assets/menu_pixel/chase_68.png"
+  }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 12
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+margin: 0
+extrude_borders: 1
+inner_padding: 0

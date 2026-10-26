@@ -1,0 +1,296 @@
+-- l1_inset2.gui_script: cutscene 2 of Level 1, the top half - inside the red sedan, the engine will not start.
+--
+-- Same diagonal cut-in as stage 2 (main/level1/l1_diag_inset.lua: stencil box turned by CUTSCENE2.ANGLE, slide in / out)
+-- and the same subtitle panel (main/level1/l1_subtitle.lua). The picture (tools/render_level1_finale.js, l1_inset2.atlas):
+-- the cabin from the driver's seat, the dashboard (unlit + additive backlight), the tachometer needle, the steering wheel,
+-- the hero's hand at the key (hold / turn / strain), the headlight beams on the road, a burger pressed against the side
+-- glass and the rear-view mirror with the burgers in it.
+--
+-- Timeline (numbers: CUTSCENE2 in level1_config.lua): slide in -> 2 failed attempts (the key turns, the lamps and the
+-- needle twitch and drop, the hand strains, the starter whines "vzh-vzh"; between them the view swings to the side window
+-- where a burger bangs on the glass) -> the 3rd catches (needle jumps, backlight + headlights, the picture shakes, roar)
+-- -> slide out.
+-- Render order 2 (as stage 2): over the world, under the fade (3) and the HUD (4).
+-- Messages in: "inset2_show". Out to the director: "cs2_event" { id = "crank" | "fail" | "caught" }, "inset2_done".
+-- TODO(art): one hand pose per phase; the glance is a pan of the picture, not a drawn head turn.
+local L = require "main.localization"
+local Cutscene = require "main.intro.cutscene_manager"
+local l1 = require "main.level1.level1_config"
+local art = require "main.level1.l1_finale_art"
+local DI = require "main.level1.l1_diag_inset"
+local SUB = require "main.level1.l1_subtitle"
+local sfx = require "main.sfx"
+
+local C2, I = l1.CUTSCENE2, l1.INSET
+local CA = art.cabin
+local ORDER = 2
+local DIRECTOR = "/level1_director#level1_director"
+local HUD_H = 112
+local v3, v4 = vmath.vector3, vmath.vector4
+local ART_W, ART_H = CA.size[1], CA.size[2]
+local GLANCE_PX = 330          -- picture px the view pans toward the side window
+
+local DIAG = { HEIGHT = C2.HEIGHT, ANGLE = C2.ANGLE, EDGE_COLOR = I.EDGE_COLOR, EDGE_W = I.EDGE_W }
+
+local function set_alpha(node, a) local c = gui.get_color(node); c.w = a; gui.set_color(node, c) end
+local function lerp(a, b, k) return a + (b - a) * k end
+local function ease(k) return -(math.cos(math.pi * math.max(0, math.min(1, k))) - 1) * 0.5 end
+
+local function sprite(parent, anim, pos, color, add)
+    local n = gui.new_box_node(pos or v3(), v3(1, 1, 0))
+    gui.set_texture(n, "l1_inset2")
+    gui.play_flipbook(n, anim)
+    gui.set_size_mode(n, gui.SIZE_MODE_AUTO)
+    gui.set_parent(n, parent, false)
+    if color then gui.set_color(n, color) end
+    if add then gui.set_blend_mode(n, gui.BLEND_ADD) end
+    return n
+end
+
+-- ═════════════════════════════════════════════ SCENE ═════════════════════════════════════════════
+
+local function build_scene(self)
+    local content = self.content
+    self.bg = gui.new_box_node(v3(), v3(1, 1, 0))
+    gui.set_color(self.bg, I.BG)
+    gui.set_parent(self.bg, content, false)
+
+    self.art = gui.new_box_node(v3(), v3(1, 1, 0))
+    gui.set_visible(self.art, false)
+    gui.set_parent(self.art, content, false)
+    self.pan = gui.new_box_node(v3(), v3(1, 1, 0))         -- glance + shake
+    gui.set_visible(self.pan, false)
+    gui.set_parent(self.pan, self.art, false)
+    local a = self.pan
+    local function p(t) return v3(t[1], t[2], 0) end
+
+    sprite(a, "l1f_cab_bg", v3())
+    self.beam = sprite(a, "l1f_cab_beam", p(CA.beam), v4(1, 1, 1, 0), true)
+    self.face = sprite(a, "l1f_face", p(CA.side_window), v4(1, 1, 1, 0))
+    gui.set_scale(self.face, v3(0.6, 0.6, 1))
+    self.lit = sprite(a, "l1f_dash_lit", v3(), v4(1, 1, 1, 0), true)
+    self.warn = sprite(a, "l1f_warn", v3(0, CA.tacho[2] - 40, 0), v4(1, 1, 1, 0), true)
+    gui.set_scale(self.warn, v3(0.55, 0.55, 1))
+    self.needle = sprite(a, "l1f_needle", p(CA.tacho))
+    gui.set_pivot(self.needle, gui.PIVOT_S)
+    gui.set_position(self.needle, v3(CA.tacho[1], CA.tacho[2] - 4, 0))
+    self.needle2 = sprite(a, "l1f_needle", v3(CA.speedo[1], CA.speedo[2] - 4, 0))
+    gui.set_pivot(self.needle2, gui.PIVOT_S)
+    gui.set_euler(self.needle2, v3(0, 0, C2.NEEDLE_REST))
+    self.wheel = sprite(a, "l1f_wheel", p(CA.wheel))
+    self.hand = sprite(a, "l1f_hand_hold", v3(CA.ignition[1] - CA.hand_key[1], CA.ignition[2] - CA.hand_key[2], 0))
+    self.hand_base = gui.get_position(self.hand)
+    self.mirror = sprite(a, "l1f_mirror", p(CA.mirror))
+    gui.set_scale(self.mirror, v3(0.85, 0.85, 1))
+
+    self.vignette = gui.new_box_node(v3(), v3(1, 1, 0))
+    gui.set_texture(self.vignette, "intro")
+    gui.play_flipbook(self.vignette, "intro_vignette")
+    gui.set_color(self.vignette, v4(1, 1, 1, 0.55))
+    gui.set_parent(self.vignette, content, false)
+end
+
+-- ═════════════════════════════════════════════ LAYOUT ═════════════════════════════════════════════
+
+local TAN = math.abs(math.tan(math.rad(C2.ANGLE)))
+
+local function layout(self)
+    DI.layout(self)
+    local vw, vh = self.vw, self.vh
+    gui.set_size(self.bg, v3(vw + 200, vh, 0))
+    gui.set_position(self.bg, v3(0, self.y_final + vh * 0.5, 0))
+    gui.set_size(self.vignette, v3(vw * 1.15, C2.HEIGHT * vh * 1.1, 0))
+    gui.set_position(self.vignette, v3(0, self.y_final + C2.HEIGHT * vh * 0.5, 0))
+
+    local pw, ph = SUB.panel_w(vw), I.PANEL_H
+    local py = self.y_final + I.SUB_MARGIN + pw * 0.5 * TAN + ph * 0.5
+    SUB.layout(self, pw, ph, py)
+
+    -- the cabin covers the cut-in region (cropped at the sides on narrow screens), above the subtitle panel
+    local free_top = vh * 0.5 - HUD_H * 0.5
+    local free_bottom = py - ph * 0.5
+    local s = math.max(0.3, math.min((free_top - free_bottom) / ART_H, vw * 1.25 / ART_W))
+    gui.set_scale(self.art, v3(s, s, 1))
+    gui.set_position(self.art, v3(0, (free_top + free_bottom) * 0.5, 0))
+end
+
+-- ═════════════════════════════════════════════ ACTIONS ═════════════════════════════════════════════
+
+-- the tachometer needle eases toward a target angle (rest / twitch / idle / peak)
+local function needle_to(self, deg, speed) self.needle_target, self.needle_speed = deg, speed or 8 end
+
+local function set_hand(self, anim)
+    if anim ~= self.hand_anim then
+        self.hand_anim = anim
+        gui.play_flipbook(self.hand, anim)
+    end
+end
+
+-- one turn of the key: cranking for `len` s (the starter sound plays), the lamps and the needle twitch
+local function crank(self, len, sound)
+    self.crank_t, self.crank_len = 0, len
+    set_hand(self, "l1f_hand_turn")
+    sfx.play(sound, { gain = 0.9 })
+    msg.post(DIRECTOR, "cs2_event", { id = "crank" })
+end
+
+local function let_go(self)
+    self.crank_t = nil
+    set_hand(self, "l1f_hand_hold")
+    needle_to(self, C2.NEEDLE_REST, 5)
+    gui.animate(self.warn, "color.w", 0, gui.EASING_OUTQUAD, 0.25)
+    gui.animate(self.lit, "color.w", 0, gui.EASING_OUTQUAD, 0.3)
+    msg.post(DIRECTOR, "cs2_event", { id = "fail" })
+end
+
+local function engine_caught(self)
+    self.crank_t = nil
+    self.running = true
+    set_hand(self, "l1f_hand_turn")
+    self.needle_peak_t = 0
+    gui.animate(self.lit, "color.w", 1, gui.EASING_OUTQUAD, 0.15)
+    gui.animate(self.beam, "color.w", 0.9, gui.EASING_OUTQUAD, 0.2)
+    gui.animate(self.warn, "color.w", 0, gui.EASING_OUTQUAD, 0.4)
+    msg.post(DIRECTOR, "cs2_event", { id = "caught" })
+end
+
+local function glance(self)
+    self.glance_t = 0                 -- update() pans out and back over C2.GLANCE
+end
+
+local function speak(self, key)
+    SUB.refresh(self, C2.SPEAKER_KEY)
+    SUB.say(self, key)
+    SUB.fade(self, 1, 0.2)
+end
+
+-- ═════════════════════════════════════════════ TIMELINE ═════════════════════════════════════════════
+
+local function director(cs, self)
+    gui.set_enabled(self.stage, true)
+    DI.slide_to(self, 0, 1, I.SLIDE_IN)
+    cs:wait(I.SLIDE_IN + C2.LEAD_IN)
+    for attempt = 1, 2 do
+        crank(self, C2.TRY, "l1_starter_fail")
+        if attempt == 2 then speak(self, C2.LINE_TRY2) end      -- "Come on, come on!" while cranking the 2nd time
+        cs:wait(C2.TRY)
+        let_go(self)
+        if attempt == 1 then speak(self, C2.LINE_TRY1) end
+        cs:wait(0.25)
+        glance(self)                   -- a nervous look at the side window: a burger is banging on it
+        cs:wait(C2.TRY_PAUSE - 0.25)
+        SUB.fade(self, 0, 0.2)
+    end
+    crank(self, C2.TRY3_CRANK, "l1_engine_start")
+    cs:wait(C2.TRY3_CRANK)
+    engine_caught(self)
+    speak(self, C2.LINE_GO)
+    cs:wait(C2.ROAR)
+    SUB.fade(self, 0, 0.2)
+    DI.slide_to(self, 1, 0, I.SLIDE_OUT)
+    cs:wait(I.SLIDE_OUT)
+end
+
+local function reset(self)
+    SUB.clear(self)
+    self.slide, self.crank_t, self.running, self.glance_t, self.needle_peak_t = nil, nil, false, nil, nil
+    self.needle_deg = C2.NEEDLE_REST
+    needle_to(self, C2.NEEDLE_REST)
+    gui.set_euler(self.needle, v3(0, 0, self.needle_deg))
+    set_hand(self, "l1f_hand_hold")
+    for _, n in ipairs({ self.lit, self.warn, self.beam, self.face }) do set_alpha(n, 0) end
+    gui.set_position(self.pan, v3())
+    DI.set_slide(self, 0)
+end
+
+local function on_complete(self)
+    reset(self)
+    gui.set_enabled(self.stage, false)
+    self.cs = nil
+    msg.post(DIRECTOR, "inset2_done")
+end
+
+-- ═════════════════════════════════════════════ UPDATE ═════════════════════════════════════════════
+
+local function update_scene(self, dt)
+    self.t = self.t + dt
+    local shake_x, shake_y = 0, 0
+    -- cranking: the hand strains in jolts, the lamps flicker, the needle twitches and drops back
+    if self.crank_t then
+        self.crank_t = self.crank_t + dt
+        local ph = math.floor(self.crank_t * 7.5) % 2              -- the compression strokes of the starter sound
+        set_hand(self, ph == 0 and "l1f_hand_strain" or "l1f_hand_turn")
+        set_alpha(self.warn, 0.55 + 0.45 * ph)
+        set_alpha(self.lit, 0.10 + 0.12 * math.random())
+        needle_to(self, ph == 0 and C2.NEEDLE_TWITCH or C2.NEEDLE_REST, 14)
+        shake_x, shake_y = (math.random() - 0.5) * 2, (math.random() - 0.5) * 2
+        local hp = self.hand_base
+        gui.set_position(self.hand, v3(hp.x + (math.random() - 0.5) * 3, hp.y + (math.random() - 0.5) * 3, 0))
+    end
+    -- the engine runs: the needle jumps to the peak and settles at idle, the picture shakes with the roar
+    if self.running then
+        self.needle_peak_t = self.needle_peak_t + dt
+        needle_to(self, self.needle_peak_t < 0.35 and C2.NEEDLE_PEAK or C2.NEEDLE_IDLE, self.needle_peak_t < 0.35 and 20 or 4)
+        local k = math.max(0.25, 1 - self.needle_peak_t / C2.ROAR)
+        shake_x = (math.random() - 0.5) * 2 * C2.SHAKE_PX * k
+        shake_y = (math.random() - 0.5) * 2 * C2.SHAKE_PX * k
+        if self.needle_peak_t > 0.4 then set_hand(self, "l1f_hand_hold") end
+    end
+    self.needle_deg = self.needle_deg + (self.needle_target - self.needle_deg) * math.min(1, (self.needle_speed or 8) * dt)
+    gui.set_euler(self.needle, v3(0, 0, self.needle_deg))
+    -- the glance: the view pans toward the side window and back; the burger there bangs on the glass
+    local pan = 0
+    if self.glance_t then
+        self.glance_t = self.glance_t + dt
+        local k = self.glance_t / C2.GLANCE
+        pan = math.sin(math.pi * math.min(1, k)) * GLANCE_PX
+        if k >= 1 then self.glance_t = nil end
+    end
+    local bang = math.max(0, math.sin(self.t * 13))
+    set_alpha(self.face, math.min(1, pan / GLANCE_PX * 1.4))
+    gui.set_scale(self.face, v3(0.6 + 0.04 * bang, 0.6 - 0.03 * bang, 1))
+    gui.set_position(self.pan, v3(pan + shake_x, shake_y + math.sin(self.t * 23) * 0.8, 0))
+    gui.set_euler(self.wheel, v3(0, 0, shake_x * 0.3))
+end
+
+-- ═════════════════════════════════════════════ LIFECYCLE ═════════════════════════════════════════════
+
+function init(self)
+    gui.set_render_order(ORDER)
+    self.t, self.k = 0, 0
+    DI.build(self, DIAG)
+    build_scene(self)
+    SUB.build(self, self.content)
+    DI.build_edge(self)
+    layout(self)
+    SUB.refresh(self, C2.SPEAKER_KEY)
+    reset(self)
+    L.subscribe()
+    gui.set_enabled(self.stage, false)
+end
+
+function final(self)
+    L.unsubscribe()
+end
+
+function update(self, dt)
+    if not self.cs then return end
+    dt = math.min(dt, 1 / 20)
+    if DI.resized(self) then layout(self) end
+    DI.update(self, dt)
+    self.cs:update(dt)
+    SUB.update(self, dt)
+    update_scene(self, dt)
+end
+
+function on_message(self, message_id, message, sender)
+    if message_id == hash("inset2_show") then
+        if self.cs then return end
+        reset(self)
+        self.cs = Cutscene.new(function(cs) director(cs, self) end)
+        self.cs:on_complete(function() on_complete(self) end)
+        self.cs:play()
+    elseif message_id == L.MESSAGE then
+        SUB.refresh(self, C2.SPEAKER_KEY)
+    end
+end

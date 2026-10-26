@@ -1,0 +1,6 @@
+-- sfx.script: drives the loop fades of main/sfx.lua. Lives on the /sfx game object in game.collection.
+local sfx = require "main.sfx"
+
+function init(self) sfx.reset() end
+function update(self, dt) sfx.update(dt) end
+function final(self) sfx.stop_all() end

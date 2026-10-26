@@ -1,0 +1,36 @@
+images {
+  image: "/assets/story/story_car_body.png"
+}
+images {
+  image: "/assets/story/story_car_trunk.png"
+}
+images {
+  image: "/assets/story/story_dust.png"
+}
+images {
+  image: "/assets/story/story_forest.png"
+}
+images {
+  image: "/assets/story/story_glow.png"
+}
+images {
+  image: "/assets/story/story_headlight.png"
+}
+images {
+  image: "/assets/story/story_pixel.png"
+}
+images {
+  image: "/assets/story/story_shadow.png"
+}
+images {
+  image: "/assets/story/story_taillight.png"
+}
+images {
+  image: "/assets/story/story_trunk_hole.png"
+}
+images {
+  image: "/assets/tutorial/tutorial_chevron.png"
+}
+margin: 0
+extrude_borders: 2
+inner_padding: 0

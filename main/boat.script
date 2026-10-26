@@ -1,0 +1,412 @@
+-- boat.script
+-- Fries-box fisherman on a boat sailing down the sea strip towards the player at constant speed.
+-- When the boat is above a player standing on the beach it winds up (rod swings back, warning marker
+-- on the PREDICTED landing spot), whips the hook there on an arc and either drags the empty hook back
+-- along the sand (it still catches whoever it touches) or hauls the caught player over to the boat.
+-- The line is a verlet rope. All numbers live in main/balance.lua (BOAT). Spawned by game_manager.script.
+
+local lanes   = require "main.lanes"
+local visual  = require "main.visual_config"
+local balance = require "main.balance"
+local snd = require "main.sfx"
+local B = balance.BOAT
+
+go.property("speed", 260.0)
+
+local SCALE     = visual.BOAT_SCALE
+local PIVOT_DX  = B.ROD_DX * SCALE
+local PIVOT_DY  = B.ROD_DY * SCALE
+local DESPAWN_Y = visual.DESPAWN_BOTTOM - visual.SIZE.boat.h
+local Z_HOOK, Z_LINE, Z_MARKER = 0.55, 0.54, visual.Z_SHADOW + 0.05
+local MARKER_SCALE = (B.HOOK_RADIUS * 2) / 112   -- ring art: 112 px across
+local KIND_SPLASH, KIND_SAND = 1, 2
+local NSEG = B.ROPE_POINTS - 1
+local IDLE_ROD = 35
+local WINDUP_ROD = 150
+local DEG, RAD = 180 / math.pi, math.pi / 180
+local ROD_ANIMS = { hash("rod_0"), hash("rod_1"), hash("rod_2") }
+
+local function ease(k) return k * k * (3 - 2 * k) end
+local function kill(id) if id then pcall(go.delete, id) end end
+local function anim(id) msg.post("#fries", "play_animation", { id = hash(id) }) end
+
+local function player_pos()
+    local ok, pp = pcall(go.get_position, "/player")
+    if ok then return pp end
+end
+
+local function fx(kind, pos)
+    pcall(factory.create, "#fx_factory", vmath.vector3(pos.x, pos.y, 0.58), nil, { kind = kind }, 0.9)
+end
+
+-- ── Rod: pivot on the boat, angle in degrees (0 = east, CCW), 3 bend frames ────────────────────────
+local function apply_rod(self)
+    local p = go.get_position()
+    local pivot = vmath.vector3(p.x + PIVOT_DX, p.y + PIVOT_DY, visual.z_of("boat", p.y) + 0.02)
+    local a = self.rod_ang * RAD
+    go.set_position(pivot, self.rod)
+    go.set_rotation(vmath.quat_rotation_z(a), self.rod)
+    if self.rod_bend_shown ~= self.rod_bend then
+        self.rod_bend_shown = self.rod_bend
+        msg.post(msg.url(nil, self.rod, "sprite"), "play_animation", { id = ROD_ANIMS[self.rod_bend + 1] })
+    end
+    local tip = B.ROD_TIPS[self.rod_bend + 1]
+    local c, s = math.cos(a), math.sin(a)
+    self.pivot = pivot
+    self.tip = vmath.vector3(pivot.x + (tip[1] * c - tip[2] * s) * SCALE, pivot.y + (tip[1] * s + tip[2] * c) * SCALE, 0)
+end
+
+local function dir_deg(from, to) return math.atan2(to.y - from.y, to.x - from.x) * DEG end
+
+-- ── Rope: verlet points from the rod tip to the hook, drawn as stretched 4x64 line sprites ─────────
+local function rope_create(self, at)
+    self.rp, self.rq, self.segs = {}, {}, {}
+    for i = 1, B.ROPE_POINTS do
+        self.rp[i] = { x = at.x, y = at.y }
+        self.rq[i] = { x = at.x, y = at.y }
+    end
+    for i = 1, NSEG do
+        self.segs[i] = factory.create("#line_factory", vmath.vector3(at.x, at.y, Z_LINE))
+    end
+end
+
+local function rope_step(self, a, b, slack, dt)
+    local P, Q = self.rp, self.rq
+    local n = B.ROPE_POINTS
+    local g = B.ROPE_GRAVITY * dt * dt
+    for i = 2, n - 1 do
+        local x, y = P[i].x, P[i].y
+        local vx, vy = (x - Q[i].x) * 0.96, (y - Q[i].y) * 0.96
+        Q[i].x, Q[i].y = x, y
+        P[i].x, P[i].y = x + vx, y + vy - g
+    end
+    P[1].x, P[1].y, P[n].x, P[n].y = a.x, a.y, b.x, b.y
+    local dx, dy = b.x - a.x, b.y - a.y
+    local seg = (math.sqrt(dx * dx + dy * dy) * slack + 4) / NSEG
+    for _ = 1, 8 do
+        for i = 1, NSEG do
+            local p, q = P[i], P[i + 1]
+            local ex, ey = q.x - p.x, q.y - p.y
+            local d = math.sqrt(ex * ex + ey * ey)
+            if d > 0.001 then
+                local f = (d - seg) / d
+                local wp = (i == 1) and 0 or 0.5
+                local wq = (i + 1 == n) and 0 or 0.5
+                local tot = wp + wq
+                if tot > 0 then
+                    p.x, p.y = p.x + ex * f * wp / tot, p.y + ey * f * wp / tot
+                    q.x, q.y = q.x - ex * f * wq / tot, q.y - ey * f * wq / tot
+                end
+            end
+        end
+        P[1].x, P[1].y, P[n].x, P[n].y = a.x, a.y, b.x, b.y
+    end
+    for i = 1, NSEG do
+        local p, q = P[i], P[i + 1]
+        local sx, sy = q.x - p.x, q.y - p.y
+        local id = self.segs[i]
+        go.set_position(vmath.vector3((p.x + q.x) * 0.5, (p.y + q.y) * 0.5, Z_LINE), id)
+        go.set_rotation(vmath.quat_rotation_z(math.atan2(sy, sx) - math.pi * 0.5), id)
+        go.set_scale(vmath.vector3(1, math.max(math.sqrt(sx * sx + sy * sy), 1) / 64, 1), id)
+    end
+end
+
+local function set_hook(self, pos, ground)
+    go.set_position(vmath.vector3(pos.x, pos.y, Z_HOOK), self.hook)
+    if self.hshadow and ground then
+        go.set_position(vmath.vector3(ground.x + 4, ground.y - 4, visual.Z_SHADOW + 0.02), self.hshadow)
+    end
+end
+
+-- ── Sound: motor and wake loops get louder as the boat nears the player's height; pan follows the boat's x ──
+local function boat_pan(x) return math.max(-0.8, math.min(0.8, (x - visual.VIEW_W * 0.5) / (visual.VIEW_W * 0.5) * 0.8)) end
+
+local function engine_sfx(self, p, pp)
+    local ref = pp and pp.y or visual.PLAYER_Y
+    local k = 1 - math.min(math.abs(p.y - ref) / (visual.VIEW_H * 1.1), 1)
+    local g = k * k
+    local pan = boat_pan(p.x)
+    snd.loop("boat_motor", self.sid, 0.55 * g, pan)
+    snd.loop("boat_wake", self.sid, 0.4 * g, pan)
+end
+
+local function stop_hook_loops(self)
+    self.reeling = false
+    snd.release("hook_drag_loop", self.sid)
+end
+
+local function clear_cast(self)
+    stop_hook_loops(self)
+    kill(self.marker); kill(self.hook); kill(self.hshadow)
+    if self.segs then for _, id in ipairs(self.segs) do kill(id) end end
+    self.marker, self.hook, self.hshadow, self.segs, self.rp, self.rq = nil, nil, nil, nil, nil, nil
+end
+
+local function predicted(self, pp)
+    local t = B.THROW_TIME * B.AIM_LEAD
+    local x = pp.x + self.pvx * t + self.err.x
+    local y = pp.y + self.pvy * t + self.err.y
+    x = math.max(lanes.zones[lanes.BEACH].x_min + 8, math.min(lanes.WALK_MAX - 8, x))
+    return vmath.vector3(x, y, 0)
+end
+
+local function ground_marker_pos(pt) return vmath.vector3(pt.x, pt.y + visual.SIZE.player.foot, Z_MARKER) end
+
+local function start_windup(self, pp)
+    self.state, self.t = "windup", 0
+    local a = math.random() * math.pi * 2
+    local r = B.AIM_ERROR * math.sqrt(math.random())
+    self.err = { x = math.cos(a) * r, y = math.sin(a) * r }
+    anim("fries_windup")
+    local pan = boat_pan(go.get_position().x) * 0.7
+    snd.play("fries_giggle", { gain = 0.8, pan = pan, jitter = 0.06 })
+    snd.play("rod_swing", { gain = 0.5, speed = 0.9, pan = pan, delay = 0.05 })
+    self.marker = factory.create("#marker_factory", ground_marker_pos(predicted(self, pp)), nil, nil, MARKER_SCALE)
+end
+
+local function launch(self, pp)
+    self.state, self.t = "throw", 0
+    self.target = predicted(self, pp)
+    self.throw_from = vmath.vector3(self.tip.x, self.tip.y, 0)
+    self.windup_end_ang = self.rod_ang
+    anim("fries_cast")
+    local pan = boat_pan(self.tip.x) * 0.7
+    snd.play("rod_swing", { gain = 0.9, speed = 1.25, pan = pan })
+    snd.play("reel_spin_out", { gain = 0.7, pan = pan })
+    snd.play("hook_warning", { gain = 0.6 })        -- 0.45 s, the length of the flight: ends as the hook lands
+    self.hook =factory.create("#hook_factory", vmath.vector3(self.tip.x, self.tip.y, Z_HOOK))
+    local ok, id = pcall(factory.create, visual.SHADOW_FACTORY, vmath.vector3(self.tip.x, self.tip.y, visual.Z_SHADOW + 0.02),
+        nil, nil, vmath.vector3(0.3, 0.3, 1))
+    if ok then
+        self.hshadow = id
+        pcall(go.set, msg.url(nil, id, "sprite"), "tint", vmath.vector4(0, 0, 0, visual.SHADOW_ALPHA))
+    end
+    rope_create(self, self.tip)
+    self.hook_pos = vmath.vector3(self.tip.x, self.tip.y, 0)
+    go.set_position(ground_marker_pos(self.target), self.marker)
+end
+
+local function finish_cast(self)
+    clear_cast(self)
+    anim("fries_idle")
+    self.state = "sail"
+    self.cool = B.COOLDOWN
+    self.casts = self.casts + 1
+    self.rod_ang, self.rod_bend = IDLE_ROD, 0
+end
+
+local function catch_player(self)
+    self.state, self.t = "hauling", 0
+    kill(self.marker); self.marker = nil
+    kill(self.hshadow); self.hshadow = nil
+    local pp = player_pos() or self.target
+    self.pull_from = vmath.vector3(pp.x, pp.y, 0)
+    self.player_scale = go.get_scale("/player")
+    anim("fries_reel")
+    pcall(msg.post, "/player#player", "hooked")
+    stop_hook_loops(self)
+    local pan = boat_pan(self.tip.x) * 0.7
+    snd.play("catch_hit", { gain = 1.0 })
+    snd.play("yank_whoosh", { gain = 0.8, pan = pan, delay = 0.1 })
+    snd.play("fries_victory", { gain = 0.8, pan = pan, delay = 0.5 })
+end
+
+function init(self)
+    self.sid = go.get_id()
+    self.state, self.t, self.casts = "sail", 0, 0
+    self.cool = B.COOLDOWN * 0.5
+    self.pvx, self.pvy, self.last_pp = 0, 0, nil
+    self.err = { x = 0, y = 0 }
+    self.rod_ang, self.rod_bend = IDLE_ROD, 0
+    local p = go.get_position()
+    p.x = lanes.center(lanes.SEA)
+    p.y = visual.BOAT_SPAWN_Y
+    p.z = visual.z_of("boat", p.y)
+    go.set_position(p)
+    go.set_scale(vmath.vector3(SCALE, SCALE, 1))
+    self.rod = factory.create("#rod_factory", p, nil, nil, SCALE)
+    apply_rod(self)
+    balance.count = balance.count + 1
+end
+
+function final(self)
+    snd.release("boat_motor", self.sid)
+    snd.release("boat_wake", self.sid)
+    clear_cast(self)
+    kill(self.rod)
+    balance.count = balance.count - 1
+end
+
+function update(self, dt)
+    local state = self.state
+
+    -- the run ended (death / win) while a cast was in progress: drop it quietly
+    if not balance.active and state ~= "sail" and state ~= "hauling" and state ~= "done" then
+        finish_cast(self)
+        self.casts = B.CASTS_PER_BOAT
+        state = "sail"
+    end
+
+    -- the boat never slows down
+    local p = go.get_position()
+    p.y = p.y - self.speed * dt
+    p.z = visual.z_of("boat", p.y)
+    go.set_position(p)
+    if p.y < DESPAWN_Y and state ~= "hauling" then go.delete() return end
+
+    -- player velocity estimate for the aim lead
+    local pp = player_pos()
+    if state == "done" then
+        snd.release("boat_motor", self.sid)
+        snd.release("boat_wake", self.sid)
+    else
+        engine_sfx(self, p, pp)
+    end
+    if pp and dt > 0 then
+        if self.last_pp then
+            local vx, vy = (pp.x - self.last_pp.x) / dt, (pp.y - self.last_pp.y) / dt
+            self.pvx = self.pvx + (vx - self.pvx) * 0.25
+            self.pvy = self.pvy + (vy - self.pvy) * 0.25
+        end
+        self.last_pp = vmath.vector3(pp.x, pp.y, 0)
+    end
+
+    if state == "sail" then
+        self.cool = self.cool - dt
+        self.rod_ang = IDLE_ROD
+        if balance.active and pp and self.cool <= 0 and self.casts < B.CASTS_PER_BOAT
+           and lanes.zone_at(pp.x) == lanes.BEACH then
+            local dy = p.y - pp.y
+            local dx = pp.x - self.tip.x
+            if dy > B.CAST_DY_MIN and dy < B.CAST_DY_MAX and dx * dx + dy * dy <= B.CAST_RANGE * B.CAST_RANGE then
+                start_windup(self, pp)
+            end
+        end
+
+    elseif state == "windup" then
+        self.t = self.t + dt
+        if not pp or lanes.zone_at(pp.x) ~= lanes.BEACH then
+            -- the player left the beach: give up this cast
+            clear_cast(self); anim("fries_idle")
+            self.state, self.cool = "sail", B.COOLDOWN * 0.5
+        else
+            local k = ease(math.min(self.t / B.WINDUP_TIME, 1))
+            self.rod_ang = IDLE_ROD + (WINDUP_ROD - IDLE_ROD) * k
+            self.rod_bend = k > 0.5 and 1 or 0
+            -- the marker blinks on the predicted spot and follows it until the throw
+            go.set_position(ground_marker_pos(predicted(self, pp)), self.marker)
+            if self.t >= B.WINDUP_TIME then launch(self, pp) end
+        end
+
+    elseif state == "throw" then
+        self.t = self.t + dt
+        local k = math.min(self.t / B.THROW_TIME, 1)
+        local to = self.target
+        local from = self.throw_from
+        local ground = vmath.vector3(from.x + (to.x - from.x) * k, from.y + (to.y - from.y) * k, 0)
+        local h = math.sin(k * math.pi) * B.THROW_ARC
+        local hp = vmath.vector3(ground.x, ground.y + h, 0)
+        self.hook_pos = hp
+        set_hook(self, hp, ground)
+        pcall(go.set_scale, vmath.vector3(0.3 + 0.12 * math.sin(k * math.pi), 0.3 + 0.12 * math.sin(k * math.pi), 1), self.hshadow)
+        -- marker grows as the hook approaches
+        local ms = MARKER_SCALE * (0.35 + 0.65 * k)
+        go.set_scale(vmath.vector3(ms, ms, 1), self.marker)
+        -- rod: whip forward with a hard bend, then relax while the hook flies
+        local d = dir_deg(self.pivot, hp) + 20
+        local w = math.min(self.t / B.WHIP_TIME, 1)
+        self.rod_ang = self.windup_end_ang + (d - self.windup_end_ang) * ease(w)
+        self.rod_bend = self.t < B.WHIP_TIME * 1.4 and 2 or 1
+        rope_step(self, self.tip, hp, B.SLACK_FLIGHT, dt)
+        if k >= 1 then
+            local hit = false
+            if pp and balance.active then
+                local dx, dy = pp.x - to.x, pp.y - to.y
+                hit = dx * dx + dy * dy <= B.HOOK_RADIUS * B.HOOK_RADIUS
+            end
+            self.hook_pos = vmath.vector3(to.x, to.y, 0)
+            if hit then
+                catch_player(self)
+            else
+                fx(KIND_SAND, to)
+                snd.play("hook_sand", { gain = 0.85, jitter = 0.07 })
+                kill(self.marker); self.marker = nil
+                kill(self.hshadow); self.hshadow = nil
+                self.state, self.t, self.drag_speed = "drag", 0, 0
+                anim("fries_reel")
+            end
+        end
+
+    elseif state == "drag" then
+        self.t = self.t + dt
+        local hk = self.hook_pos
+        if self.t > B.MISS_PAUSE then
+            self.drag_speed = (self.drag_speed == 0 and B.DRAG_SPEED or self.drag_speed) + B.DRAG_ACCEL * dt
+            local dx, dy = self.tip.x - hk.x, self.tip.y - hk.y
+            local dist = math.sqrt(dx * dx + dy * dy)
+            local step = self.drag_speed * dt
+            if not self.reeling then
+                self.reeling = true
+                snd.play("reel_in", { gain = 0.7, pan = boat_pan(self.tip.x) * 0.7 })
+            end
+            snd.loop("hook_drag_loop", self.sid, 0.55, 0)
+            if dist <= step + 14 then
+                fx(KIND_SPLASH, self.tip)
+                snd.play("hook_splash", { gain = 0.8, jitter = 0.06, pan = boat_pan(self.tip.x) * 0.7 })
+                finish_cast(self)
+                return
+            end
+            hk = vmath.vector3(hk.x + dx / dist * step, hk.y + dy / dist * step, 0)
+            self.hook_pos = hk
+        end
+        set_hook(self, hk)
+        -- the hook ploughs through the sand: touching the player catches him
+        if pp and balance.active and self.t > B.MISS_PAUSE then
+            local dx, dy = pp.x - hk.x, pp.y - hk.y
+            if dx * dx + dy * dy <= B.DRAG_CATCH_R * B.DRAG_CATCH_R then
+                catch_player(self)
+                self.pull_from = vmath.vector3(pp.x, pp.y, 0)
+                return
+            end
+        end
+        -- rod twitches while the line is reeled in
+        local d = dir_deg(self.pivot, hk) + 20
+        self.rod_ang = d + (self.t > B.MISS_PAUSE and math.sin(self.t * 38) * 7 or 0)
+        self.rod_bend = 1
+        rope_step(self, self.tip, hk, self.t > B.MISS_PAUSE and B.SLACK_DRAG or B.SLACK_GROUND, dt)
+
+    elseif state == "hauling" then
+        self.t = self.t + dt
+        local k = math.min(self.t / B.PULL_TIME, 1)
+        local e = ease(k)
+        local f = self.pull_from
+        local pos = vmath.vector3(
+            f.x + (self.tip.x - f.x) * e + math.sin(k * 14) * 9 * (1 - k),
+            f.y + (self.tip.y - f.y) * e + math.sin(k * math.pi) * 45, 0)
+        go.set_position(vmath.vector3(pos.x, pos.y, Z_HOOK + 0.01), "/player")
+        go.set_scale(self.player_scale * (1 - 0.65 * e), "/player")
+        go.set("/player", "euler.z", math.sin(k * 11) * 22)
+        local hp = vmath.vector3(pos.x, pos.y + 22, 0)
+        self.hook_pos = hp
+        if not self.hook then
+            self.hook = factory.create("#hook_factory", vmath.vector3(hp.x, hp.y, Z_HOOK))
+            rope_create(self, self.tip)
+        end
+        set_hook(self, hp)
+        self.rod_ang = dir_deg(self.pivot, hp) + 25
+        self.rod_bend = 2
+        rope_step(self, self.tip, hp, 1.03, dt)
+        if k >= 1 then
+            self.state = "done"
+            pcall(msg.post, "/player#sprite", "disable")
+            pcall(msg.post, "/player#outline", "disable")
+            fx(KIND_SPLASH, self.tip)
+            snd.play("hook_splash", { gain = 0.9, speed = 0.85, pan = boat_pan(self.tip.x) * 0.7 })
+            pcall(msg.post, "/game_manager#game_manager", "show_game_over", { cause = "fries" })
+            clear_cast(self)
+            self.rod_ang, self.rod_bend = IDLE_ROD, 0
+        end
+    end
+
+    apply_rod(self)
+end

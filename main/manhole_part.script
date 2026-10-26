@@ -1,0 +1,57 @@
+-- manhole_part.script
+-- Generic sprite object for the manhole scene. life <= 0: a static part (lid, pizza, hands, lip) whose owner,
+-- manhole.script, moves it every frame. life > 0: a ballistic particle that scrolls with the world, scales, fades and
+-- deletes itself.
+
+local balance = require "main.balance"
+
+go.property("anim", hash("fx_dust"))
+go.property("add", false)
+go.property("life", 0.0)
+go.property("vx", 0.0)
+go.property("vy", 0.0)
+go.property("grav", 0.0)
+go.property("drag", 0.0)
+go.property("spin", 0.0)
+go.property("s0", 1.0)
+go.property("s1", 1.0)
+go.property("a0", 1.0)
+go.property("a1", 1.0)
+go.property("scroll", 0.0)
+
+function init(self)
+    self.use = self.add and "#add" or "#spr"
+    msg.post(self.add and "#spr" or "#add", "disable")
+    msg.post(self.use, "play_animation", { id = self.anim })
+    self.age = 0
+    self.rot = math.random() * 360
+    if self.life > 0 then
+        go.set(self.use, "tint", vmath.vector4(1, 1, 1, self.a0))
+        go.set_scale(vmath.vector3(self.s0, self.s0, 1))
+        go.set(".", "euler.z", self.rot)
+    end
+end
+
+function final(self)
+    if self.life > 0 then balance.MANHOLE.fx_alive = balance.MANHOLE.fx_alive - 1 end
+end
+
+function update(self, dt)
+    if self.life <= 0 then return end
+    self.age = self.age + dt
+    local k = self.age / self.life
+    if k >= 1 then go.delete() return end
+    local damp = math.max(0, 1 - self.drag * dt)
+    self.vx = self.vx * damp
+    self.vy = (self.vy - self.grav * dt) * damp
+    local p = go.get_position()
+    p.x = p.x + self.vx * dt
+    p.y = p.y + (self.vy - self.scroll) * dt
+    go.set_position(p)
+    local e = 1 - (1 - k) * (1 - k)            -- ease-out: fast start, soft end
+    local s = self.s0 + (self.s1 - self.s0) * e
+    go.set_scale(vmath.vector3(s, s, 1))
+    self.rot = self.rot + self.spin * dt
+    go.set(".", "euler.z", self.rot)
+    go.set(self.use, "tint.w", self.a0 + (self.a1 - self.a0) * k * k)
+end

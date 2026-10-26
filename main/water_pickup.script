@@ -1,0 +1,90 @@
+local visual = require "main.visual_config"
+-- water_pickup.script
+-- Healthy hydration pickup (Level 1: Beach) — same logic as water.script, used via water_pickup.go
+-- On proximity with player:
+--   - Sends "push_up" to player (+60 px Y, away from burgers)
+--   - Plays refreshing sound
+--   - Deletes the pickup
+
+go.property("fall_speed", 180.0)
+
+function init(self)
+    self.collected = false
+
+    -- Gentle floating wobble animation
+    go.animate(".", "euler.z", go.PLAYBACK_LOOP_PINGPONG, 8, go.EASING_INOUTSINE, 0.7)
+    go.animate(".", "scale", go.PLAYBACK_LOOP_PINGPONG, vmath.vector3(0.78, 0.84, 1.0), go.EASING_INOUTSINE, 0.5)
+end
+
+function update(self, dt)
+    if self.collected then return end
+
+    local pos = go.get_position()
+    pos.y = pos.y - self.fall_speed * dt
+    pos.z = visual.z_for(pos.y)  -- Y-sorting
+    go.set_position(pos)
+
+    -- Proximity collection check with player
+    local ok, player_pos = pcall(function() return go.get_position("/player") end)
+    if ok and player_pos then
+        if math.abs(player_pos.y - pos.y) < 52 and math.abs(player_pos.x - pos.x) < 64 then
+            self.collected = true
+
+            -- Push player upward (second wind boost)
+            pcall(function() msg.post("/player", "push_up") end)
+
+            -- Play refreshing sound
+            pcall(function() msg.post("#sound", "play_sound") end)
+
+            -- Spawn floating green text
+            pcall(function()
+                local txt_pos = go.get_position()
+                txt_pos.y = txt_pos.y + 40
+                factory.create("/game_manager#floating_text_factory", txt_pos, nil, {
+                    text  = hash("-0.5 KG"),
+                    color = vmath.vector4(0.2, 1.0, 0.4, 1.0)
+                })
+            end)
+
+            -- Sparkles burst
+            pcall(function()
+                for i = 1, 5 do
+                    factory.create("/game_manager#spark_factory", pos, nil, {
+                        color = vmath.vector4(0.2, 1.0, 0.4, 1.0),
+                        vx = math.random(-200, 200),
+                        vy = math.random(100, 300)
+                    })
+                end
+            end)
+
+            -- Player visual pulse
+            pcall(function() msg.post("/player#player", "pulse") end)
+
+            -- Quick pop-out visual before deletion
+            go.cancel_animations(".", "scale")
+            go.cancel_animations(".", "euler.z")
+            go.animate(".", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(1.15, 1.15, 1.0), go.EASING_OUTQUAD, 0.1, 0, function()
+                go.delete()
+            end)
+            return
+        end
+    end
+
+    -- Despawn if fallen off screen
+    if pos.y < visual.DESPAWN_BOTTOM - 100 then
+        go.delete()
+    end
+end
+
+function on_message(self, message_id, message, sender)
+    if self.collected then return end
+
+    if message_id == hash("collision_response") or message_id == hash("trigger_response") then
+        if message.other_group == hash("player") then
+            self.collected = true
+            pcall(function() msg.post("/player", "push_up") end)
+            pcall(function() msg.post("#sound", "play_sound") end)
+            go.delete()
+        end
+    end
+end

@@ -1,0 +1,39 @@
+images {
+  image: "/assets/level1/finale/l1f_sedan_body.png"
+}
+images {
+  image: "/assets/level1/finale/l1f_sedan_roof.png"
+}
+images {
+  image: "/assets/level1/finale/l1f_sedan_full.png"
+}
+images {
+  image: "/assets/level1/finale/l1f_sedan_door.png"
+}
+images {
+  image: "/assets/level1/finale/l1f_sedan_shadow.png"
+}
+images {
+  image: "/assets/level1/finale/l1f_glow.png"
+}
+images {
+  image: "/assets/level1/finale/l1f_beam.png"
+}
+images {
+  image: "/assets/level1/finale/l1f_zone_ring.png"
+}
+images {
+  image: "/assets/level1/finale/l1f_zone_fill.png"
+}
+images {
+  image: "/assets/level1/finale/l1f_arrow.png"
+}
+images {
+  image: "/assets/level1/finale/l1f_dust.png"
+}
+images {
+  image: "/assets/level1/finale/l1f_spark.png"
+}
+margin: 0
+extrude_borders: 2
+inner_padding: 0

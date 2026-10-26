@@ -1,0 +1,71 @@
+local visual = require "main.visual_config"
+-- junk_food.script
+-- Temptation hazard (Donut)
+-- On proximity with player:
+--   - Sends "push_down" to player (-60 px Y, closer to burgers — simulates shortness of breath)
+--   - Sends "flash_red" to player
+--   - Plays negative gulp sound
+--   - Deletes the pickup
+
+go.property("fall_speed", 180.0)
+
+function init(self)
+    self.collected = false
+
+    -- Guilty wobble animation
+    go.animate(".", "euler.z", go.PLAYBACK_LOOP_PINGPONG, -12, go.EASING_INOUTSINE, 1.2)
+    go.animate(".", "scale", go.PLAYBACK_LOOP_PINGPONG, vmath.vector3(0.6, 0.7, 1.0), go.EASING_INOUTSINE, 0.6)
+end
+
+function update(self, dt)
+    if self.collected then return end
+
+    local pos = go.get_position()
+    pos.y = pos.y - self.fall_speed * dt
+    pos.z = visual.z_for(pos.y)  -- Y-sorting
+    go.set_position(pos)
+
+    -- Proximity collection check with player
+    local ok, player_pos = pcall(function() return go.get_position("/player") end)
+    if ok and player_pos then
+        if math.abs(player_pos.y - pos.y) < 52 and math.abs(player_pos.x - pos.x) < 64 then
+            self.collected = true
+
+            -- Push player downward (shortness of breath, closer to danger)
+            pcall(function() msg.post("/player", "push_down") end)
+
+            -- Flash player red
+            pcall(function() msg.post("/player#player", "flash_red") end)
+
+            -- Play gulp / negative sound
+            pcall(function() msg.post("#sound", "play_sound") end)
+
+            -- Quick pop-out visual before deletion
+            go.cancel_animations(".", "scale")
+            go.cancel_animations(".", "euler.z")
+            go.animate(".", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(1.15, 1.15, 1.0), go.EASING_OUTQUAD, 0.1, 0, function()
+                go.delete()
+            end)
+            return
+        end
+    end
+
+    -- Despawn if fallen off screen
+    if pos.y < visual.DESPAWN_BOTTOM - 100 then
+        go.delete()
+    end
+end
+
+function on_message(self, message_id, message, sender)
+    if self.collected then return end
+
+    if message_id == hash("collision_response") or message_id == hash("trigger_response") then
+        if message.other_group == hash("player") then
+            self.collected = true
+            pcall(function() msg.post("/player", "push_down") end)
+            pcall(function() msg.post("/player#player", "flash_red") end)
+            pcall(function() msg.post("#sound", "play_sound") end)
+            go.delete()
+        end
+    end
+end

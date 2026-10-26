@@ -1,0 +1,36 @@
+images {
+  image: "/assets/level1/finale/l1f_cab_bg.png"
+}
+images {
+  image: "/assets/level1/finale/l1f_dash_lit.png"
+}
+images {
+  image: "/assets/level1/finale/l1f_warn.png"
+}
+images {
+  image: "/assets/level1/finale/l1f_needle.png"
+}
+images {
+  image: "/assets/level1/finale/l1f_cab_beam.png"
+}
+images {
+  image: "/assets/level1/finale/l1f_wheel.png"
+}
+images {
+  image: "/assets/level1/finale/l1f_hand_hold.png"
+}
+images {
+  image: "/assets/level1/finale/l1f_hand_turn.png"
+}
+images {
+  image: "/assets/level1/finale/l1f_hand_strain.png"
+}
+images {
+  image: "/assets/level1/finale/l1f_face.png"
+}
+images {
+  image: "/assets/level1/finale/l1f_mirror.png"
+}
+margin: 0
+extrude_borders: 2
+inner_padding: 0

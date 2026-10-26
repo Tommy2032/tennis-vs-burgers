@@ -1,0 +1,70 @@
+-- l1_hazard_car.script
+-- Hazard car in Level 1 chase:
+-- kind = "oncoming": drives down oncoming lane towards the player at oncoming speed.
+-- kind = "parked": parked on the right shoulder facing forward.
+local visual = require "main.visual_config"
+local cfg = require "main.level1.level1_config"
+
+local BURGER_MANAGER = "/burger_manager#burger_manager"
+
+go.property("speed", 420.0)
+
+function init(self)
+    self.base_pos = go.get_position()
+    self.is_oncoming = (self.base_pos.x < 360) -- oncoming lane is lane_l (X = 284.4)
+    self.scroll = cfg.ESCAPE.SCROLL_SPEED or 180.0
+    self.anim, self.is_bus, self.notified = "sedan_normal", false, false
+end
+
+-- the car tells the burger of its lane when it is NOTICE_S away from the burgers' row (burger_manager "car_incoming", the
+-- same message as Free Play's traffic_car: the burger winds up and hops over it). The speed is the one the car closes in at
+-- NOW (road scroll + its own), so a changed scroll speed is taken into account.
+local function notify_burgers(self, p)
+    local speed = self.scroll + (self.is_oncoming and self.speed or 0)
+    if speed <= 1 then return end
+    local arrive_in = (p.y - visual.BURGER_Y) / speed
+    if arrive_in > cfg.BURGER_JUMP.NOTICE_S then return end
+    self.notified = true
+    if arrive_in <= 0 then return end   -- already past the row
+    local size = cfg.ROAD_VEHICLES.SPRITE_SIZES[self.anim] or cfg.ROAD_VEHICLES.SPRITE_SIZES.sedan_normal
+    local length = size.h * cfg.car_scale(self.anim, self.is_bus)
+    pcall(msg.post, BURGER_MANAGER, "car_incoming", { x = p.x, y = p.y, speed = speed, direction = -1, length = length })
+end
+
+function on_message(self, message_id, message, sender)
+    if message_id == hash("set_car_props") then
+        if message.anim then
+            self.anim, self.is_bus = message.anim, message.is_bus
+            msg.post("#body", "play_animation", { id = hash(message.anim) })
+            local s = cfg.car_scale(message.anim, message.is_bus)
+            go.set_scale(vmath.vector3(s, s, 1.0))
+        end
+        if message.speed then
+            self.speed = message.speed
+        end
+        if message.oncoming ~= nil then
+            self.is_oncoming = message.oncoming
+        end
+    elseif message_id == hash("set_scroll_speed") then
+        self.scroll = message.speed or 180.0
+    end
+end
+
+function update(self, dt)
+    local p = go.get_position()
+    if self.is_oncoming then
+        -- Drives down the road (scroll + car's own speed)
+        p.y = p.y - (self.scroll + self.speed) * dt
+    else
+        -- Parked car: moves with ground scroll
+        p.y = p.y - self.scroll * dt
+    end
+
+    p.z = visual.z_of("car", p.y)
+    go.set_position(p)
+    if not self.notified then notify_burgers(self, p) end
+
+    if p.y < (visual.DESPAWN_BOTTOM or -200) or p.y > 2000 then
+        go.delete()
+    end
+end

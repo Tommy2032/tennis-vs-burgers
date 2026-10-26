@@ -1,0 +1,288 @@
+images {
+  image: "/assets/level1/car/l1_car_body.png"
+}
+images {
+  image: "/assets/level1/car/l1_car_body_jacked.png"
+}
+images {
+  image: "/assets/level1/car/l1_car_shadow.png"
+}
+images {
+  image: "/assets/level1/car/l1_glow_soft.png"
+}
+images {
+  image: "/assets/level1/car/l1_car_headbeam.png"
+}
+images {
+  image: "/assets/level1/car/l1_car_tail.png"
+}
+images {
+  image: "/assets/level1/car/l1_car_brake.png"
+}
+images {
+  image: "/assets/level1/car/l1_racket_prop.png"
+}
+images {
+  image: "/assets/level1/repair/l1_repair_shadow.png"
+}
+images {
+  image: "/assets/level1/repair/l1_jack.png"
+}
+images {
+  image: "/assets/level1/repair/l1_lug_nut.png"
+}
+images {
+  image: "/assets/level1/repair/l1_wrench.png"
+}
+images {
+  image: "/assets/level1/car/l1_door_front_r.png"
+}
+images {
+  image: "/assets/level1/car/l1_door_rear_r.png"
+}
+images {
+  image: "/assets/level1/car/l1_door_rear_l.png"
+}
+images {
+  image: "/assets/level1/car/l1_car_lid_00.png"
+}
+images {
+  image: "/assets/level1/car/l1_car_lid_01.png"
+}
+images {
+  image: "/assets/level1/car/l1_car_lid_02.png"
+}
+images {
+  image: "/assets/level1/car/l1_car_lid_03.png"
+}
+images {
+  image: "/assets/level1/car/l1_car_lid_04.png"
+}
+images {
+  image: "/assets/level1/car/l1_car_lid_05.png"
+}
+images {
+  image: "/assets/level1/car/l1_car_lid_06.png"
+}
+images {
+  image: "/assets/level1/car/l1_car_lid_07.png"
+}
+images {
+  image: "/assets/level1/car/l1_car_lid_08.png"
+}
+images {
+  image: "/assets/level1/car/l1_car_lid_09.png"
+}
+images {
+  image: "/assets/level1/car/l1_car_lid_10.png"
+}
+images {
+  image: "/assets/level1/car/l1_car_lid_11.png"
+}
+animations {
+  id: "l1_car_wheel"
+  images {
+    image: "/assets/level1/car/l1_car_wheel_0.png"
+  }
+  images {
+    image: "/assets/level1/car/l1_car_wheel_1.png"
+  }
+  images {
+    image: "/assets/level1/car/l1_car_wheel_2.png"
+  }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 30
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_car_wheel_still"
+  images {
+    image: "/assets/level1/car/l1_car_wheel_0.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_car_hazard"
+  images {
+    image: "/assets/level1/car/l1_car_hazard_on.png"
+  }
+  images {
+    image: "/assets/level1/car/l1_car_hazard_off.png"
+  }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 3
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_wheel_repair"
+  images {
+    image: "/assets/level1/repair/l1_wheel_repair_01.png"
+  }
+  images {
+    image: "/assets/level1/repair/l1_wheel_repair_02.png"
+  }
+  images {
+    image: "/assets/level1/repair/l1_wheel_repair_03.png"
+  }
+  images {
+    image: "/assets/level1/repair/l1_wheel_repair_04.png"
+  }
+  images {
+    image: "/assets/level1/repair/l1_wheel_repair_05.png"
+  }
+  images {
+    image: "/assets/level1/repair/l1_wheel_repair_06.png"
+  }
+  images {
+    image: "/assets/level1/repair/l1_wheel_repair_07.png"
+  }
+  images {
+    image: "/assets/level1/repair/l1_wheel_repair_08.png"
+  }
+  images {
+    image: "/assets/level1/repair/l1_wheel_repair_09.png"
+  }
+  images {
+    image: "/assets/level1/repair/l1_wheel_repair_10.png"
+  }
+  images {
+    image: "/assets/level1/repair/l1_wheel_repair_11.png"
+  }
+  images {
+    image: "/assets/level1/repair/l1_wheel_repair_12.png"
+  }
+  images {
+    image: "/assets/level1/repair/l1_wheel_repair_13.png"
+  }
+  images {
+    image: "/assets/level1/repair/l1_wheel_repair_14.png"
+  }
+  images {
+    image: "/assets/level1/repair/l1_wheel_repair_15.png"
+  }
+  images {
+    image: "/assets/level1/repair/l1_wheel_repair_16.png"
+  }
+  images {
+    image: "/assets/level1/repair/l1_wheel_repair_17.png"
+  }
+  images {
+    image: "/assets/level1/repair/l1_wheel_repair_18.png"
+  }
+  images {
+    image: "/assets/level1/repair/l1_wheel_repair_19.png"
+  }
+  images {
+    image: "/assets/level1/repair/l1_wheel_repair_20.png"
+  }
+  images {
+    image: "/assets/level1/repair/l1_wheel_repair_21.png"
+  }
+  images {
+    image: "/assets/level1/repair/l1_wheel_repair_22.png"
+  }
+  images {
+    image: "/assets/level1/repair/l1_wheel_repair_23.png"
+  }
+  images {
+    image: "/assets/level1/repair/l1_wheel_repair_24.png"
+  }
+  images {
+    image: "/assets/level1/repair/l1_wheel_repair_25.png"
+  }
+  images {
+    image: "/assets/level1/repair/l1_wheel_repair_26.png"
+  }
+  images {
+    image: "/assets/level1/repair/l1_wheel_repair_27.png"
+  }
+  images {
+    image: "/assets/level1/repair/l1_wheel_repair_28.png"
+  }
+  images {
+    image: "/assets/level1/repair/l1_wheel_repair_29.png"
+  }
+  images {
+    image: "/assets/level1/repair/l1_wheel_repair_30.png"
+  }
+  images {
+    image: "/assets/level1/repair/l1_wheel_repair_31.png"
+  }
+  images {
+    image: "/assets/level1/repair/l1_wheel_repair_32.png"
+  }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 24
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_sparks"
+  images {
+    image: "/assets/level1/fx/l1_sparks_01.png"
+  }
+  images {
+    image: "/assets/level1/fx/l1_sparks_02.png"
+  }
+  images {
+    image: "/assets/level1/fx/l1_sparks_03.png"
+  }
+  images {
+    image: "/assets/level1/fx/l1_sparks_04.png"
+  }
+  images {
+    image: "/assets/level1/fx/l1_sparks_05.png"
+  }
+  images {
+    image: "/assets/level1/fx/l1_sparks_06.png"
+  }
+  images {
+    image: "/assets/level1/fx/l1_sparks_07.png"
+  }
+  images {
+    image: "/assets/level1/fx/l1_sparks_08.png"
+  }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 24
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_dust"
+  images {
+    image: "/assets/level1/fx/l1_dust_01.png"
+  }
+  images {
+    image: "/assets/level1/fx/l1_dust_02.png"
+  }
+  images {
+    image: "/assets/level1/fx/l1_dust_03.png"
+  }
+  images {
+    image: "/assets/level1/fx/l1_dust_04.png"
+  }
+  images {
+    image: "/assets/level1/fx/l1_dust_05.png"
+  }
+  images {
+    image: "/assets/level1/fx/l1_dust_06.png"
+  }
+  images {
+    image: "/assets/level1/fx/l1_dust_07.png"
+  }
+  images {
+    image: "/assets/level1/fx/l1_dust_08.png"
+  }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 20
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+margin: 0
+extrude_borders: 2
+inner_padding: 0

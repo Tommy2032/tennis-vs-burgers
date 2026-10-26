@@ -1,0 +1,399 @@
+-- level1_intro.script: Story Level 1 scripted opening (night, top-down like the gameplay).
+-- A car drives up the road and brakes, the trunk rattles and pops, Tom is thrown out onto the sidewalk,
+-- the car speeds off into the dark, Tom gets up, dusts himself off, looks around and runs into the forest.
+-- Then the screen fades to black and the loader starts Level 1 gameplay (main/game_mode.lua tuning).
+--
+-- One timeline = the STATES table at the bottom (id, duration, enter). Every duration is in T below.
+-- Any tap / key skips to the fade-out. Art: main/story/story_intro.atlas + the selected skin's atlas for Tom.
+local visual = require "main.visual_config"
+local lanes = require "main.lanes"
+local skins = require "main.skins"
+
+-- ── Pacing (seconds) ────────────────────────────────────────────────────────
+local T = {
+    fade_in        = 0.7,    -- black -> night scene
+    car_in         = 2.0,    -- car drives into frame and brakes (ease-out)
+    brake_settle   = 0.35,   -- suspension rocks after the stop
+    trunk_rattle   = 0.55,   -- anticipation: the lid shakes before it pops
+    trunk_open     = 0.3,
+    tom_fly        = 0.7,    -- arc out of the trunk
+    tom_lie        = 0.55,   -- lying on the road after the landing
+    car_away       = 1.7,    -- car speeds off and fades into the distance
+    stand_up       = 0.45,
+    dust_off       = 0.95,
+    look           = 0.5,    -- each look (left, right)
+    run_off        = 1.35,   -- run to the forest
+    fade_out       = 0.6,
+    skip_fade      = 0.3,
+    skip_lockout   = 0.3,    -- ignore taps right after the scene appears (tap carried over from the cutscene)
+}
+
+-- ── Look ────────────────────────────────────────────────────────────────────
+local NIGHT_TINT    = vmath.vector4(0.04, 0.07, 0.22, 0.5)   -- blue overlay over the world (under the lights)
+local SEA_COLOR     = vmath.vector4(0.02, 0.05, 0.12, 1)
+local GROUND_GRADE  = vmath.vector4(0.35, 0.55, 0, 0)        -- ground.fp: desaturation, brightness
+local HEADLIGHT_A   = 0.55
+local TRUNK_GLOW_A  = 0.7
+local SHAKE_LAND    = 9      -- px camera shake on Tom's landing
+local SHAKE_TRUNK   = 3
+local CAR_ART_W     = 150    -- px width of story_car_body (scale = visual.CAR_W / this)
+
+-- ── Sound hooks: component urls (nil = silent) ─────────────────────────────
+local SFX = { engine = nil, brake = nil, trunk = nil, thud = nil, drive_off = nil, steps = nil }
+
+local LOADER = "controller:/loader#loader"
+local CAM = "/camera"
+local DUST = { "/dust1", "/dust2", "/dust3", "/dust4", "/dust5", "/dust6" }
+local CAR_SPRITES = { "body", "hole", "tail_l", "tail_r", "head_l", "head_r" }
+local H_TOUCH = hash("touch")
+local SKIP_KEYS = { [hash("intro_next")] = true, [hash("skin_ok")] = true, [hash("skin_back")] = true, [hash("intro_skip")] = true }
+
+-- Skin atlases for Tom: the names must match skins.lua `go_property`
+go.property("atlas_3d", resource.atlas("/main/player3d.atlas"))
+go.property("atlas_fat", resource.atlas("/main/fat_player3d.atlas"))
+go.property("atlas_girl", resource.atlas("/main/girl_player3d.atlas"))
+
+local ONCE, PINGPONG, LOOP_PP = go.PLAYBACK_ONCE_FORWARD, go.PLAYBACK_ONCE_PINGPONG, go.PLAYBACK_LOOP_PINGPONG
+
+local function sfx(name)
+    local url = SFX[name]
+    if url then pcall(sound.play, url) end
+end
+
+local function play(self, key)
+    pcall(sprite.play_flipbook, "/tom#sprite", self.anim[key])
+end
+
+local function v3(x, y, z) return vmath.vector3(x, y, z or 0) end
+
+-- Decaying camera shake: a few eased hops around the rest position
+local function shake(self, strength, hops)
+    hops = hops or 6
+    local function step(i)
+        go.cancel_animations(CAM, "position")
+        if i > hops then
+            go.animate(CAM, "position", ONCE, self.cam_pos, go.EASING_OUTQUAD, 0.05)
+            return
+        end
+        local k = strength * (1 - (i - 1) / hops)
+        local to = v3(self.cam_pos.x + (math.random() * 2 - 1) * k, self.cam_pos.y + (math.random() * 2 - 1) * k, self.cam_pos.z)
+        go.animate(CAM, "position", ONCE, to, go.EASING_OUTQUAD, 0.035, 0, function() step(i + 1) end)
+    end
+    step(1)
+end
+
+-- Dust puffs from a pool: grow, drift out and fade
+local function puff(self, pos, count, spread, size)
+    for i = 1, count do
+        self.dust_i = self.dust_i % #DUST + 1
+        local id = DUST[self.dust_i]
+        local url = self.dust_urls[self.dust_i]
+        go.cancel_animations(id)
+        go.cancel_animations(url)
+        local a = (i / count) * math.pi * 2 + math.random() * 0.6
+        go.set_position(v3(pos.x + math.cos(a) * 8, pos.y + math.sin(a) * 4, self.z_dust), id)
+        go.set_scale(size * 0.35, id)
+        go.set(url, "tint.w", 0.85)
+        local dur = 0.45 + math.random() * 0.2
+        go.animate(id, "position", ONCE, v3(pos.x + math.cos(a) * spread, pos.y + math.sin(a) * spread * 0.5 + 6, self.z_dust), go.EASING_OUTQUAD, dur)
+        go.animate(id, "scale", ONCE, v3(size, size, 1), go.EASING_OUTQUAD, dur)
+        go.animate(url, "tint.w", ONCE, 0, go.EASING_INQUAD, dur + 0.05)
+    end
+end
+
+local function shadow_to(self, pos, scale, dur, easing)
+    go.animate("/tom_shadow", "position", ONCE, v3(pos.x, pos.y - self.tom_foot, self.z_shadow), easing, dur)
+    go.animate("/tom_shadow", "scale", ONCE, v3(scale * self.shadow_scale, scale * self.shadow_scale, 1), easing, dur)
+end
+
+-- ── Scene layout (world px, same camera and zones as the gameplay) ─────────
+local function layout(self)
+    local S = visual.PLAYER_SCALE
+    self.S = S
+    self.cam_pos = v3(visual.CAM_X, visual.CAM_Y, 0)
+    go.set_position(self.cam_pos, CAM)
+    -- same fit-width zoom as the gameplay camera (background.script -> visual.apply_camera)
+    pcall(go.set, CAM .. "#camera", "orthographic_zoom", visual.camera_zoom())
+
+    -- ground: the gameplay road tiles, darkened through ground.fp's grade
+    local tile_scale = v3(visual.GROUND_SCALE, visual.GROUND_SCALE, 1)
+    for i = 1, 3 do
+        local id = "/ground" .. i
+        local url = msg.url(nil, id, "sprite")
+        local y = visual.CAM_Y + (i - 2) * visual.TILE_H
+        go.set_position(v3(visual.CAM_X, y, visual.Z_GROUND), id)
+        go.set_scale(tile_scale, id)
+        local k = visual.ground_uv_per_px(url)
+        local left = visual.CAM_X - visual.DESIGN_W * 0.5 * visual.GROUND_SCALE
+        pcall(go.set, url, "uvmap", vmath.vector4(k, left, visual.GROUND_SCALE, 0))
+        pcall(go.set, url, "grade", GROUND_GRADE)
+        for j, s in ipairs(visual.ground_segments()) do pcall(go.set, url, "seg" .. (j - 1), s) end
+        local z0, z1 = visual.ground_zones(y)
+        pcall(go.set, url, "zones0", z0)
+        pcall(go.set, url, "zones1", z1)
+        pcall(go.set, url, "shore", vmath.vector4(visual.SHORE_BLEND, 0, 0, 0))
+    end
+
+    -- the sea is transparent in ground.fp: a dark backdrop under everything; the night overlay on top
+    local b, t = visual.view_bounds()
+    local cover = v3(4000 / 16, 4000 / 16, 1)   -- story_pixel is 16 px: covers any aspect ratio
+    go.set_position(v3(visual.CAM_X, visual.CAM_Y, visual.Z_WATER), "/backdrop")
+    go.set_scale(cover, "/backdrop")
+    go.set("/backdrop#sprite", "tint", SEA_COLOR)
+    go.set_position(v3(visual.CAM_X, visual.CAM_Y, 0.5), "/night")
+    go.set_scale(cover, "/night")
+    go.set("/night#sprite", "tint", NIGHT_TINT)
+
+    -- forest edge across the top of the view; Tom runs in behind it
+    self.forest_y = t - 120
+    go.set_position(v3(visual.CAM_X, self.forest_y + 40, 0.3), "/forest")
+    go.set_scale(v3(visual.VIEW_W / 720 + 0.6, 1, 1), "/forest")
+
+    -- car: the overtaking lane (drives up), from below the view to the stop point
+    self.car_scale = visual.CAR_W / CAR_ART_W
+    self.car_x = lanes.center(lanes.SAME_DIR)
+    self.car_stop_y = visual.CAM_Y - 40
+    self.car_start_y = b - 300 * self.car_scale
+    self.car_end_y = t + 500 * self.car_scale
+    go.set_position(v3(self.car_x, self.car_start_y, 0.1), "/car")
+    go.set_scale(self.car_scale, "/car")
+    go.set("/car#trunk_glow", "tint.w", 0)
+    go.set("/car#head_l", "tint.w", HEADLIGHT_A)
+    go.set("/car#head_r", "tint.w", HEADLIGHT_A)
+
+    -- Tom: hidden in the trunk until it opens; lands on the sidewalk below the car
+    self.tom_foot = visual.SIZE.player.foot and -visual.SIZE.player.foot or 40
+    self.land = v3(lanes.center(lanes.SIDEWALK) + 20, self.car_stop_y - 150, 0.2)
+    self.z_shadow, self.z_dust = 0.15, 0.25
+    self.shadow_scale = 0.9
+    go.set_scale(0.001, "/tom")
+    go.set_scale(0.001, "/tom_shadow")
+    for i, id in ipairs(DUST) do
+        go.set_scale(0.001, id)
+        go.set(self.dust_urls[i], "tint.w", 0)
+    end
+end
+
+-- ── Beats ───────────────────────────────────────────────────────────────────
+local function car_in(self)
+    sfx("engine")
+    go.animate("/car", "position.y", ONCE, self.car_stop_y, go.EASING_OUTCUBIC, T.car_in)
+    -- engine idle rumble for the whole stay
+    go.animate("/car#body", "scale.x", LOOP_PP, 1.012, go.EASING_INOUTSINE, 0.07)
+end
+
+local function brake(self)
+    sfx("brake")
+    -- suspension: the car dips forward and rocks back
+    go.animate("/car", "scale.y", PINGPONG, self.car_scale * 0.96, go.EASING_OUTQUAD, T.brake_settle)
+    go.animate("/car", "position.y", PINGPONG, self.car_stop_y + 6, go.EASING_OUTQUAD, T.brake_settle)
+end
+
+local function trunk_rattle(self)
+    -- anticipation: something bangs inside, the lid jumps
+    go.set("/trunk", "euler.z", -4)
+    go.animate("/trunk", "euler.z", LOOP_PP, 4, go.EASING_INOUTSINE, 0.06)
+    go.animate("/trunk", "scale.y", LOOP_PP, 0.9, go.EASING_OUTQUAD, 0.09)
+    shake(self, SHAKE_TRUNK, 4)
+end
+
+local function trunk_open(self)
+    sfx("trunk")
+    go.cancel_animations("/trunk", "euler.z")
+    go.cancel_animations("/trunk", "scale.y")
+    go.set("/trunk", "euler.z", 0)
+    -- the lid flips over its hinge toward the camera
+    go.animate("/trunk", "scale.y", ONCE, -0.85, go.EASING_OUTBACK, T.trunk_open)
+    go.animate("/car#trunk_glow", "tint.w", ONCE, TRUNK_GLOW_A, go.EASING_OUTQUAD, T.trunk_open)
+end
+
+local function tom_fly(self)
+    local S = self.S
+    local car = go.get_position("/car")
+    local from = v3(car.x, car.y - 94 * self.car_scale, 0.2)
+    local apex_y = math.max(from.y, self.land.y) + 120
+    go.set_position(from, "/tom")
+    go.set_scale(v3(S * 0.6, S * 0.6, 1), "/tom")
+    go.set("/tom", "euler.z", 0)
+    play(self, "fall")
+    -- arc: x eases out, y up (ease-out) then down (ease-in); scale = height (closer to the camera at the apex)
+    local half = T.tom_fly * 0.5
+    go.animate("/tom", "position.x", ONCE, self.land.x, go.EASING_OUTSINE, T.tom_fly)
+    go.animate("/tom", "position.y", ONCE, apex_y, go.EASING_OUTQUAD, half, 0, function()
+        go.animate("/tom", "position.y", ONCE, self.land.y, go.EASING_INQUAD, half)
+    end)
+    go.animate("/tom", "scale", ONCE, v3(S * 1.25, S * 1.25, 1), go.EASING_OUTQUAD, half, 0, function()
+        go.animate("/tom", "scale", ONCE, v3(S, S, 1), go.EASING_INQUAD, half)
+    end)
+    go.animate("/tom", "euler.z", ONCE, 450, go.EASING_OUTQUAD, T.tom_fly)   -- tumble, lands on his side
+    -- the shadow stays on the ground: small and faint high up
+    go.set_position(v3(from.x, from.y - self.tom_foot, self.z_shadow), "/tom_shadow")
+    go.set_scale(0.3 * self.shadow_scale, "/tom_shadow")
+    shadow_to(self, self.land, 1, T.tom_fly, go.EASING_INQUAD)
+    go.cancel_animations("/car#trunk_glow", "tint.w")
+    go.animate("/car#trunk_glow", "tint.w", ONCE, 0.25, go.EASING_INQUAD, T.tom_fly)
+end
+
+local function tom_land(self)
+    local S = self.S
+    sfx("thud")
+    -- squash on impact, elastic recovery
+    go.cancel_animations("/tom", "scale")
+    go.set_scale(v3(S * 1.35, S * 0.62, 1), "/tom")
+    go.animate("/tom", "scale", ONCE, v3(S, S, 1), go.EASING_OUTELASTIC, 0.5)
+    puff(self, v3(self.land.x, self.land.y - self.tom_foot), 5, 55, 1.1)
+    shake(self, SHAKE_LAND, 7)
+    play(self, "hit")
+end
+
+local function car_away(self)
+    sfx("drive_off")
+    go.cancel_animations("/car#body", "scale.x")
+    -- anticipation: the car squats back before it shoots off
+    local y = self.car_stop_y
+    go.animate("/car", "position.y", ONCE, y - 12, go.EASING_OUTQUAD, 0.18, 0, function()
+        go.animate("/car", "position.y", ONCE, self.car_end_y, go.EASING_INCUBIC, T.car_away - 0.18)
+    end)
+    -- into the distance: a bit smaller, fading out; the open lid flaps; taillights flare
+    go.animate("/car", "scale", ONCE, v3(self.car_scale * 0.8, self.car_scale * 0.8, 1), go.EASING_INQUAD, T.car_away)
+    go.animate("/trunk", "scale.y", LOOP_PP, -0.6, go.EASING_INOUTSINE, 0.12)
+    for _, c in ipairs(CAR_SPRITES) do
+        go.animate("/car#" .. c, "tint.w", ONCE, 0, go.EASING_INQUAD, T.car_away, 0.2)
+    end
+    go.animate("/car#tail_l", "scale", PINGPONG, v3(1.5, 1.5, 1), go.EASING_OUTQUAD, 0.4)
+    go.animate("/car#tail_r", "scale", PINGPONG, v3(1.5, 1.5, 1), go.EASING_OUTQUAD, 0.4)
+    go.animate("/car#trunk_glow", "tint.w", ONCE, 0, go.EASING_INQUAD, 0.6)
+end
+
+local function stand_up(self)
+    local S = self.S
+    play(self, "idle")
+    -- crouch -> pop upright with overshoot
+    go.animate("/tom", "euler.z", ONCE, 360, go.EASING_OUTBACK, T.stand_up)
+    go.cancel_animations("/tom", "scale")
+    go.animate("/tom", "scale", ONCE, v3(S * 1.12, S * 0.85, 1), go.EASING_OUTQUAD, T.stand_up * 0.4, 0, function()
+        go.animate("/tom", "scale", ONCE, v3(S * 0.92, S * 1.1, 1), go.EASING_OUTQUAD, T.stand_up * 0.3, 0, function()
+            go.animate("/tom", "scale", ONCE, v3(S, S, 1), go.EASING_OUTBACK, T.stand_up * 0.3)
+        end)
+    end)
+end
+
+local function dust_off(self)
+    play(self, "dust_off")
+    -- three little pats: hop + squash, a puff each time
+    local S = self.S
+    local pat = T.dust_off / 3
+    local function hop(i)
+        if i > 3 then return end
+        go.animate("/tom", "scale", PINGPONG, v3(S * 1.07, S * 0.93, 1), go.EASING_OUTQUAD, pat * 0.6)
+        go.animate("/tom", "euler.z", PINGPONG, 360 + (i % 2 == 0 and 6 or -6), go.EASING_INOUTSINE, pat * 0.6)
+        puff(self, v3(self.land.x + (i - 2) * 14, self.land.y - self.tom_foot * 0.3), 1, 22, 0.55)
+        timer.delay(pat, false, function() hop(i + 1) end)
+    end
+    hop(1)
+end
+
+-- dir: -1 left, 1 right (flip by scale.x, a small head tilt)
+local function look(self, dir)
+    local S = self.S
+    play(self, "look_around")
+    go.animate("/tom", "scale.x", ONCE, S * dir, go.EASING_OUTBACK, 0.22)
+    go.animate("/tom", "euler.z", PINGPONG, 360 - dir * 5, go.EASING_INOUTSINE, 0.25)
+end
+
+local function run_off(self)
+    local S = self.S
+    sfx("steps")
+    go.set("/tom", "euler.z", 360)
+    -- anticipation crouch, then accelerate toward the trees
+    go.animate("/tom", "scale", ONCE, v3(S * 1.1, S * 0.88, 1), go.EASING_OUTQUAD, 0.12, 0, function()
+        play(self, "run")
+        go.animate("/tom", "scale", ONCE, v3(S * 0.85, S * 0.85, 1), go.EASING_INQUAD, T.run_off - 0.12)
+        go.animate("/tom", "position", ONCE, v3(self.land.x - 30, self.forest_y + 60, 0.2), go.EASING_INQUAD, T.run_off - 0.12)
+        shadow_to(self, v3(self.land.x - 30, self.forest_y + 60), 0.85, T.run_off - 0.12, go.EASING_INQUAD)
+        go.animate("/tom#sprite", "scale.y", LOOP_PP, 1.06, go.EASING_INOUTSINE, 0.11)   -- running bob
+        puff(self, v3(self.land.x, self.land.y - self.tom_foot), 2, 26, 0.6)
+    end)
+end
+
+local function fade_out(self)
+    msg.post("#gui", "fade", { alpha = 1, t = self.skipping and T.skip_fade or T.fade_out })
+end
+
+local WORLD = { "/camera", "/backdrop", "/ground1", "/ground2", "/ground3", "/forest", "/car", "/trunk",
+    "/tom", "/tom_shadow", "/night", "/dust1", "/dust2", "/dust3", "/dust4", "/dust5", "/dust6" }
+
+local function finish(self)
+    self.finished = true
+    -- the screen is black: hide our world so only the gameplay shows under the GUI fade (and its camera wins)
+    for _, id in ipairs(WORLD) do msg.post(id, "disable") end
+    msg.post(".", "release_input_focus")
+    msg.post(LOADER, "story_intro_done")
+end
+
+-- ── Timeline ────────────────────────────────────────────────────────────────
+local STATES = {
+    { id = "fade_in",      t = T.fade_in,      enter = function(self) msg.post("#gui", "fade", { alpha = 0, t = T.fade_in }) end },
+    { id = "car_in",       t = T.car_in,       enter = car_in },
+    { id = "brake",        t = T.brake_settle, enter = brake },
+    { id = "trunk_rattle", t = T.trunk_rattle, enter = trunk_rattle },
+    { id = "trunk_open",   t = T.trunk_open,   enter = trunk_open },
+    { id = "tom_fly",      t = T.tom_fly,      enter = tom_fly },
+    { id = "tom_land",     t = T.tom_lie,      enter = tom_land },
+    { id = "car_away",     t = T.car_away * 0.6, enter = car_away },   -- Tom starts getting up while it leaves
+    { id = "stand_up",     t = T.stand_up,     enter = stand_up },
+    { id = "dust_off",     t = T.dust_off,     enter = dust_off },
+    { id = "look_left",    t = T.look,         enter = function(self) look(self, -1) end },
+    { id = "look_right",   t = T.look,         enter = function(self) look(self, 1) end },
+    { id = "run_off",      t = T.run_off - 0.3, enter = run_off },     -- the fade overlaps the end of the run
+    { id = "fade_out",     t = function(self) return self.skipping and T.skip_fade or T.fade_out end, enter = fade_out },
+    { id = "done",         t = math.huge,      enter = finish },
+}
+local FADE_OUT_INDEX = #STATES - 1
+
+local function enter(self, i)
+    self.state_i = i
+    self.state_t = 0
+    local s = STATES[i]
+    self.state_dur = type(s.t) == "function" and s.t(self) or s.t
+    s.enter(self)
+end
+
+function init(self)
+    msg.post(".", "acquire_input_focus")
+    self.dust_urls = {}
+    for i, id in ipairs(DUST) do self.dust_urls[i] = msg.url(nil, id, "sprite") end
+    self.dust_i = 0
+    self.age = 0
+    self.skipping = false
+    self.finished = false
+
+    -- Tom wears the selected skin; missing intro animations fall back (fall -> hit -> idle, ...)
+    local skin = skins.get_selected()
+    local atlas = (skin and self[skin.go_property]) or self.atlas_3d
+    go.set("/tom#sprite", "image", atlas)
+    self.anim = skins.anim_table(skin, atlas)
+
+    layout(self)
+    enter(self, 1)
+end
+
+function update(self, dt)
+    if self.finished then return end
+    self.age = self.age + dt
+    self.state_t = self.state_t + dt
+    if self.state_t >= self.state_dur and self.state_i < #STATES then
+        enter(self, self.state_i + 1)
+    end
+end
+
+function on_input(self, action_id, action)
+    if self.finished or self.skipping or not action.pressed then return true end
+    if self.age < T.skip_lockout then return true end
+    if action_id == H_TOUCH or SKIP_KEYS[action_id] then
+        self.skipping = true
+        msg.post("#gui", "hide_hint")
+        if self.state_i < FADE_OUT_INDEX then enter(self, FADE_OUT_INDEX) end
+    end
+    return true
+end
