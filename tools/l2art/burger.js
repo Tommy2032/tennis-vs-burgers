@@ -100,10 +100,13 @@ function burgerSvg(p) {
       if (e === 'closed') return `<path d="M${f(x - 5)} ${f(yEye)} Q${f(x)} ${f(yEye + 3)} ${f(x + 5)} ${f(yEye)}" fill="none" stroke="#1F150E" stroke-width="1.8" stroke-linecap="round"/>`;
       if (e === 'happy') return `<path d="M${f(x - 5)} ${f(yEye + 2)} Q${f(x)} ${f(yEye - 3)} ${f(x + 5)} ${f(yEye + 2)}" fill="none" stroke="#1F150E" stroke-width="2" stroke-linecap="round"/>`;
       const big = e === 'wide' ? 1.25 : 1;
-      return `<ellipse cx="${f(x)}" cy="${f(yEye)}" rx="${f(5.4 * big)}" ry="${f(6.4 * big)}" fill="#FFFFFF"/><circle cx="${f(x + (x < cx ? 1.4 : -1.4))}" cy="${f(yEye + 1.4)}" r="${f(2.8 * big)}" fill="#1F150E"/><circle cx="${f(x + (x < cx ? 0.6 : -2.2))}" cy="${f(yEye - 0.4)}" r="1" fill="#FFFFFF"/>`;
+      return `<ellipse cx="${f(x)}" cy="${f(yEye)}" rx="${f(5.4 * big)}" ry="${f(6.4 * big)}" fill="#FFFFFF"/><circle cx="${f(x + (x < cx ? 1.4 : -1.4))}" cy="${f(yEye + 1.4 + (e === 'down' ? 3 : 0))}" r="${f(2.8 * big)}" fill="#1F150E"/><circle cx="${f(x + (x < cx ? 0.6 : -2.2))}" cy="${f(yEye - 0.4 + (e === 'down' ? 3 : 0))}" r="1" fill="#FFFFFF"/>`;
     };
     st += eye(cx - 14, 5) + eye(cx + 14, 5);
     if (e === 'angry') st += `<path d="M${cx - 21} ${f(yEye - 9)} L${cx - 8} ${f(yEye - 4.4)} M${cx + 21} ${f(yEye - 9)} L${cx + 8} ${f(yEye - 4.4)}" stroke="#4A3529" stroke-width="2.6" stroke-linecap="round"/>`;
+    if (e === 'down') st += `<path d="M${cx - 21} ${f(yEye - 8)} L${cx - 8} ${f(yEye - 7)} M${cx + 21} ${f(yEye - 8)} L${cx + 8} ${f(yEye - 7)}" stroke="#4A3529" stroke-width="2.4" stroke-linecap="round"/>`;
+    if (e === 'sad') st += `<path d="M${cx - 21} ${f(yEye - 5)} L${cx - 8} ${f(yEye - 10)} M${cx + 21} ${f(yEye - 5)} L${cx + 8} ${f(yEye - 10)}" stroke="#4A3529" stroke-width="2.6" stroke-linecap="round"/>`;
+    if (e === 'sad') st += `<path d="M${cx - 6} ${f(yEye + 15)} Q${cx} ${f(yEye + 10)} ${cx + 6} ${f(yEye + 15)}" fill="none" stroke="#1F150E" stroke-width="1.6" stroke-linecap="round"/>`;
     if (e === 'smug') st += `<path d="M${cx - 20} ${f(yEye - 7)} L${cx - 8} ${f(yEye - 7.4)} M${cx + 8} ${f(yEye - 7.4)} L${cx + 20} ${f(yEye - 7)}" stroke="#4A3529" stroke-width="2.2" stroke-linecap="round"/>`;
     st += `<circle cx="${cx - 23}" cy="${f(yEye + 7)}" r="3" fill="#F06A62" opacity="0.4"/><circle cx="${cx + 23}" cy="${f(yEye + 7)}" r="3" fill="#F06A62" opacity="0.4"/>`;
     if (e === 'happy') st += `<path d="M${cx - 6} ${f(yEye + 10)} Q${cx} ${f(yEye + 16)} ${cx + 6} ${f(yEye + 10)}" fill="#6C3711" stroke="#1F150E" stroke-width="1.2"/>`;
@@ -149,6 +152,11 @@ function sprites() {
   add('chaser_chomp_1', { view: 'front', face: 'closed', sq: 3, armPts: [[8, 8], [-8, 8]], seed: 51 });
   add('chaser_gulp', { view: 'front', face: 'wide', bulge: true, armPts: [[9, 8], [-9, 8]], seed: 52, sq: -1 });
   [[0, 0, 1], [4, 2, 0], [0, -1, 2]].forEach(([l, sq, k]) => add('chaser_chew_' + k, { view: 'front', face: 'smug', lift: l, sq, armPts: [[10, 7], [-10, 7]], seed: 53 + k, frill: k }));
+  // at the edge of the ravine: looks down (2 frames, a bob), then a disappointed shrug (arms up, a frown)
+  add('chaser_look_0', { view: 'front', face: 'down', bob: 0, armPts: [[9, 9], [-9, 9]], seed: 61 });
+  add('chaser_look_1', { view: 'front', face: 'down', bob: 1, sq: 1, armPts: [[9, 9], [-9, 9]], seed: 62 });
+  add('chaser_shrug_0', { view: 'front', face: 'sad', bob: 0, armPts: [[-6, -10], [6, -10]], seed: 63 });
+  add('chaser_shrug_1', { view: 'front', face: 'sad', bob: 2, sq: -1, armPts: [[-9, -15], [9, -15]], seed: 64 });
   add('chaser_happy', { view: 'front', face: 'happy', bob: 1, armPts: [[11, -4], [-11, -4]], seed: 60 });
   return out;
 }

@@ -361,6 +361,66 @@ def _splash():
     return x
 
 
+@sfx("l2_splash_big", 114, "big")
+def _splash_big():
+    # the hero falls into the stream: a heavy wet slap, a burst of spray, bubbles gurgling up
+    x = np.zeros(N(1.0))
+    mix(x, thump(0.22, 150, 45, 0.07), 0, 1.0)
+    n = N(0.5)
+    mix(x, bp(noise(n), 1500, 0.7) * env_ad(n, 0.004, 0.2), 0.0, 1.0)
+    mix(x, bp(noise(n), 4200, 1.0) * env_ad(n, 0.003, 0.12), 0.02, 0.5)
+    for at in (0.18, 0.27, 0.36, 0.5, 0.62, 0.74):
+        m = N(0.07)
+        mix(x, sine(np.linspace(300 + 500 * R.random(), 900, m), m) * env_ad(m, 0.003, 0.04), at, 0.2)
+    return x
+
+
+@sfx("l2_splash_far", 115, "soft")
+def _splash_far():
+    # a splash far below, at the bottom of the ravine: dull, with an echo off the walls
+    x = np.zeros(N(1.3))
+    n = N(0.35)
+    mix(x, lp(bp(noise(n), 900, 0.6), 1800) * env_ad(n, 0.006, 0.18), 0, 1.0)
+    mix(x, thump(0.2, 110, 50, 0.07), 0, 0.5)
+    return echo(x, 0.22, 0.45, taps=4, cutoff=1500)
+
+
+@sfx("l2_fall_whoosh", 116, "sfx")
+def _fall_whoosh():
+    # "aaah!": a short yelp that slides down, over a whoosh of air rushing past
+    x = np.zeros(N(1.0))
+    n = N(0.4)
+    f = np.linspace(620, 330, n) * (1 + 0.025 * np.sin(2 * np.pi * 9 * np.arange(n) / SR))
+    yelp = (sine(f, n) + 0.35 * sine(f * 2, n) + 0.12 * sine(f * 3, n)) * env_ad(n, 0.02, 0.3)
+    mix(x, lp(yelp, 2600), 0.0, 0.55)
+    mix(x, whoosh(0.9, 1800, 350, peak=0.5, q=1.0), 0.05, 0.8)
+    return x
+
+
+@sfx("l2_plank_creak", 117, "sfx")
+def _plank_creak():
+    # old wood about to give way: a slow groan, then two cracks
+    x = np.zeros(N(0.7))
+    n = N(0.45)
+    f = np.linspace(210, 150, n) * (1 + 0.08 * np.sin(2 * np.pi * 16 * np.arange(n) / SR))
+    groan = bp(pulse(f, n, 0.3) * (0.5 + 0.5 * noise(n)), 700, 1.2) * env_ad(n, 0.08, 0.3)
+    mix(x, groan, 0, 0.8)
+    for at in (0.4, 0.5):
+        m = N(0.05)
+        mix(x, noise(m) * env_ad(m, 0.001, 0.02), at, 0.9)
+    return x
+
+
+@sfx("l2_drips", 118, "soft")
+def _drips():
+    # water dripping off him: a few plinks
+    x = np.zeros(N(0.8))
+    for at, f in ((0.0, 1500), (0.22, 1100), (0.41, 1700), (0.63, 1250)):
+        m = N(0.06)
+        mix(x, sine(np.linspace(f, f * 0.6, m), m) * env_ad(m, 0.002, 0.04), at, 0.8)
+    return x
+
+
 @sfx("l2_land", 111, "sfx")
 def _land():
     x = np.zeros(N(0.2))

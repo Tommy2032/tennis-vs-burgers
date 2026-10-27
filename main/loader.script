@@ -101,11 +101,13 @@ function init(self)
         return
     elseif q:find("l2") then
         _G.L2_TEST = {
-            bot = q:find("bot") ~= nil or q:find("auto") ~= nil,
+            bot = q:find("bot") ~= nil or q:find("auto") ~= nil or q:find("fail=") ~= nil,
             seed = tonumber(q:match("seed=(%d+)")),
             sprint = q:find("sprint") ~= nil,
             debug_ground = q:find("debug") ~= nil,
             stream = q:find("stream") ~= nil,    -- every log is a stream
+            fail = q:match("fail=(%w+)"),        -- stumble | lose | gap: the hero fails at the next stream / gap (see level2_director)
+            shots = q:find("shots") ~= nil,
             freeze = q:match("freeze=(%w+)"),    -- see level2_director: pause on a shot
         }
         require("main.game_mode").set("level2", 2)

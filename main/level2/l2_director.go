@@ -373,6 +373,66 @@ embedded_components {
   ""
 }
 embedded_components {
+  id: "snd_splash_big"
+  type: "sound"
+  data: "sound: \"/assets/audio/l2_splash_big.wav\"\n"
+  "looping: 0\n"
+  "group: \"l2_sfx\"\n"
+  "gain: 1.0\n"
+  "pan: 0.0\n"
+  "speed: 1.0\n"
+  "loopcount: 0\n"
+  ""
+}
+embedded_components {
+  id: "snd_splash_far"
+  type: "sound"
+  data: "sound: \"/assets/audio/l2_splash_far.wav\"\n"
+  "looping: 0\n"
+  "group: \"l2_sfx\"\n"
+  "gain: 1.0\n"
+  "pan: 0.0\n"
+  "speed: 1.0\n"
+  "loopcount: 0\n"
+  ""
+}
+embedded_components {
+  id: "snd_fall_whoosh"
+  type: "sound"
+  data: "sound: \"/assets/audio/l2_fall_whoosh.wav\"\n"
+  "looping: 0\n"
+  "group: \"l2_sfx\"\n"
+  "gain: 1.0\n"
+  "pan: 0.0\n"
+  "speed: 1.0\n"
+  "loopcount: 0\n"
+  ""
+}
+embedded_components {
+  id: "snd_plank_creak"
+  type: "sound"
+  data: "sound: \"/assets/audio/l2_plank_creak.wav\"\n"
+  "looping: 0\n"
+  "group: \"l2_sfx\"\n"
+  "gain: 1.0\n"
+  "pan: 0.0\n"
+  "speed: 1.0\n"
+  "loopcount: 0\n"
+  ""
+}
+embedded_components {
+  id: "snd_drips"
+  type: "sound"
+  data: "sound: \"/assets/audio/l2_drips.wav\"\n"
+  "looping: 0\n"
+  "group: \"l2_sfx\"\n"
+  "gain: 1.0\n"
+  "pan: 0.0\n"
+  "speed: 1.0\n"
+  "loopcount: 0\n"
+  ""
+}
+embedded_components {
   id: "snd_splash"
   type: "sound"
   data: "sound: \"/assets/audio/l2_splash.wav\"\n"

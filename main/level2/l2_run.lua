@@ -257,6 +257,7 @@ local function update_inner(run, dt)
                         ev(run, "stumble", o.kind)
                     else
                         run.cause_pat = o.pat
+                        run.cause_kind = o.kind          -- which obstacle (the director picks the fall animation by it)
                         crash(run, "caught")
                         return run.events
                     end

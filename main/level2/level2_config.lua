@@ -103,6 +103,19 @@ M.LEVEL2 = {
 -- the water runs into the grass before it fades into the dark, SPLASH_M = a landing this close to the water splashes.
 M.STREAM = { CHANCE = 0.3, BANK_M = 0.35, REACH_M = 3.2, SPLASH_M = 1.0, SLOTS = 3 }
 
+-- Falls: the failing outcomes at a stream (the log variant) and at a bridge gap (visuals and sounds only; the rules and the
+-- timings are untouched). A stumble in the water fits inside L2.STUMBLE_S (FALL + SINK + CLIMB + SHAKE = 0.5 s); afterwards he
+-- runs on soaked for WET_S. A lose in the water: topple, sink, sit dazed, then the usual eat sequence with a splash on the chomp.
+-- The gap is always a lose: "oh no", the tumbling drop (the camera tilts down), the splash far below, then the burger looks
+-- down at the edge and shrugs (no eating). A tap skips to the panel.
+M.FALL = {
+    STUMBLE = { FALL = 0.14, SINK = 0.08, CLIMB = 0.1, SHAKE = 0.18, PIN_BACK_S = 0.25 },   -- PIN_BACK_S: the water slides back to its place
+    WET_S = 2.0, WET_TINT = { 0.74, 0.82, 0.96 }, DRIP_EVERY_S = 0.09,
+    LOSE = { FALL = 0.42, SINK = 0.24, DAZE = 0.7 },
+    GAP = { OHNO = 0.45, DROP = 0.95, DEPTH_M = 3.2, END_SCALE = 0.28, TILT_PX = 22, WOBBLE_PX = 1.2, LOOK = 0.9, SHRUG = 0.9, SPLASH_FPS = 12 },
+    SPLASH_SCALE = 1.35,
+}
+
 -- Path obstacles (across the whole path). depth = m along the path (the hero collides while the depths overlap);
 -- a log is cleared when his feet are above h, a branch when he slides under it.
 M.OBST = {
@@ -311,7 +324,7 @@ M.SOUND = {
         start = 0.55, caught = 0.6, click = 0.6,
         rumble = 0.5, growl = 0.55, vine = 0.45, plank = 0.5, stamp = 0.6, stinger_up = 0.45, stinger_calm = 0.4,
         close = 0.6, combo = 0.5, combo_lost = 0.4, sprint = 0.45,
-        music = 0.38, music_hi = 0.34, forest = 0.55, stream = 0.5, splash = 0.45,
+        music = 0.38, music_hi = 0.34, forest = 0.55, stream = 0.5, splash = 0.45, splash_big = 0.7, splash_far = 0.6, fall_whoosh = 0.6, plank_creak = 0.5, drips = 0.35,
     },
     STREAM_HEAR_M = 30,       -- the brook's loop fades in as the nearest stream comes within this distance (m)
     STEPS        = 4,         -- step_1..step_N, never the same one twice in a row; one per footfall (2 per stride)

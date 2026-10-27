@@ -130,6 +130,10 @@ function heroSvg(skinId, pose = {}) {
   up += `<path d="M${f(cx + sw - 0.6)} ${f(shTop + 1.8)} L${f(cx + ww - 0.4)} ${f(hip - 4.8)}" stroke="#9FAABB" stroke-width="0.9" opacity="0.8"/>`;
   up += `<path d="M${f(cx - sw + 0.6)} ${f(shTop + 0.6)} L${f(cx + sw - 0.6)} ${f(shTop + 0.6)}" stroke="#FFFFFF" stroke-width="0.7" opacity="0.7"/>`;   // shoulder light
   up += `<path d="M${f(cx - ww)} ${f(hip - 5.2)} L${f(cx + ww)} ${f(hip - 5.2)}" stroke="${S.shirt[2]}" stroke-width="0.9"/>`;                      // hem shadow
+  if (pose.wet) {                                           // soaked cloth: dark blue-grey patches on the shirt and shorts
+    for (const [px, py, rx, ry] of [[-3.4, hip - 8.5, 3.4, 3.2], [3.2, hip - 6.5, 3.6, 2.8], [0, hip - 1.2, 6.2, 2.6], [-1, shTop + 3.4, 2.8, 2.2]])
+      up += `<ellipse cx="${f(cx + px)}" cy="${f(py)}" rx="${rx}" ry="${ry}" fill="#3C4550" opacity="0.55"/>`;
+  }
   if (S.trim) up += `<path d="M${f(cx - ww)} ${f(hip - 5.6)} L${f(cx + ww)} ${f(hip - 5.6)}" stroke="${S.trim}" stroke-width="1.2"/>`;
 
   // ---- long hair behind the shoulders (stacey)
@@ -196,7 +200,19 @@ function heroSvg(skinId, pose = {}) {
   }
   const cyc = hip;                                         // pivot of the lean: the hips
   b += `<g transform="translate(${f(sway)} 0) rotate(${lean} ${cx} ${f(cyc)})">${up}</g>`;
-  return R.svgDoc(HW, HH, b, defs);
+  let out = b, extra = '';
+  if (pose.tf) {                                           // whole-figure transform (falls, tumbling): about (ox, oy)
+    const t = pose.tf;
+    out = `<g transform="translate(${t.dx || 0} ${t.dy || 0}) translate(${t.ox} ${t.oy}) rotate(${t.rot || 0}) scale(${t.sx || 1} ${t.sy || 1}) translate(${-t.ox} ${-t.oy})">${out}</g>`;
+  }
+  if (pose.clip !== undefined) {                           // he stands / sits in water up to this row: a teal surface with a foam rim
+    extra += `<clipPath id="wl"><rect x="0" y="0" width="${HW}" height="${pose.clip}"/></clipPath>`;
+    out = `<g clip-path="url(#wl)">${out}</g>`;
+    out += `<ellipse cx="${cx}" cy="${pose.clip + 0.6}" rx="${pose.clipW || 15}" ry="3.2" fill="#2A8C7E"/><ellipse cx="${cx}" cy="${pose.clip + 0.2}" rx="${pose.clipW || 15}" ry="3" fill="none" stroke="#E9EEF5" stroke-width="0.9"/>`;
+    out += `<ellipse cx="${cx}" cy="${pose.clip + 1.4}" rx="${(pose.clipW || 15) - 4}" ry="1.6" fill="none" stroke="#7FE0D0" stroke-width="0.6"/>`;
+  }
+  for (const [dx, dy, r] of pose.drops || []) out += `<circle cx="${f(cx + dx)}" cy="${f(dy)}" r="${r || 0.9}" fill="#E9EEF5"/><circle cx="${f(cx + dx - 0.2)}" cy="${f(dy - 0.2)}" r="${f((r || 0.9) * 0.45)}" fill="#7FE0D0"/>`;
+  return R.svgDoc(HW, HH, out, defs + extra);
 }
 
 // ---- poses
@@ -211,6 +227,8 @@ function runPose(i, n = 10) {
 }
 const POSES = {};
 for (let i = 0; i < 10; i++) POSES['run_' + i] = runPose(i);
+// the same stride soaked (he came out of the stream): dark patches on the cloth, a drop flying off
+for (let i = 0; i < 10; i++) POSES['runw_' + i] = Object.assign(runPose(i), { wet: 1, drops: [[-9 + (i % 3) * 2, 30 + (i % 2) * 6, 0.8]] });
 POSES.jump_0 = { bob: 0, crouch: 2.5, shirtH: 11, legs: [{ lift: 3, dx: 0.4 }, { lift: 3, dx: -0.4 }], hands: [{ dy: -2, dx: -1.2 }, { dy: -2.5, dx: 1 }], lean: 0, racket: { ang: -8 } };
 POSES.jump_1 = { bob: 3, legs: [{ lift: 8.5, dx: 0.8, kx: -0.6 }, { lift: 6.5, dx: -0.6 }], hands: [{ dy: -9, dx: -2 }, { dy: -8.5, dx: 2.4 }], lean: -2, band: 1, racket: { ang: -14 } };
 POSES.jump_2 = { bob: 1.2, legs: [{ lift: 3.5 }, { lift: 2.2 }], hands: [{ dy: -4.5, dx: -2.4 }, { dy: -4, dx: 2.6 }], lean: 1.5, band: -1, racket: { ang: 4 } };
@@ -220,6 +238,44 @@ POSES.stumble_0 = { bob: 0, lean: 14, sway: 1, legs: [{ lift: 1, dx: -1.2 }, { l
 POSES.stumble_1 = { bob: 1, lean: -11, sway: -0.8, legs: [{ lift: 6, dx: -2, sole: true }, { lift: 0, dx: 1.5 }], hands: [{ dy: -5, dx: -4.8 }, { dy: -7, dx: 4 }], band: 2, racket: { ang: -26 } };
 POSES.front_0 = { front: true, bob: 0, hands: [{ dy: 0.5, dx: -0.5 }, { dy: 0, dx: 0.5 }], racket: { ang: 6 } };
 POSES.front_1 = { front: true, bob: 1, hands: [{ dy: -1, dx: -1.6 }, { dy: -4.5, dx: 1.8 }], racket: { ang: -8 }, legs: [{ lift: 0 }, { lift: 1 }] };
+
+// ---- falls (the failing outcomes at a stream and at the bridge gap; l2_director.script "fall")
+// forward topple seen from behind: the figure foreshortens about the feet as he goes face-first, arms thrown ahead
+[[0, 1, -3, 0], [1, 0.94, 2, 3], [2, 0.78, -4, 7], [3, 0.58, 3, 9], [4, 0.42, -2, 6], [5, 0.3, 0, 4]].forEach(([i, sy, rot, lift]) => {
+  POSES['fall_' + i] = { bob: 0, lean: rot * 2, legs: [{ lift: lift, dx: 1.4, sole: true }, { lift: Math.max(0, lift - 3), dx: -1.4, sole: true }],
+    hands: [{ dy: -7 - i, dx: -5 }, { dy: -8 - i, dx: 5 }], band: 2, racket: { ang: 30 + i * 12 }, tf: { ox: 19, oy: 44, sy, sx: 1 + (1 - sy) * 0.25, rot } };
+});
+// face down in the water: a squashed figure sinking behind the surface
+[[0, 0.3, 40], [1, 0.28, 38.5], [2, 0.25, 37]].forEach(([i, sy, clip]) => {
+  POSES['sink_' + i] = { bob: 0, legs: [{ lift: 2, dx: 1.2, sole: true }, { lift: 1, dx: -1.2, sole: true }], hands: [{ dy: -7, dx: -6 }, { dy: -8, dx: 6 }],
+    wet: 1, racket: { ang: 70 }, tf: { ox: 19, oy: 44, sy, sx: 1.25, rot: i % 2 ? 3 : -3 }, clip, clipW: 15, drops: [[-9, 33 - i * 2, 1], [10, 31 - i * 2, 0.8]] };
+});
+// sitting up in the stream, dazed: hands to the head, swaying
+[[0, 5], [1, -5]].forEach(([i, lean]) => {
+  POSES['dazed_' + i] = { crouch: 13, shirtH: 10, lean, sway: lean * 0.2, legs: [{ hidden: true }, { hidden: true }], hands: [{ dy: -13, dx: 3.2 }, { dy: -12, dx: -3 }],
+    wet: 1, racket: { ang: 60 * (i ? -1 : 1) }, clip: 40, clipW: 16, drops: [[-8, 25, 0.8], [9, 27, 0.9]] };
+});
+// wading out onto the far bank: leaning forward, knees high, dripping
+[[0, 0], [1, 1]].forEach(([i, k]) => {
+  POSES['climb_' + i] = { bob: 0, crouch: 3, lean: 11, sway: 0.6, wet: 1, legs: [{ lift: k ? 0 : 6.5, dx: 0.8 }, { lift: k ? 6.5 : 0, dx: -0.8 }],
+    hands: [{ dy: -3, dx: -3.4 }, { dy: -6, dx: 3.4 }], band: i, racket: { ang: -10 }, drops: [[-7, 36 + i, 0.8], [8, 38 - i, 0.7], [-3, 41, 0.7]] };
+});
+// shaking the water off: the body twists left and right, the arms out, drops flying
+[[0, 1], [1, -1], [2, 1], [3, -1]].forEach(([i, d]) => {
+  POSES['shake_' + i] = { bob: 0, lean: 7 * d, sway: 2.4 * d, wet: 1, legs: [{ lift: 0, dx: -0.6 }, { lift: 0, dx: 0.6 }], hands: [{ dy: 1, dx: -6.4 }, { dy: 1, dx: 6.4 }],
+    band: d > 0 ? 2 : -1, racket: { ang: 34 * d }, drops: [[-15 * d, 14 + (i % 2) * 4, 1.1], [14 * d, 22 - (i % 2) * 3, 0.9], [-12 * d, 31, 0.8], [17 * d, 11, 0.8], [10 * d, 33, 0.7]] };
+});
+// the gap: "oh no" (arms up, legs wide), then the tumbling drop (8 steps of a turn, a bit smaller so the corners stay inside)
+[[0, 3, 1], [1, -3, -1]].forEach(([i, lean, d]) => {
+  POSES['ohno_' + i] = { bob: 0.5, lean, sway: d * 0.8, legs: [{ lift: 0, dx: -2.8 }, { lift: 0, dx: 2.8 }], hands: [{ dy: -12, dx: -6 }, { dy: -13, dx: 6 }], band: 2, racket: { ang: 28 * d } };
+});
+for (let i = 0; i < 8; i++) {
+  POSES['drop_' + i] = { bob: 0, legs: [{ lift: 4 + (i % 2) * 3, dx: 1.5, sole: true }, { lift: 5 - (i % 2) * 3, dx: -1.5, sole: true }], hands: [{ dy: -8, dx: -5.5 }, { dy: -9, dx: 5.5 }],
+    band: 2, racket: { ang: 40 }, tf: { ox: 19, oy: 25, rot: i * 45, sx: 0.82, sy: 0.82, dy: -1 } };
+}
+// in the water seen from the front (the eat sequence at a stream): dazed, up to the waist
+POSES.frontw_0 = { front: true, crouch: 10, shirtH: 10, lean: 3, hands: [{ dy: -11, dx: 2.4 }, { dy: -4, dx: 1 }], wet: 1, racket: { ang: 20 }, clip: 38, clipW: 16, legs: [{ hidden: true }, { hidden: true }] };
+POSES.frontw_1 = { front: true, crouch: 10, shirtH: 10, lean: -3, hands: [{ dy: -4, dx: -1 }, { dy: -11, dx: -2.4 }], wet: 1, racket: { ang: -20 }, clip: 38, clipW: 16, legs: [{ hidden: true }, { hidden: true }] };
 
 // frames of a skin: { name, svg }. tom keeps the id "tom" (ART.hero.tom = "tom"), the others use their id as the prefix.
 function frames(skinId) {

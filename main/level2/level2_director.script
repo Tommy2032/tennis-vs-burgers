@@ -428,24 +428,36 @@ end
 -- ── the hero ───────────────────────────────────────────────────────────────────────────────────────────
 local function hero_frame(self)
     local h, a = self.run.hero, self.art
-    if self.eat and self.eat.front and not self.eat.skipped then return a .. "_front_" .. (math.floor(self.eat.t / 0.15) % 2) end
+    if self.eat and self.eat.front and not self.eat.skipped then
+        if self.fall and self.fall.water then return a .. "_frontw_" .. (math.floor(self.eat.t / 0.3) % 2) end      -- sitting in the stream
+        return a .. "_front_" .. (math.floor(self.eat.t / 0.15) % 2)
+    end
+    if self.fall and self.fall.frame then return a .. "_" .. self.fall.frame end                                    -- the falls (see fall_tick)
     if self.run.state == "finish" then return a .. "_run_0" end
     if self.run.state ~= "run" then return a .. "_stumble_" .. (math.floor((self.run.crash_t or 0) / 0.15) % ART.STUMBLE_FRAMES) end
     if h.stumble_t then return a .. "_stumble_" .. (math.floor(h.stumble_t / 0.12) % ART.STUMBLE_FRAMES) end
     local u = hero_m.jump_u(h)
     if u then return a .. "_jump_" .. (u < 0.3 and 0 or (u < 0.72 and 1 or 2)) end
     if h.slide_t then return a .. "_slide_" .. (math.floor(h.slide_t / 0.08) % ART.SLIDE_FRAMES) end
-    return a .. "_run_" .. (math.floor(self.run.d / L2.STRIDE_M * ART.RUN_FRAMES) % ART.RUN_FRAMES)
+    return a .. (self.wet_t > 0 and "_runw_" or "_run_") .. (math.floor(self.run.d / L2.STRIDE_M * ART.RUN_FRAMES) % ART.RUN_FRAMES)
 end
 
 local function draw_hero(self)
     local h = self.run.hero
     local back = 0
-    if self.run.state ~= "run" and self.run.state ~= "finish" then back = -math.min(0.6, (self.run.crash_t or 0) * 3) * 0.5 end   -- bounces back off the trees
+    local fa = self.fall
+    if self.run.state ~= "run" and self.run.state ~= "finish" and not fa then back = -math.min(0.6, (self.run.crash_t or 0) * 3) * 0.5 end   -- bounces back off the trees
     local zb = lit_bias(self, V.CAM_D + back)
     local frame = hero_frame(self)
     PW_DY = -(view.bob or 0)                                   -- the camera bobs, the hero does not
-    place_world(self.hero_bb, frame, 0, V.CAM_D + back, h.y, false, 1, nil, nil, zb, 1)
+    local lift, sc, dark = h.y, nil, 1
+    if fa and fa.kind == "gap" and fa.u then                    -- the drop into the ravine: down, smaller, darker
+        local FG = cfg.FALL.GAP
+        lift, sc, dark = -FG.DEPTH_M * fa.u * fa.u, 1 - (1 - FG.END_SCALE) * fa.u, 1 - 0.6 * fa.u
+    end
+    place_world(self.hero_bb, frame, 0, V.CAM_D + back, lift, false, 1, sc, sc, zb, 1)
+    if dark < 1 then pool_m.tint(self.hero_bb, dark, dark, dark * 1.1, fog_at(V.CAM_D))
+    elseif self.wet_t > 0 or (fa and fa.water) then local wt = cfg.FALL.WET_TINT; pool_m.tint(self.hero_bb, wt[1], wt[2], wt[3], fog_at(V.CAM_D)) end
     -- "CLOSE!": a white outline (four bright copies one pixel off, just behind him)
     local fl = self.flash_t > 0 and self.run.state == "run"
     for k, bb in ipairs(self.hero_o) do
@@ -465,9 +477,10 @@ local function draw_hero(self)
         rot = self.lean.dir * math.rad(14) * math.sin(math.pi * k)
     end
     pool_m.rotate(self.hero_bb, rot)
-    if h.stumble_t and math.floor(h.stumble_t / 0.06) % 2 == 0 then pool_m.tint(self.hero_bb, 1.0, 0.55, 0.5, 0) end
+    if h.stumble_t and not (fa and fa.water) and math.floor(h.stumble_t / 0.06) % 2 == 0 then pool_m.tint(self.hero_bb, 1.0, 0.55, 0.5, 0) end
     local sh = 1 - 0.45 * math.min(1, h.y / L2.JUMP_H)
-    place_world(self.hero_sh, "shadow_hero", -0.1, V.CAM_D + back + 0.05, 0, false, 1, sh, sh, (zb or 0) - 0.002, 1)   -- shaped like him, thrown away from the moon
+    if fa and fa.kind == "gap" and fa.u then pool_m.hide(self.hero_sh)
+    else place_world(self.hero_sh, "shadow_hero", -0.1, V.CAM_D + back + 0.05, 0, false, 1, sh, sh, (zb or 0) - 0.002, 1) end   -- shaped like him, thrown away from the moon
     PW_DX, PW_DY = 0, 0
 end
 
@@ -557,6 +570,12 @@ local function spawn_part(self, img, x, y, vx, vy, g, sway, ttl, vr)
     end
 end
 
+local start_fall, water_at_hero, splash_burst        -- the falls, below (fall_tick)
+
+local function begin_eat(self, gap)
+    self.eat = { t = 0, top = math.max(self.ch.top, CH.HIDDEN_PX), done = {}, cam0 = self.cam_ang, gap = gap }
+end
+
 local function start_crash_fx(self)
     self.shake_t = V.SHAKE_S
     pool_m.hide(self.herd[1]); pool_m.hide(self.herd[2])
@@ -564,7 +583,11 @@ local function start_crash_fx(self)
         for i = 1, 12 do spawn_part(self, i % 2 == 0 and "leaf_a" or "leaf_b", view.cx + rand(-28, 28), V.HERO_Y + rand(40, 75), rand(-6, 6), rand(-26, -12), 0, 10) end
     end
     self.swing = nil
-    self.eat ={ t = 0, top = math.max(self.ch.top, CH.HIDDEN_PX), done = {}, cam0 = self.cam_ang }
+    local run = self.run
+    local st = run.cause == "caught" and run.cause_kind == "log" and water_at_hero(self)
+    if run.cause == "caught" and run.cause_kind == "gap" then start_fall(self, "gap")      -- he falls into the ravine, then the burger looks down
+    elseif st then start_fall(self, "lose", st)                                              -- he falls into the stream, then the eat sequence
+    else begin_eat(self) end
 end
 
 local function draw_fx(self, dt)
@@ -585,13 +608,14 @@ local function draw_fx(self, dt)
         end
     end
     local e = self.eat
-    local dizzy = self.run.state ~= "run" and self.run.state ~= "finish" and self.run.cause ~= "caught" and not (e and e.chomped)
+    local dizzy = (self.run.state ~= "run" and self.run.state ~= "finish" and self.run.cause ~= "caught" and not (e and e.chomped))
+        or (self.fall and self.fall.dizzy and not (e and e.chomped) and not (e and e.front))
     for i, bb in ipairs(self.stars) do
         if dizzy then
             local a = self.time * 5 + i * 2.09
             pool_m.show(bb)
             pool_m.image(bb, "star")
-            pool_m.place(bb, math.floor(view.cx + math.cos(a) * 10) + 0.5, math.floor(V.HERO_Y + 50 + math.sin(a) * 3) + 0.5, Z_FX, 1, 1)
+            pool_m.place(bb, math.floor(view.cx + math.cos(a) * 10) + 0.5, math.floor(V.HERO_Y + (self.fall and self.fall.dizzy and 40 or 50) + math.sin(a) * 3) + 0.5, Z_FX, 1, 1)
             pool_m.tint(bb, 1, 1, 1, 0)
         else
             pool_m.hide(bb)
@@ -669,6 +693,15 @@ local function eat_tick(self, dt)
             u = 1 - (1 - u) * (1 - u)
             feet, k = stand + 34 * (1 - u), 0.6 + 0.4 * u
             img = "chaser_frun_" .. (math.floor(t / 0.07) % CA.frun)
+        elseif e.gap then                        -- at the edge of the ravine: looks down, shrugs, then the panel
+            local G = cfg.FALL.GAP
+            local u = t - a1
+            feet, z = feet0, CH.Z_EAT
+            if u < G.LOOK then img = "chaser_look_" .. (math.floor(u / 0.3) % 2)
+            elseif u < G.LOOK + G.SHRUG then
+                once("shrug", function() play("stinger_calm", { gain = 0.7 }) end)
+                img = "chaser_shrug_" .. (math.floor((u - G.LOOK) / 0.25) % 2)
+            else img = "chaser_shrug_0"; show_over(self) end
         elseif t < a2 then
             once("open", function() play("open") end)
             img = "chaser_open_" .. math.min(CA.open - 1, math.floor((t - a1) / E.OPEN * CA.open))
@@ -685,6 +718,7 @@ local function eat_tick(self, dt)
                     play("bite")
                     self.shake_t = V.SHAKE_S * 0.7
                     pool_m.hide(self.hero_bb); pool_m.hide(self.hero_sh)
+                    if self.fall and self.fall.water then splash_burst(self) end
                     self.racket_p = { x = view.cx - 6, y = V.HERO_Y + 40, vx = -rand(55, 65), vy = 120, t = 0 }
                     pool_m.show(self.racket)
                     for i = 1, 12 do
@@ -731,7 +765,155 @@ local function eat_tick(self, dt)
 end
 local function skip_eat(self)
     if self.eat then self.eat.skipped = true end
+    if self.fall then self.fall.skipped = true end
     show_over(self)
+end
+
+-- ── falls: the failing outcomes at a stream (the log variant) and at a bridge gap. Visuals and sounds only: the rules, timings
+-- and hitboxes are untouched (the hero's stumble timer / the crash state run as before). cfg.FALL has the numbers.
+--   stumble (in a stream): topple, sink, climb out, shake - inside L2.STUMBLE_S - then he runs on soaked for WET_S
+--   lose (in a stream):    topple, sink, sit dazed, then the eat sequence (a splash on the chomp)
+--   gap (always a lose):   "oh no", the tumbling drop (the camera tilts), the far splash, then the burger looks down and shrugs
+-- The water band of the stream is pinned under him while he is in it (the ground scrolls at run speed, the stream would be gone in
+-- a blink); it slides back to its place afterwards (draw_sky).
+local FL = cfg.FALL
+
+water_at_hero = function(self)
+    local hx, hy = run_m.hero_pos(self.run)
+    local reach = OB.log.depth * 0.5 + cfg.STREAM.BANK_M + 0.7
+    for _, s in ipairs(self.streams) do
+        if math.abs((hx - s.x) * s.dx + (hy - s.y) * s.dy) < reach then return s end
+    end
+end
+
+start_fall = function(self, kind, st)
+    self.fall = { kind = kind, t = 0, st = st, water = kind ~= "gap", done = {}, wob = 0 }
+    self.fall_tilt = 0
+    self.pin_back = nil
+end
+
+-- a billboard animation at the hero's feet (lift m up): key = one of the pooled sprites; n = 0: one static image
+local function fx_play(self, key, prefix, n, fps, loop, lift, sc, z, delay)
+    self.fxs[key] = { prefix = prefix, n = n, fps = fps, loop = loop, lift = lift, sc = sc, z = z or Z_FX - 0.01, t = -(delay or 0) }
+end
+
+local function fx_update(self, dt)
+    for key, fx in pairs(self.fxs) do
+        local bb = self.fxb[key]
+        fx.t = fx.t + dt
+        local i = math.floor(math.max(0, fx.t) * fx.fps)
+        local name
+        if fx.n == 0 then name = fx.prefix
+        elseif fx.loop then name = fx.prefix .. "_" .. (i % fx.n)
+        elseif i < fx.n then name = fx.prefix .. "_" .. i end
+        if fx.t < 0 or not name or fx.stop then
+            pool_m.hide(bb)
+            if not name or fx.stop then self.fxs[key] = nil end
+        else
+            local a = ART.img[name]
+            local sx, sy = view.project(0, fx.lift, V.CAM_D)
+            local k = fx.sc * (fx.n == 0 and (1 + 0.5 * math.max(0, 1 - fx.t * 6)) or 1)       -- the "!" pops
+            pool_m.show(bb)
+            pool_m.image(bb, name)
+            pool_m.place(bb, math.floor(sx) + (a.w * 0.5 - a.ax) * k, math.floor(sy - (view.bob or 0)) + (a.h * 0.5 - a.ay) * k, fx.z, k, k)
+            pool_m.tint(bb, 1, 1, 1, 0)
+        end
+    end
+end
+
+-- the big splash where he goes in (or, on the chomp, where he sat): crown, rings, droplets, sound
+splash_burst = function(self)
+    local sx, sy = view.project(0, 0, V.CAM_D)
+    play("splash_big", { speed = rand(0.96, 1.06) })
+    fx_play(self, "splash", "fx_splash", 8, 15, false, 0, FL.SPLASH_SCALE)
+    fx_play(self, "ring1", "fx_ring", 6, 7, false, 0, 1.15, depth_order(V.CAM_D) - 0.03)
+    fx_play(self, "ring2", "fx_ring", 6, 7, false, 0, 0.75, depth_order(V.CAM_D) - 0.03, 0.18)
+    for i = 1, 14 do spawn_part(self, "px_white", sx + rand(-10, 10), sy + rand(2, 10), (i % 2 == 0 and 1 or -1) * rand(8, 40), rand(40, 95), -260, 0, 0.6) end
+    self.shake_t = math.max(self.shake_t, 0.1)
+end
+
+local function fall_tick(self, dt)
+    if self.wet_t > 0 then                                     -- soaked: drops falling off him
+        self.wet_t = self.wet_t - dt
+        self.drip_t = self.drip_t - dt
+        if self.drip_t <= 0 and self.run.state == "run" then
+            self.drip_t = FL.DRIP_EVERY_S
+            self.drip_n = (self.drip_n or 0) + 1
+            spawn_part(self, "px_white", view.cx + rand(-6, 6), V.HERO_Y + rand(4, 22), rand(-6, 6), rand(0, 10), -170, 0, 0.35)
+            if self.drip_n % 7 == 1 then play("drips") end
+        end
+    end
+    local pb = self.pin_back
+    if pb then pb.t = pb.t + dt; if pb.t > FL.STUMBLE.PIN_BACK_S then self.pin_back = nil end end
+    local f = self.fall
+    if not f then return end
+    f.t = f.t + dt
+    local t = f.t
+    local function once(key, fn) if not f.done[key] then f.done[key] = true; fn() end end
+    local function idx(u, n) return math.max(0, math.min(n - 1, math.floor(u * n))) end
+    if f.kind == "stumble" then
+        local S = FL.STUMBLE
+        local p1 = S.FALL
+        local p2 = p1 + S.SINK
+        local p3 = p2 + S.CLIMB
+        local p4 = p3 + S.SHAKE
+        if t < p1 then f.frame = "fall_" .. idx(t / S.FALL, 6)
+        elseif t < p2 then f.frame = "sink_" .. idx((t - p1) / S.SINK, 3)
+        elseif t < p3 then f.frame = "climb_" .. idx((t - p2) / S.CLIMB, 2)
+        elseif t < p4 then f.frame = "shake_" .. idx((t - p3) / S.SHAKE, 4)
+        else
+            local hx, hy = run_m.hero_pos(self.run)
+            self.pin_back = { st = f.st, t = 0, x0 = hx, y0 = hy }
+            self.fall = nil
+            self.wet_t, self.drip_t = FL.WET_S, 0
+            return
+        end
+        if t >= S.FALL * 0.8 then once("splash", function() splash_burst(self) end) end
+    elseif f.kind == "lose" then
+        local L = FL.LOSE
+        local p1 = L.FALL
+        local p2 = p1 + L.SINK
+        local p3 = p2 + L.DAZE
+        if t < p1 then f.frame = "fall_" .. idx(t / L.FALL, 6)
+        elseif t < p2 then f.frame = "sink_" .. idx((t - p1) / L.SINK, 3)
+        else f.frame = "dazed_" .. (math.floor((t - p2) / 0.18) % 2); f.dizzy = true end
+        if t >= L.FALL * 0.75 then once("splash", function() splash_burst(self) end) end
+        if t >= p2 then once("rings", function() fx_play(self, "ring1", "fx_ring", 6, 5, true, 0, 1.0, depth_order(V.CAM_D) - 0.03) end) end
+        if t >= p3 then once("eat", function() if not f.skipped then begin_eat(self) end end) end
+    else                                                     -- the gap
+        local G = FL.GAP
+        local p1 = G.OHNO
+        local p2 = p1 + G.DROP
+        if t < p1 then
+            f.frame = "ohno_" .. (math.floor(t / 0.08) % 2)
+            f.wob = 1
+            once("creak", function() play("plank_creak") end)
+            once("bang", function() fx_play(self, "bang", "fx_bang", 0, 1, false, 2.0, 1.0) end)
+            if self.fxs.bang then self.fxs.bang.lift = 2.0 + 0.1 * math.sin(t * 30) end
+        elseif t < p2 then
+            local u = (t - p1) / G.DROP
+            f.u, f.wob = u, 1 - u
+            f.frame = "drop_" .. (math.floor((t - p1) * 16) % 8)
+            self.fall_tilt = G.TILT_PX * (1 - (1 - u) * (1 - u))
+            if self.fxs.bang then self.fxs.bang.stop = true end
+            once("whoosh", function()
+                play("fall_whoosh")
+                self.shake_t = math.max(self.shake_t, 0.12)
+                for i = 1, 8 do spawn_part(self, i % 3 == 0 and "fx_dust" or "fx_chip", view.cx + rand(-18, 18), V.HERO_Y + rand(-2, 12), rand(-26, 26), rand(10, 50), -240, 0, nil, rand(-8, 8)) end
+            end)
+        else
+            f.u, f.wob = 1, 0
+            once("land", function()
+                pool_m.hide(self.hero_bb); pool_m.hide(self.hero_sh)
+                f.frame = nil
+                play("splash_far")
+                fx_play(self, "dsp", "fx_dsplash", 6, G.SPLASH_FPS, false, -G.DEPTH_M, 1.2)
+                fx_play(self, "ring1", "fx_ring", 6, 6, false, -G.DEPTH_M, 0.8, depth_order(V.CAM_D) - 0.03)
+                fx_play(self, "ring2", "fx_ring", 6, 6, false, -G.DEPTH_M, 0.5, depth_order(V.CAM_D) - 0.03, 0.25)
+            end)
+            if t >= p2 + 0.55 then once("eat", function() if not f.skipped then begin_eat(self, true) end end) end
+        end
+    end
 end
 
 -- ── sky + ground ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -780,7 +962,15 @@ local function draw_sky(self)
         local k = 0
         for _, e in ipairs(list) do
             if e.z > -5 and k < cfg.STREAM.SLOTS then
-                go.set(G, "stm" .. k, V4(e.s.x, e.s.y, e.s.dx, e.s.dy))
+                local sx, sy = e.s.x, e.s.y
+                local f, pb = self.fall, self.pin_back
+                if f and f.st == e.s and f.water then sx, sy = hpx, hpy                         -- the water stays under him
+                elseif pb and pb.st == e.s then                                                 -- ... then slides back to its place
+                    local u = math.min(1, pb.t / cfg.FALL.STUMBLE.PIN_BACK_S)
+                    u = u * u * (3 - 2 * u)
+                    sx, sy = pb.x0 + (sx - pb.x0) * u, pb.y0 + (sy - pb.y0) * u
+                end
+                go.set(G, "stm" .. k, V4(sx, sy, e.s.dx, e.s.dy))
                 k = k + 1
                 if e.z > 0 then near_z = math.min(near_z, e.z); self.stream_only_z = math.min(self.stream_only_z, e.z) end
             end
@@ -992,9 +1182,11 @@ local function draw_gap(self, it)
     local zo = depth_order(z) - 0.45
     local f = fog_at(z)
     local used = 0
+    local wob = (self.fall and self.fall.kind == "gap") and self.fall.wob * cfg.FALL.GAP.WOBBLE_PX * math.sin(self.time * 55) or 0
     local function strip(k, img, ya, yb, zc)
         local w = 2 * hw * view.fx / zc
         if w < 2 or yb <= ya then return end
+        if img == "px_rim" or img == "px_rim2" then ya, yb = ya + wob, yb + wob end
         if not st[k] then st[k] = pool_m.get(self.pool) end
         local bb = st[k]
         if not bb then return end
@@ -1225,6 +1417,8 @@ local function start_run(self)
     self.shake_t = 0
     for _, p in ipairs(self.parts) do p.on = false; pool_m.hide(p.bb) end
     for _, bb in ipairs({ self.chaser, self.racket, self.burp }) do pool_m.hide(bb) end
+    self.fall, self.pin_back, self.wet_t, self.fall_tilt, self.shot_i = nil, nil, 0, 0, nil
+    if self.fxb then self.fxs = {}; for _, bb in pairs(self.fxb) do pool_m.hide(bb) end end
     if self.chaser_sh then pool_m.hide(self.chaser_sh) end
     if self.debug_bbs then for _, bb in pairs(self.debug_bbs) do pool_m.hide(bb) end end
     pool_m.show(self.hero_bb); pool_m.show(self.hero_sh)
@@ -1267,14 +1461,21 @@ local function on_events(self, evs)
                 play("close")
             end
         elseif e.id == "stumble" then
-            play("stumble")
-            for i = 1, 6 do spawn_part(self, i % 3 == 0 and "fx_dust" or "fx_chip", view.cx + rand(-10, 10), V.HERO_Y + rand(8, 30), rand(-60, 60), rand(30, 90), -260, 0, 0.6, rand(-9, 9)) end
+            local st = e.a == "log" and water_at_hero(self)
+            if st then                                          -- tripped into a stream: the fall animation (fall_tick) replaces the thud
+                start_fall(self, "stumble", st)
+            else
+                play("stumble")
+                for i = 1, 6 do spawn_part(self, i % 3 == 0 and "fx_dust" or "fx_chip", view.cx + rand(-10, 10), V.HERO_Y + rand(8, 30), rand(-60, 60), rand(30, 90), -260, 0, 0.6, rand(-9, 9)) end
+            end
             chaser_show(self, CH.STUMBLE_PX, CH.STUMBLE_SHOW_S, true)   -- closer, longer, lunging
         elseif e.id == "crash" then
             start_crash_fx(self)
-            if e.a == "caught" then for i = 1, 8 do spawn_part(self, i % 3 == 0 and "fx_dust" or "fx_chip", view.cx + rand(-12, 12), V.HERO_Y + rand(8, 36), rand(-70, 70), rand(30, 100), -260, 0, 0.7, rand(-9, 9)) end end
-            play(e.a == "trees" and "crash_trees" or e.a == "thicket" and "crash_thicket" or "crash_hit")
-            if e.a ~= "trees" and e.a ~= "gap" then play("crack") end
+            if not self.fall then                                -- (a fall has its own sounds: fall_tick)
+                if e.a == "caught" then for i = 1, 8 do spawn_part(self, i % 3 == 0 and "fx_dust" or "fx_chip", view.cx + rand(-12, 12), V.HERO_Y + rand(8, 36), rand(-70, 70), rand(30, 100), -260, 0, 0.7, rand(-9, 9)) end end
+                play(e.a == "trees" and "crash_trees" or e.a == "thicket" and "crash_thicket" or "crash_hit")
+                if e.a ~= "trees" and e.a ~= "gap" then play("crack") end
+            end
             self.snd.music_to = 0
         elseif e.id == "section" then          -- stingers on section changes
             if e.b == 1 then play("sprint")
@@ -1330,6 +1531,8 @@ function init(self)
     self.hero_sh = pool_m.get(self.pool)
     self.hero_bb = pool_m.get(self.pool)
     self.chaser, self.racket, self.burp = pool_m.get(self.pool), pool_m.get(self.pool), pool_m.get(self.pool)
+    self.fxb, self.fxs, self.wet_t, self.drip_t, self.fall_tilt = {}, {}, 0, 0, 0       -- the falls' pooled sprites
+    for _, k in ipairs({ "splash", "ring1", "ring2", "bang", "dsp" }) do self.fxb[k] = pool_m.get(self.pool); pool_m.hide(self.fxb[k]) end
     self.chaser_sh = pool_m.get(self.pool)                               -- shadow under the chasing burger
     self.herd = { pool_m.get(self.pool), pool_m.get(self.pool) }     -- the stampede: two more burgers beside the chaser
     self.dark = pool_m.get(self.pool)                                  -- the tunnel's darkness overlay
@@ -1357,6 +1560,7 @@ function init(self)
         if _G.L2_TEST.bot then
             local bot_m = require "main.level2.l2_bot"
             self.bot = bot_m.new(_G.L2_TEST.seed or 1, { react = 0.5, turn_spread = 0.05, jitter = 0.02 })
+            self.bot.no_actions = _G.L2_TEST.fail ~= nil
         end
         if _G.L2_TEST.debug_ground then
             cfg.GFX.DEBUG_GROUND = true
@@ -1412,6 +1616,20 @@ function update(self, dt)
         self.time = self.time + gdt
         on_events(self, run_m.update(run, gdt))
         hero_sounds(self)
+        fall_tick(self, dt)
+        if _G.L2_TEST and _G.L2_TEST.fail and run.state == "run" and not self.fail_sent then      -- TMPTEST: ?fail=stumble|lose|gap (no bot: a late jump / no input)
+            local k = _G.L2_TEST.fail
+            local zs = ((k == "gap") and self.gap_z or self.stream_only_z) - V.CAM_D
+            if k == "stumble" and zs > 0 and zs < 0.95 then self.fail_sent = true; run_m.input(run, "up") end
+        end
+        if _G.L2_TEST and _G.L2_TEST.shots and self.fall then      -- TMPTEST: ?shots pauses the page at set times of a fall (window.__shot = n) for screenshots
+            local list = ({ stumble = { 0.04, 0.13, 0.25, 0.42 }, lose = { 0.2, 0.55, 0.95, 2.5 }, gap = { 0.25, 0.85, 1.55, 3.2 } })[self.fall.kind]
+            self.shot_i = self.shot_i or 1
+            if list[self.shot_i] and self.fall.t >= list[self.shot_i] then
+                self.shot_i = self.shot_i + 1
+                pcall(html5.run, "window.__shot=" .. (self.shot_i - 1) .. ";Module.pauseMainLoop()")
+            end
+        end
         if run.state == "run" and run.d >= L2.GOAL_M then finish_run(self) end
         do
             local hh = run.hero
@@ -1438,7 +1656,7 @@ function update(self, dt)
     end
     -- sprint (downhill burst): the horizon rises, the path tilts down
     local sp = (run.state == "run") and run.sprint or 0
-    view.set_pitch(L2.SPRINT.TILT_PX * sp, 1 - JU.FOV_KICK * sp)
+    view.set_pitch(L2.SPRINT.TILT_PX * sp + (self.fall_tilt or 0), 1 - JU.FOV_KICK * sp)
     if not self.hud.paused then
         -- speed lines at the sides of the frame (beside the path, never over it), only while sprinting
         self.line_t = self.line_t - dt
@@ -1512,6 +1730,7 @@ function update(self, dt)
     -- camera: behind the hero, looking the way it swings to
     local hx, hy = run_m.hero_pos(run)
     view.set_camera(hx - math.cos(self.cam_ang) * V.CAM_D, hy - math.sin(self.cam_ang) * V.CAM_D, self.cam_ang)
+    fx_update(self, dt)
     draw_sky(self)
     do   -- the brook: quiet far away, louder as the nearest stream / ravine comes closer (it is behind him once past)
         local k = math.max(0, 1 - math.max(self.stream_z or 1e9, 0) / SND.STREAM_HEAR_M)

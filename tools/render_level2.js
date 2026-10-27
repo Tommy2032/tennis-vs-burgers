@@ -1065,6 +1065,44 @@ function chaserSheet() {
 }
 
 
+// ---- falls: the splash, ripple rings, the distant splash in the ravine, the "!" pop. Anchors: splash = bottom centre, ring = centre.
+function fallFx() {
+  const W = '#FFFFFF', W2 = '#E9EEF5', T1 = '#7FE0D0', T2 = '#43C3B1', T3 = '#2A8C7E', G = '#C3CCD8';
+  // a crown splash: a water column that opens into a ring of droplets, then falls back (n frames, size sc)
+  const splash = (name, n, w, h, sc, seed) => {
+    for (let k = 0; k < n; k++) {
+      const c = new Canvas(w, h), u = k / (n - 1), cx = Math.floor(w / 2), base = h - 2 - Math.round(2 * sc), rnd = rng(seed);
+      const rx = Math.max(2, Math.round((4 + u * 14) * sc));
+      for (let x = -rx; x <= rx; x++) { const y = Math.round(Math.sqrt(1 - (x / rx) ** 2) * 2 * sc); c.set(cx + x, base + y, u < 0.7 ? W2 : G); c.set(cx + x, base - y + Math.round(sc), u < 0.5 ? W : T2); }
+      const col = Math.round((1 - u) * 14 * sc * Math.min(1, u * 5 + 0.3));
+      for (let y = 0; y < col; y++) { const hw = Math.max(1, Math.round((1 - y / Math.max(1, col)) * 3 * sc * (1 - u * 0.6))); for (let x = -hw; x <= hw; x++) c.set(cx + x, base - 1 - y, x < 0 ? W : (x > 0 ? T1 : W2)); }
+      for (let j = 0; j < 16; j++) {
+        const ang = (-1 + 2 * (j + 0.5) / 16) * 1.15 + (rnd() - 0.5) * 0.2, sp = (0.55 + rnd() * 0.5) * sc;
+        const t = u * 1.1;
+        const x = cx + Math.sin(ang) * sp * 26 * t, y = base - (Math.cos(ang) * sp * 34 * t - 26 * sc * t * t);
+        if (y > base + 1) continue;
+        c.rect(Math.round(x), Math.round(y), sc > 0.7 ? 2 : 1, sc > 0.7 ? 2 : 1, j % 3 === 0 ? T1 : W);
+        if (u < 0.6 && sc > 0.7) c.set(Math.round(x), Math.round(y) + 2, T2);
+      }
+      emit(c, name + '_' + k, cx, h - 1 - base);
+    }
+  };
+  splash('fx_splash', 8, 56, 44, 1, 71);
+  splash('fx_dsplash', 6, 28, 22, 0.45, 83);
+  // ripple rings spreading on the water (flat ellipses, fading)
+  for (let k = 0; k < 6; k++) {
+    const c = new Canvas(56, 16), u = k / 5;
+    for (const [r0, col] of [[3 + u * 22, u < 0.8 ? W2 : G], [Math.max(0, u * 22 - 6), T2]]) {
+      if (r0 < 2) continue;
+      for (let a = 0; a < 360; a += 3) { const x = 28 + Math.cos(a * Math.PI / 180) * r0, y = 8 + Math.sin(a * Math.PI / 180) * r0 * 0.28; if (u > 0.55 && (a / 3) % 3 === 0) continue; c.set(Math.round(x), Math.round(y), col); }
+    }
+    emit(c, 'fx_ring_' + k, 28, 8);
+  }
+  const b = new Canvas(9, 15);
+  b.rect(3, 1, 3, 8, '#FFC72E'); b.rect(3, 11, 3, 3, '#FFC72E'); b.rect(3, 1, 1, 8, '#FFF08A'); b.rect(3, 11, 1, 3, '#FFF08A'); b.rect(5, 3, 1, 6, '#C97E0C'); b.rect(5, 12, 1, 2, '#C97E0C');
+  b.outline('#0B0C0E'); emit(b, 'fx_bang', 4.5, 0);
+}
+
 function fx() {
   [['leaf_a', ['#4A7D3E', '#30592B']], ['leaf_b', ['#C98A3A', '#8A5A26']]].forEach(([n, [a, b]]) => {
     const c = new Canvas(3, 3); c.set(1, 0, a); c.set(0, 1, a); c.set(1, 1, a); c.set(2, 1, b); c.set(1, 2, b); emit(c, n, 1.5, 1.5);
@@ -1594,8 +1632,10 @@ function writeArtLua() {
   s += '-- back-view hero frames per skin' + (H ? ' (all three skins are drawn: tools/l2art/hero.js)' : ' (TODO(art): Bob No7 and Stacey have no back view yet, they use Tom\'s)') + '\n';
   s += H ? 'M.hero = {\n    tom = "tom",\n    bob7 = "bob7",\n    stacey = "stacey",\n}\n' : 'M.hero = {\n    tom = "tom",\n    bob7 = "tom",     -- TODO(art)\n    stacey = "tom",   -- TODO(art)\n}\n';
   s += 'M.RUN_FRAMES, M.JUMP_FRAMES, M.SLIDE_FRAMES, M.STUMBLE_FRAMES = ' + (H ? 10 : 8) + ', 3, 2, 2\n\n';
+  s += '-- the falls (stream / bridge gap): frames per animation. Hero frames are <skin>_<name>_<i>: fall (topple), sink, dazed, climb, shake, ohno, drop (tumble), frontw (front view in the water)\n';
+  s += 'M.FALL = { runw = 10, fall = 6, sink = 3, dazed = 2, climb = 2, shake = 4, ohno = 2, drop = 8, frontw = 2, splash = 8, dsplash = 6, ring = 6 }\n\n';
   s += '-- the chaser (one big burger, drawn 1:1 for the screen): top = px from the canvas bottom to the top of its bun\n';
-  s += 'M.CHASER = { run = 8, lunge = 2, frun = 4, open = 3, chomp = 2, chew = 3, w = ' + BW + ', h = ' + BH + ', feet = ' + (BH - 1 - BF) + ', top = ' + CHASER_TOP + ' }\n\n';
+  s += 'M.CHASER = { run = 8, lunge = 2, frun = 4, open = 3, chomp = 2, chew = 3, look = 2, shrug = 2, w = ' + BW + ', h = ' + BH + ', feet = ' + (BH - 1 - BF) + ', top = ' + CHASER_TOP + ' }\n\n';
   s += H ? 'M.trees = { "pine_a", "pine_b", "pine_c", "fir_d", "pine_a", "pine_b", "fir_d", "oak_a", "oak_b", "birch_a", "dead_a" }\n'
          : 'M.trees = { "pine_a", "pine_b", "pine_c", "oak_a" }\n';
   s += '-- beside the path (rocks and stumps are decoration only: nothing stands on the path but logs and branches)\n';
@@ -1666,6 +1706,7 @@ function main() {
   ambushBush('ambush_bush_1', true);
   bridgeProps();
   fx();
+  fallFx();
   shadow('shadow', 24, 6);
   moon('moon');
   treeline('treeline_far', 31, 256, 30, '#1A2A30', '#24383C', 8, 24);
