@@ -392,6 +392,69 @@ images {
   image: "/assets/level2/fx_chip.png"
 }
 images {
+  image: "/assets/level2/fx_splash_0.png"
+}
+images {
+  image: "/assets/level2/fx_splash_1.png"
+}
+images {
+  image: "/assets/level2/fx_splash_2.png"
+}
+images {
+  image: "/assets/level2/fx_splash_3.png"
+}
+images {
+  image: "/assets/level2/fx_splash_4.png"
+}
+images {
+  image: "/assets/level2/fx_splash_5.png"
+}
+images {
+  image: "/assets/level2/fx_splash_6.png"
+}
+images {
+  image: "/assets/level2/fx_splash_7.png"
+}
+images {
+  image: "/assets/level2/fx_dsplash_0.png"
+}
+images {
+  image: "/assets/level2/fx_dsplash_1.png"
+}
+images {
+  image: "/assets/level2/fx_dsplash_2.png"
+}
+images {
+  image: "/assets/level2/fx_dsplash_3.png"
+}
+images {
+  image: "/assets/level2/fx_dsplash_4.png"
+}
+images {
+  image: "/assets/level2/fx_dsplash_5.png"
+}
+images {
+  image: "/assets/level2/fx_ring_0.png"
+}
+images {
+  image: "/assets/level2/fx_ring_1.png"
+}
+images {
+  image: "/assets/level2/fx_ring_2.png"
+}
+images {
+  image: "/assets/level2/fx_ring_3.png"
+}
+images {
+  image: "/assets/level2/fx_ring_4.png"
+}
+images {
+  image: "/assets/level2/fx_ring_5.png"
+}
+images {
+  image: "/assets/level2/fx_bang.png"
+}
+images {
   image: "/assets/level2/shadow.png"
 }
 images {
@@ -506,6 +569,123 @@ images {
   image: "/assets/level2/tom_run_9.png"
 }
 images {
+  image: "/assets/level2/tom_runw_0.png"
+}
+images {
+  image: "/assets/level2/tom_runw_1.png"
+}
+images {
+  image: "/assets/level2/tom_runw_2.png"
+}
+images {
+  image: "/assets/level2/tom_runw_3.png"
+}
+images {
+  image: "/assets/level2/tom_runw_4.png"
+}
+images {
+  image: "/assets/level2/tom_runw_5.png"
+}
+images {
+  image: "/assets/level2/tom_runw_6.png"
+}
+images {
+  image: "/assets/level2/tom_runw_7.png"
+}
+images {
+  image: "/assets/level2/tom_runw_8.png"
+}
+images {
+  image: "/assets/level2/tom_runw_9.png"
+}
+images {
+  image: "/assets/level2/tom_fall_0.png"
+}
+images {
+  image: "/assets/level2/tom_fall_1.png"
+}
+images {
+  image: "/assets/level2/tom_fall_2.png"
+}
+images {
+  image: "/assets/level2/tom_fall_3.png"
+}
+images {
+  image: "/assets/level2/tom_fall_4.png"
+}
+images {
+  image: "/assets/level2/tom_fall_5.png"
+}
+images {
+  image: "/assets/level2/tom_sink_0.png"
+}
+images {
+  image: "/assets/level2/tom_sink_1.png"
+}
+images {
+  image: "/assets/level2/tom_sink_2.png"
+}
+images {
+  image: "/assets/level2/tom_dazed_0.png"
+}
+images {
+  image: "/assets/level2/tom_dazed_1.png"
+}
+images {
+  image: "/assets/level2/tom_climb_0.png"
+}
+images {
+  image: "/assets/level2/tom_climb_1.png"
+}
+images {
+  image: "/assets/level2/tom_shake_0.png"
+}
+images {
+  image: "/assets/level2/tom_shake_1.png"
+}
+images {
+  image: "/assets/level2/tom_shake_2.png"
+}
+images {
+  image: "/assets/level2/tom_shake_3.png"
+}
+images {
+  image: "/assets/level2/tom_ohno_0.png"
+}
+images {
+  image: "/assets/level2/tom_ohno_1.png"
+}
+images {
+  image: "/assets/level2/tom_drop_0.png"
+}
+images {
+  image: "/assets/level2/tom_drop_1.png"
+}
+images {
+  image: "/assets/level2/tom_drop_2.png"
+}
+images {
+  image: "/assets/level2/tom_drop_3.png"
+}
+images {
+  image: "/assets/level2/tom_drop_4.png"
+}
+images {
+  image: "/assets/level2/tom_drop_5.png"
+}
+images {
+  image: "/assets/level2/tom_drop_6.png"
+}
+images {
+  image: "/assets/level2/tom_drop_7.png"
+}
+images {
+  image: "/assets/level2/tom_frontw_0.png"
+}
+images {
+  image: "/assets/level2/tom_frontw_1.png"
+}
+images {
   image: "/assets/level2/bob7_run_0.png"
 }
 images {
@@ -536,6 +716,36 @@ images {
   image: "/assets/level2/bob7_run_9.png"
 }
 images {
+  image: "/assets/level2/bob7_runw_0.png"
+}
+images {
+  image: "/assets/level2/bob7_runw_1.png"
+}
+images {
+  image: "/assets/level2/bob7_runw_2.png"
+}
+images {
+  image: "/assets/level2/bob7_runw_3.png"
+}
+images {
+  image: "/assets/level2/bob7_runw_4.png"
+}
+images {
+  image: "/assets/level2/bob7_runw_5.png"
+}
+images {
+  image: "/assets/level2/bob7_runw_6.png"
+}
+images {
+  image: "/assets/level2/bob7_runw_7.png"
+}
+images {
+  image: "/assets/level2/bob7_runw_8.png"
+}
+images {
+  image: "/assets/level2/bob7_runw_9.png"
+}
+images {
   image: "/assets/level2/bob7_jump_0.png"
 }
 images {
@@ -561,6 +771,93 @@ images {
 }
 images {
   image: "/assets/level2/bob7_front_1.png"
+}
+images {
+  image: "/assets/level2/bob7_fall_0.png"
+}
+images {
+  image: "/assets/level2/bob7_fall_1.png"
+}
+images {
+  image: "/assets/level2/bob7_fall_2.png"
+}
+images {
+  image: "/assets/level2/bob7_fall_3.png"
+}
+images {
+  image: "/assets/level2/bob7_fall_4.png"
+}
+images {
+  image: "/assets/level2/bob7_fall_5.png"
+}
+images {
+  image: "/assets/level2/bob7_sink_0.png"
+}
+images {
+  image: "/assets/level2/bob7_sink_1.png"
+}
+images {
+  image: "/assets/level2/bob7_sink_2.png"
+}
+images {
+  image: "/assets/level2/bob7_dazed_0.png"
+}
+images {
+  image: "/assets/level2/bob7_dazed_1.png"
+}
+images {
+  image: "/assets/level2/bob7_climb_0.png"
+}
+images {
+  image: "/assets/level2/bob7_climb_1.png"
+}
+images {
+  image: "/assets/level2/bob7_shake_0.png"
+}
+images {
+  image: "/assets/level2/bob7_shake_1.png"
+}
+images {
+  image: "/assets/level2/bob7_shake_2.png"
+}
+images {
+  image: "/assets/level2/bob7_shake_3.png"
+}
+images {
+  image: "/assets/level2/bob7_ohno_0.png"
+}
+images {
+  image: "/assets/level2/bob7_ohno_1.png"
+}
+images {
+  image: "/assets/level2/bob7_drop_0.png"
+}
+images {
+  image: "/assets/level2/bob7_drop_1.png"
+}
+images {
+  image: "/assets/level2/bob7_drop_2.png"
+}
+images {
+  image: "/assets/level2/bob7_drop_3.png"
+}
+images {
+  image: "/assets/level2/bob7_drop_4.png"
+}
+images {
+  image: "/assets/level2/bob7_drop_5.png"
+}
+images {
+  image: "/assets/level2/bob7_drop_6.png"
+}
+images {
+  image: "/assets/level2/bob7_drop_7.png"
+}
+images {
+  image: "/assets/level2/bob7_frontw_0.png"
+}
+images {
+  image: "/assets/level2/bob7_frontw_1.png"
 }
 images {
   image: "/assets/level2/stacey_run_0.png"
@@ -593,6 +890,36 @@ images {
   image: "/assets/level2/stacey_run_9.png"
 }
 images {
+  image: "/assets/level2/stacey_runw_0.png"
+}
+images {
+  image: "/assets/level2/stacey_runw_1.png"
+}
+images {
+  image: "/assets/level2/stacey_runw_2.png"
+}
+images {
+  image: "/assets/level2/stacey_runw_3.png"
+}
+images {
+  image: "/assets/level2/stacey_runw_4.png"
+}
+images {
+  image: "/assets/level2/stacey_runw_5.png"
+}
+images {
+  image: "/assets/level2/stacey_runw_6.png"
+}
+images {
+  image: "/assets/level2/stacey_runw_7.png"
+}
+images {
+  image: "/assets/level2/stacey_runw_8.png"
+}
+images {
+  image: "/assets/level2/stacey_runw_9.png"
+}
+images {
   image: "/assets/level2/stacey_jump_0.png"
 }
 images {
@@ -618,6 +945,93 @@ images {
 }
 images {
   image: "/assets/level2/stacey_front_1.png"
+}
+images {
+  image: "/assets/level2/stacey_fall_0.png"
+}
+images {
+  image: "/assets/level2/stacey_fall_1.png"
+}
+images {
+  image: "/assets/level2/stacey_fall_2.png"
+}
+images {
+  image: "/assets/level2/stacey_fall_3.png"
+}
+images {
+  image: "/assets/level2/stacey_fall_4.png"
+}
+images {
+  image: "/assets/level2/stacey_fall_5.png"
+}
+images {
+  image: "/assets/level2/stacey_sink_0.png"
+}
+images {
+  image: "/assets/level2/stacey_sink_1.png"
+}
+images {
+  image: "/assets/level2/stacey_sink_2.png"
+}
+images {
+  image: "/assets/level2/stacey_dazed_0.png"
+}
+images {
+  image: "/assets/level2/stacey_dazed_1.png"
+}
+images {
+  image: "/assets/level2/stacey_climb_0.png"
+}
+images {
+  image: "/assets/level2/stacey_climb_1.png"
+}
+images {
+  image: "/assets/level2/stacey_shake_0.png"
+}
+images {
+  image: "/assets/level2/stacey_shake_1.png"
+}
+images {
+  image: "/assets/level2/stacey_shake_2.png"
+}
+images {
+  image: "/assets/level2/stacey_shake_3.png"
+}
+images {
+  image: "/assets/level2/stacey_ohno_0.png"
+}
+images {
+  image: "/assets/level2/stacey_ohno_1.png"
+}
+images {
+  image: "/assets/level2/stacey_drop_0.png"
+}
+images {
+  image: "/assets/level2/stacey_drop_1.png"
+}
+images {
+  image: "/assets/level2/stacey_drop_2.png"
+}
+images {
+  image: "/assets/level2/stacey_drop_3.png"
+}
+images {
+  image: "/assets/level2/stacey_drop_4.png"
+}
+images {
+  image: "/assets/level2/stacey_drop_5.png"
+}
+images {
+  image: "/assets/level2/stacey_drop_6.png"
+}
+images {
+  image: "/assets/level2/stacey_drop_7.png"
+}
+images {
+  image: "/assets/level2/stacey_frontw_0.png"
+}
+images {
+  image: "/assets/level2/stacey_frontw_1.png"
 }
 images {
   image: "/assets/level2/fir_d.png"
@@ -687,6 +1101,18 @@ images {
 }
 images {
   image: "/assets/level2/shadow_tree.png"
+}
+images {
+  image: "/assets/level2/chaser_look_0.png"
+}
+images {
+  image: "/assets/level2/chaser_look_1.png"
+}
+images {
+  image: "/assets/level2/chaser_shrug_0.png"
+}
+images {
+  image: "/assets/level2/chaser_shrug_1.png"
 }
 margin: 0
 extrude_borders: 2
