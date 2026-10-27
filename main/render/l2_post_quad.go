@@ -2,7 +2,7 @@ embedded_components {
   id: "sprite"
   type: "sprite"
   data: "default_animation: \"post_white\"\n"
-  "material: \"/main/render/bloom.material\"\n"
+  "material: \"/main/render/l2_post.material\"\n"
   "textures {\n"
   "  sampler: \"texture_sampler\"\n"
   "  texture: \"/main/render/post_white.atlas\"\n"

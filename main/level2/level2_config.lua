@@ -263,28 +263,20 @@ M.SCENERY = {
     FIREFLIES  = 8,                      -- per open branch, at its mouth (drawn at least 0.8 of their size: lights)
 }
 
--- GFX: the one switch for how Level 2 looks. All game numbers below stay in "design pixels" (VIEW.RT_W = 180 wide); the
--- render target is RT_W / 180 times finer (K) and the art is drawn ART px per design px. After changing MODE run
--- `node tools/render_level2.js` (it reads MODE and ART from here, re-renders the sprites and patches the sprite filter).
---   A = "HD pixel":  360 px target, nearest, art x2, ordered-dither ground (crisp, fine pixels)
---   B = "Smooth":    540 px target, linear,  art x3, smooth shaded ground / sky, vignette
---   H = "Hybrid":    360 px target, nearest, art x2 REDRAWN (vector -> pixel art, tools/l2art), smooth lit ground and sky,
---                    post (bloom, grade, light shafts, vignette, grain) and the HUD drawn at native resolution
--- Post settings of H (all 0..1; 0 = off): BLOOM glow of bright pixels, SHAFTS moonlight beams, GRADE teal shadows / warm
--- highlights, VIGNETTE, GRAIN film grain. HUD_NATIVE draws the HUD in its own pass at window resolution (integer scale).
+-- GFX: how Level 2 is drawn. The world is drawn straight to the window at its native resolution with linear filtering and
+-- mipmaps (no low-res target); every game number still counts in "design pixels" (VIEW.RT_W = 180 across the screen),
+-- l2_view.K = window px per design px. The art is vector (tools/l2gfx/, docs/art_style.md): after changing it run
+-- `node tools/l2gfx/build.js`. VIGNETTE = darkening of the corners (0 = off), drawn by main/render/l2_post.fp.
 M.GFX = {
-    MODE = "H",
     DEBUG_GROUND = false,   -- when true, renders world grid lines, contact crosses and obstacle height lines
-    A = { RT_W = 360, FILTER = "nearest", ART = 2, SMOOTH = false, VIGNETTE = 0.0,  FOG_STEPS = 8  },
-    B = { RT_W = 540, FILTER = "linear",  ART = 3, SMOOTH = true,  VIGNETTE = 0.38, FOG_STEPS = 32 },
-    H = { RT_W = 360, FILTER = "nearest", ART = 2, SMOOTH = true,  VIGNETTE = 0.26, FOG_STEPS = 24,
-          BLOOM = 0.38, BLOOM_THRESHOLD = 0.9, SHAFTS = 0.10, GRADE = 0.75, GRAIN = 0.022, HUD_NATIVE = true, HUD_DESIGN_W = 180,
-          BOB = 0.7, SWAY = 1, AMBIENT_LEAVES = 10 },   -- run bob (design px), tree sway / bush rustle (0 = off), drifting leaves
+    VIGNETTE = 0.28,
+    FOG_STEPS = 32,         -- fog on sprites is rounded to this many steps (sprites at similar depths batch)
+    BOB = 0.7, SWAY = 1, AMBIENT_LEAVES = 8,   -- run bob (design px), tree sway / bush rustle (0 = off), drifting leaves
 }
-M.GFX.cur = M.GFX[M.GFX.MODE]
+M.GFX.cur = M.GFX
 
--- The low-res frame and the camera. Everything is drawn into a render target GFX.cur.RT_W px wide (height follows the
--- window), in design units VIEW.RT_W wide, then stretched over the window (main/render/tvb.render_script, "pixel_mode").
+-- The frame and the camera. Everything is drawn in design units VIEW.RT_W wide (the height follows the window's aspect),
+-- projected straight onto the window (main/render/tvb.render_script, "l2_mode").
 M.VIEW = {
     RT_W       = 180,
     HERO_Y     = 44,        -- px from the bottom: the hero's feet
@@ -296,7 +288,6 @@ M.VIEW = {
     FAR        = 80,        -- m: farthest billboard
     FOG_NEAR   = 18,        -- m: fog starts
     FOG_FAR    = 72,        -- m: fully fogged (= the horizon colour)
-    FOG_STEPS  = 8,         -- fog on sprites is quantised (pixel-art bands, fewer draw batches)
     PATH_HALF  = 2.6,       -- m: half width of the dirt path
     EDGE_W     = 0.45,      -- m: stony edge beyond it
     LOD_HALF   = 0.55,      -- sprite scale below which the 1/2 size art is used

@@ -12,10 +12,10 @@
 -- material tag "desat") draws it with main/render/post_desat.fp, mixing luminance and colour by the saturation.
 -- The target is resized whenever the window size changes (see ensure_target).
 --
--- Pixel mode (Level 2, message "pixel_mode" { on = bool }): the world (tile + particle predicates) is drawn into a
--- low-res render target (main/level2/l2_view.lua: VIEW.RT_W px wide, height from the window's aspect) with a plain
--- pixel projection (0..w, 0..h, no camera), then the full-window quad main/render/pixel_quad.go (material tag
--- "pixelblit") stretches it over the window with nearest filtering. The GUI is drawn on top as usual.
+-- Level 2 mode (message "l2_mode" { on = bool }): the world (tile + particle predicates) is drawn straight to the window
+-- at its native resolution with the design-unit projection of main/level2/l2_view.lua (0..VIEW.RT_W across, height from
+-- the window's aspect, no camera). Then the full-window quad main/render/l2_post_quad.go (material tag "l2post") lays a
+-- gentle vignette over it (level2_config GFX.VIGNETTE, softer in the eat / caught scene), and the GUI goes on top.
 local l2_view = require "main.level2.l2_view"
 local cfg = require "main.level2.level2_config"
 
@@ -27,8 +27,8 @@ local MSG_USE_STRETCH_PROJ =    hash("use_stretch_projection")
 local MSG_USE_FIXED_PROJ =      hash("use_fixed_projection")
 local MSG_USE_FIXED_FIT_PROJ =  hash("use_fixed_fit_projection")
 local MSG_SET_SATURATION =      hash("set_saturation")
-local MSG_PIXEL_MODE =          hash("pixel_mode")
-local MSG_L2_POST =             hash("l2_post")        -- { mx, my (the moon, 0..1 of the screen), t (s) } for the post look
+local MSG_L2_MODE =             hash("l2_mode")
+local MSG_L2_POST =             hash("l2_post")        -- { calm = 0..1 } the eat / caught scene: a lighter vignette
 
 local DEFAULT_NEAR = -1
 local DEFAULT_FAR =   1
@@ -189,47 +189,9 @@ local function ensure_target(self, w, h)
     end
 end
 
--- Target of the pixel mode: colour only; its filter (level2_config GFX: nearest or linear) is how it is scaled to the window
-local function ensure_pixel_target(self, w, h)
-    if not self.prt then
-        local f = cfg.GFX.cur.FILTER == "linear" and graphics.TEXTURE_FILTER_LINEAR or graphics.TEXTURE_FILTER_NEAREST
-        local color = {
-            format = graphics.TEXTURE_FORMAT_RGBA, width = w, height = h,
-            min_filter = f, mag_filter = f,
-            u_wrap = graphics.TEXTURE_WRAP_CLAMP_TO_EDGE, v_wrap = graphics.TEXTURE_WRAP_CLAMP_TO_EDGE,
-        }
-        self.prt = render.render_target("tvb_pixel", { [graphics.BUFFER_TYPE_COLOR0_BIT] = color })
-        self.prt_w, self.prt_h = w, h
-    elseif self.prt_w ~= w or self.prt_h ~= h then
-        render.set_render_target_size(self.prt, w, h)
-        self.prt_w, self.prt_h = w, h
-    end
-end
-
--- second target of the bloom pass (same size and filter as the first)
-local function ensure_bloom_target(self, w, h)
-    if not self.brt then
-        local f = cfg.GFX.cur.FILTER == "linear" and graphics.TEXTURE_FILTER_LINEAR or graphics.TEXTURE_FILTER_NEAREST
-        local color = {
-            format = graphics.TEXTURE_FORMAT_RGBA, width = w, height = h,
-            min_filter = f, mag_filter = f,
-            u_wrap = graphics.TEXTURE_WRAP_CLAMP_TO_EDGE, v_wrap = graphics.TEXTURE_WRAP_CLAMP_TO_EDGE,
-        }
-        self.brt = render.render_target("tvb_bloom", { [graphics.BUFFER_TYPE_COLOR0_BIT] = color })
-        self.brt_w, self.brt_h = w, h
-    elseif self.brt_w ~= w or self.brt_h ~= h then
-        render.set_render_target_size(self.brt, w, h)
-        self.brt_w, self.brt_h = w, h
-    end
-end
-
-local function draw_pixel_world(self, state)
+local function draw_l2_world(self, state)
     local dw, dh = l2_view.rt_size(state.window_width, state.window_height)           -- design pixels (the world's units)
-    local w, h = l2_view.target_size(state.window_width, state.window_height)         -- target pixels
-    ensure_pixel_target(self, w, h)
-    render.set_render_target(self.prt)
-    render.set_viewport(0, 0, w, h)
-    render.clear(self.pixel_clear)
+    render.set_viewport(0, 0, state.window_width, state.window_height)
     render.set_view(vmath.matrix4())
     render.set_projection(vmath.matrix4_orthographic(0, dw, 0, dh, -1, 1))
     render.set_depth_mask(false)
@@ -239,51 +201,19 @@ local function draw_pixel_world(self, state)
     render.enable_state(graphics.STATE_BLEND)
     render.draw(self.predicates.tile)
     render.draw(self.predicates.particle)
-    local G = cfg.GFX.cur
-    -- bloom: target -> second target (same size), then the second one goes to the screen
-    local src = self.prt
-    if (G.BLOOM or 0) > 0 then
-        ensure_bloom_target(self, w, h)
-        render.set_render_target(self.brt)
-        render.set_viewport(0, 0, w, h)
-        render.set_view(vmath.matrix4())
-        render.set_projection(vmath.matrix4_orthographic(0, 1, 0, 1, -1, 1))
-        local calm = (self.l2_post.calm or 0)
-        self.bloom_constants.params = vmath.vector4(w, h, G.BLOOM * (1 - 0.6 * calm), G.BLOOM_THRESHOLD or 0.9)
-        render.enable_texture("texture_sampler", self.prt, graphics.BUFFER_TYPE_COLOR0_BIT)
-        render.draw(self.predicates.bloom, { constants = self.bloom_constants })
-        render.disable_texture("texture_sampler")
-        src = self.brt
-    end
-    render.set_render_target(render.RENDER_TARGET_DEFAULT)
-    render.set_viewport(0, 0, state.window_width, state.window_height)
-    render.set_view(vmath.matrix4())
-    render.set_projection(vmath.matrix4_orthographic(0, 1, 0, 1, -1, 1))
+    -- the vignette: a unit quad over the window
     local calm = (self.l2_post and self.l2_post.calm) or 0
-    self.pixel_constants.params = vmath.vector4(state.window_width, state.window_height, calm, 0)
-    local k = 1 - 0.7 * calm                                     -- the eat / caught scene: little vignette / grade / grain
-    self.pixel_constants.look = vmath.vector4((G.VIGNETTE or 0) * k, (G.SHAFTS or 0) * (1 - 0.4 * calm), (G.GRADE or 0) * k, (G.GRAIN or 0) * k)
-    local post = self.l2_post
-    self.pixel_constants.moon = vmath.vector4(post.mx, post.my, post.t, state.window_height / state.window_width)
-    render.enable_texture("texture_sampler", src, graphics.BUFFER_TYPE_COLOR0_BIT)
-    render.draw(self.predicates.pixelblit, { constants = self.pixel_constants })
-    render.disable_texture("texture_sampler")
-    -- the HUD: its own pass at window resolution; one HUD pixel = an integer number of window pixels
-    if G.HUD_NATIVE then
-        local hw, hh = l2_view.hud_size(state.window_width, state.window_height)
-        render.set_projection(vmath.matrix4_orthographic(0, hw, 0, hh, -1, 1))
-        render.enable_state(graphics.STATE_BLEND)
-        render.draw(self.predicates.l2hud)
-    end
+    render.set_projection(vmath.matrix4_orthographic(0, 1, 0, 1, -1, 1))
+    self.l2_constants.params = vmath.vector4(cfg.GFX.VIGNETTE * (1 - 0.6 * calm), state.window_height / state.window_width, 0, 0)
+    render.draw(self.predicates.l2post, { constants = self.l2_constants })
 end
 
 function init(self)
-    self.predicates = create_predicates("tile", "gui", "particle", "model", "debug_text", "desat", "pixelblit", "bloom", "l2hud")
+    self.predicates = create_predicates("tile", "gui", "particle", "model", "debug_text", "desat", "l2post")
     self.post_constants = render.constant_buffer()
-    self.pixel_constants = render.constant_buffer()
-    self.bloom_constants = render.constant_buffer()
-    self.l2_post = { mx = 0.27, my = 0.8, t = 0 }
-    self.pixel_clear = { [graphics.BUFFER_TYPE_COLOR0_BIT] = vmath.vector4(0, 0, 0, 1) }
+    self.l2_constants = render.constant_buffer()
+    self.l2_post = { calm = 0 }
+    self.l2_clear = { [graphics.BUFFER_TYPE_COLOR0_BIT] = vmath.vector4(0, 0, 0, 1), [graphics.BUFFER_TYPE_DEPTH_BIT] = 1, [graphics.BUFFER_TYPE_STENCIL_BIT] = 0 }
 
     local state = create_state()
     self.state = state
@@ -307,11 +237,11 @@ function update(self)
     end
 
     local predicates = self.predicates
-    if self.pixel then
+    if self.l2 then
         render.set_depth_mask(true)
         render.set_stencil_mask(0xff)
-        render.clear(state.clear_buffers)
-        draw_pixel_world(self, state)
+        render.clear(self.l2_clear)
+        draw_l2_world(self, state)
         local camera_gui = state.cameras.camera_gui
         render.set_view(camera_gui.view)
         render.set_projection(camera_gui.proj)
@@ -390,8 +320,8 @@ function on_message(self, message_id, message)
         update_clear_color(state, message.color)
     elseif message_id == MSG_L2_POST then
         self.l2_post = message
-    elseif message_id == MSG_PIXEL_MODE then
-        self.pixel = message.on and true or false
+    elseif message_id == MSG_L2_MODE then
+        self.l2 = message.on and true or false
     elseif message_id == MSG_SET_SATURATION then
         state.saturation = math.max(0, math.min(1, message.value or 1))
     elseif message_id == MSG_WINDOW_RESIZED then

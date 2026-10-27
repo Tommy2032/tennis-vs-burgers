@@ -72,4 +72,7 @@ clear_color_alpha = 1.0
 [sprite]
 max_count = 1024
 
+[graphics]
+texture_profiles = /main/level2/l2.texture_profiles
+
 

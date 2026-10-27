@@ -1,0 +1,233 @@
+-- l2_hud.gui_script: the HUD of Level 2 in the style of the Level 1 in-game HUD (main/game.gui): a see-through strip
+-- under the safe area with the ball counter (left, white NotoSans Bold) and "123 / 200 m" (right, green -> yellow ->
+-- red with the progress), the full-width progress bar under it, the combo multiplier in the middle, the pause button,
+-- "CLOSE!" pops, the pause overlay (continue / menu) and the "caught" panel (play again / menu) with the green / slate
+-- buttons of the Level 1 game-over screen. Nodes are created here (main/level2/l2_hud.gui only lists fonts / textures).
+--
+-- Messages from main/level2/l2_hud.lua (the director):  state { d, goal, balls, mult, prog }, combo_pop { mult },
+-- combo_lost { mult }, close { bonus }, over { on }, paused { on }.
+-- To the director (taps on buttons; such taps are consumed here): hud_button { id = "pause" | "resume" | "retry" | "home" }
+local visual = require "main.visual_config"
+local L = require "main.localization"
+local gui_compat = require "main.gui_compat"
+
+local DW, DH = 720, 1280
+local PROGRESS_W, PROGRESS_H = 648, 18
+local GREEN = vmath.vector4(0.18, 0.80, 0.44, 1)       -- Level 1 game-over "play again"
+local SLATE = vmath.vector4(0.20, 0.28, 0.37, 1)       -- ... "main menu"
+local COMBO_COL = {
+    [2] = vmath.vector4(0.831, 0.882, 0.341, 1),        -- Level 1 power-up colours: lime, gold, epic
+    [3] = vmath.vector4(1.000, 0.760, 0.200, 1),
+    [4] = vmath.vector4(1.000, 0.350, 0.500, 1),
+}
+local WHITE = vmath.vector4(1, 1, 1, 1)
+local YELLOW = vmath.vector4(1.0, 0.86, 0.3, 1)
+local LOST = vmath.vector4(0.95, 0.3, 0.25, 1)
+local V3 = vmath.vector3
+
+local function box(pos, size, col, parent)
+    local n = gui.new_box_node(pos, size)
+    gui.set_color(n, col)
+    if parent then gui.set_parent(n, parent) end
+    return n
+end
+
+local function text(pos, s, font, scale, col, pivot, parent)
+    local n = gui.new_text_node(pos, s)
+    gui.set_font(n, font)
+    gui.set_scale(n, V3(scale, scale, 1))
+    gui.set_color(n, col)
+    gui.set_outline(n, visual.HUD_OUTLINE)
+    if pivot then gui.set_pivot(n, pivot) end
+    if parent then gui.set_parent(n, parent) end
+    return n
+end
+
+local function top(n) gui.set_yanchor(n, gui.ANCHOR_TOP) end
+
+local function button(self, id, label_key, col)
+    local b = box(V3(0, 0, 0), V3(340, 84, 0), col)
+    gui.set_texture(b, "l2hud")
+    gui.play_flipbook(b, "btn_round")
+    gui.set_slice9(b, vmath.vector4(28, 28, 28, 28))
+    local t = text(V3(0, 0, 0), L.t(label_key), "ui", 1.4, WHITE, nil, b)
+    gui.set_outline(t, vmath.vector4(0, 0, 0, 0))
+    L.fit(t, 1.4, 300)
+    self.buttons[id] = { node = b, label = t, key = label_key }
+    gui.set_enabled(b, false)
+    return b
+end
+
+local function layout(self)
+    local safe = visual.HUD_SAFE_TOP
+    local y0 = DH - safe                                  -- below the notch
+    gui.set_position(self.strip, V3(DW * 0.5, DH - (safe + visual.HUD_STRIP_H) * 0.5, 0))
+    gui.set_size(self.strip, V3(1600, safe + visual.HUD_STRIP_H, 0))
+    local row1 = y0 - 22
+    gui.set_position(self.ball_icon, V3(52, row1, 0))
+    gui.set_position(self.balls, V3(82, row1, 0))
+    gui.set_position(self.dist, V3(DW - 36, row1, 0))
+    gui.set_position(self.combo, V3(DW * 0.5, row1, 0))
+    gui.set_position(self.prog_bg, V3(DW * 0.5, y0 - visual.HUD_STRIP_H + PROGRESS_H * 0.5 + 2, 0))
+    gui.set_position(self.cbar_bg, V3(DW * 0.5, y0 - visual.HUD_STRIP_H - 22, 0))
+    gui.set_position(self.pause, V3(DW - 62, y0 - visual.HUD_STRIP_H - 56, 0))
+end
+
+local function relabel(self)
+    for _, b in pairs(self.buttons) do
+        gui.set_text(b.label, L.t(b.key))
+        L.fit(b.label, 1.4, 300)
+    end
+    self.last_d = nil
+end
+
+function init(self)
+    gui.set_render_order(2)                                -- under the start fade (l2_fade.gui, 3)
+    L.subscribe()
+    self.buttons = {}
+    self.strip = box(V3(0, 0, 0), V3(1600, 100, 0), visual.HUD_BACK); top(self.strip)
+    self.ball_icon = box(V3(0, 0, 0), V3(46, 46, 0), WHITE); top(self.ball_icon)
+    gui.set_texture(self.ball_icon, "l2hud"); gui.play_flipbook(self.ball_icon, "hud_ball")
+    self.balls = text(V3(0, 0, 0), "0", "hud", 0.8, WHITE, gui.PIVOT_W); top(self.balls)
+    self.dist = text(V3(0, 0, 0), "", "hud", 0.62, GREEN, gui.PIVOT_E); top(self.dist)
+    self.dist_scale = V3(0.62, 0.62, 1)
+    self.combo = text(V3(0, 0, 0), "", "hud", 0.75, WHITE); top(self.combo)
+    self.prog_bg = box(V3(0, 0, 0), V3(PROGRESS_W, PROGRESS_H, 0), vmath.vector4(0, 0, 0, 0.75)); top(self.prog_bg)
+    self.prog = box(V3(-PROGRESS_W * 0.5, 0, 0), V3(0, PROGRESS_H, 0), GREEN, self.prog_bg)
+    gui.set_pivot(self.prog, gui.PIVOT_W)
+    self.cbar_bg = box(V3(0, 0, 0), V3(160, 10, 0), vmath.vector4(0.05, 0.07, 0.10, 0.7)); top(self.cbar_bg)
+    self.cbar = box(V3(-80, 0, 0), V3(0, 10, 0), COMBO_COL[2], self.cbar_bg)
+    gui.set_pivot(self.cbar, gui.PIVOT_W)
+    gui.set_enabled(self.cbar_bg, false)
+    self.pause = box(V3(0, 0, 0), V3(76, 76, 0), WHITE); top(self.pause)
+    gui.set_texture(self.pause, "l2hud"); gui.play_flipbook(self.pause, "hud_pause")
+    self.close = text(V3(DW * 0.5, DH * 0.6, 0), "", "hud", 1.2, WHITE)
+    gui.set_enabled(self.close, false)
+    self.dim = box(V3(DW * 0.5, DH * 0.5, 0), V3(DW * 3, DH * 3, 0), vmath.vector4(0.02, 0.03, 0.08, 0.5))
+    gui.set_enabled(self.dim, false)
+    local r = button(self, "resume", "l2_resume", GREEN); gui.set_position(r, V3(DW * 0.5, DH * 0.5 + 60, 0))
+    local h = button(self, "home", "over_menu", SLATE)
+    local a = button(self, "retry", "over_again", GREEN)
+    self.home_pause_pos, self.home_over_pos = V3(DW * 0.5, DH * 0.5 - 60, 0), V3(DW * 0.5 + 172, 150, 0)
+    gui.set_position(a, V3(DW * 0.5 - 172, 150, 0))
+    gui.set_size(a, V3(320, 84, 0)); gui.set_size(h, V3(320, 84, 0))
+    self.mult, self.state = 1, {}
+    layout(self)
+    msg.post(".", "acquire_input_focus")
+end
+
+function final(self)
+    L.unsubscribe()
+    msg.post(".", "release_input_focus")
+end
+
+local function pop(n, base, k)
+    gui_compat.cancel(n, gui.PROP_SCALE)
+    gui.set_scale(n, base * k)
+    gui.animate(n, gui.PROP_SCALE, base, gui.EASING_OUTBACK, 0.25)
+end
+
+local function show_buttons(self, ids)
+    for id, b in pairs(self.buttons) do gui.set_enabled(b.node, ids[id] == true) end
+end
+
+function on_message(self, message_id, message)
+    if message_id == hash("state") then
+        local d, goal = math.floor(message.d), math.floor(message.goal)
+        if d ~= self.last_d then
+            self.last_d = d
+            gui.set_text(self.dist, L.t("hud_distance", { distance = d, total = goal }))
+            local t = math.max(0, math.min(1, message.d / goal))
+            local col = vmath.vector4(math.min(1, 0.3 + t * 1.6), math.min(1, (1 - t) * 2 + 0.2), 0.3, 1)   -- Level 1: green -> yellow -> red
+            gui.set_color(self.dist, col)
+            gui.set_color(self.prog, col)
+            gui.set_size(self.prog, V3(PROGRESS_W * t, PROGRESS_H, 0))
+            if d > 0 and d % 10 == 0 then pop(self.dist, self.dist_scale, 1.25) end
+        end
+        if message.balls ~= self.last_balls then
+            if self.last_balls and message.balls > self.last_balls then pop(self.ball_icon, V3(1, 1, 1), 1.25) end
+            self.last_balls = message.balls
+            gui.set_text(self.balls, tostring(message.balls))
+        end
+        if message.mult > 1 then
+            gui.set_enabled(self.cbar_bg, true)
+            gui.set_size(self.cbar, V3(160 * math.max(0, math.min(1, message.prog)), 10, 0))
+        end
+    elseif message_id == hash("combo_pop") then
+        self.mult = message.mult
+        gui_compat.cancel(self.combo, gui.PROP_COLOR)
+        gui.set_text(self.combo, "x" .. message.mult)
+        local col = COMBO_COL[message.mult] or WHITE
+        gui.set_color(self.combo, col)
+        gui.set_color(self.cbar, col)
+        pop(self.combo, V3(0.75, 0.75, 1), 1.6)
+        gui.set_enabled(self.cbar_bg, true)
+    elseif message_id == hash("combo_lost") then
+        self.mult = 1
+        gui.set_text(self.combo, "x" .. message.mult)
+        gui.set_color(self.combo, LOST)
+        gui.animate(self.combo, "color.w", 0, gui.EASING_INQUAD, 0.6)
+        gui.set_enabled(self.cbar_bg, false)
+    elseif message_id == hash("close") then
+        local s = L.t("l2_close")
+        if message.bonus and message.bonus > 0 then s = s .. "  +" .. message.bonus end
+        gui.set_text(self.close, s)
+        gui.set_enabled(self.close, true)
+        gui_compat.cancel(self.close, gui.PROP_COLOR)
+        gui.set_color(self.close, YELLOW)
+        gui.set_position(self.close, V3(DW * 0.5, DH * 0.6, 0))
+        pop(self.close, V3(1.2, 1.2, 1), 1.7)
+        gui.animate(self.close, gui.PROP_POSITION, V3(DW * 0.5, DH * 0.6 + 40, 0), gui.EASING_OUTQUAD, 0.85)
+        gui.animate(self.close, "color.w", 0, gui.EASING_INQUAD, 0.35, 0.5, function() gui.set_enabled(self.close, false) end)
+    elseif message_id == hash("over") then
+        self.over = message.on
+        gui.set_enabled(self.dim, message.on)
+        gui.set_color(self.dim, vmath.vector4(0.02, 0.03, 0.08, 0.25))
+        gui.set_enabled(self.pause, not message.on)
+        gui.set_position(self.buttons.home.node, self.home_over_pos)
+        gui.set_size(self.buttons.home.node, V3(320, 84, 0))
+        show_buttons(self, message.on and { retry = true, home = true } or {})
+        if message.on then gui.set_enabled(self.close, false) end
+        if not message.on then gui.set_text(self.combo, ""); gui.set_enabled(self.cbar_bg, false); self.last_balls = nil end
+    elseif message_id == hash("paused") then
+        self.paused = message.on
+        gui.set_enabled(self.dim, message.on)
+        gui.set_color(self.dim, vmath.vector4(0.02, 0.03, 0.08, 0.5))
+        gui.set_position(self.buttons.home.node, self.home_pause_pos)
+        gui.set_size(self.buttons.home.node, V3(340, 84, 0))
+        show_buttons(self, message.on and { resume = true, home = true } or {})
+    elseif message_id == L.MESSAGE then
+        relabel(self)
+    end
+end
+
+local function hit(self, id, x, y)
+    local b = self.buttons[id]
+    return b and gui.is_enabled(b.node) and gui.pick_node(b.node, x, y)
+end
+
+function on_input(self, action_id, action)
+    if action_id ~= hash("touch") or not action.pressed then return false end
+    local x, y = action.x, action.y
+    for _, id in ipairs({ "resume", "retry", "home" }) do
+        if hit(self, id, x, y) then
+            local n = self.buttons[id].node
+            gui.animate(n, gui.PROP_SCALE, V3(0.9, 0.9, 1), gui.EASING_OUTQUAD, 0.08, 0, function()
+                gui.animate(n, gui.PROP_SCALE, V3(1, 1, 1), gui.EASING_OUTQUAD, 0.08)
+            end)
+            msg.post("#director", "hud_button", { id = id })
+            return true
+        end
+    end
+    if not self.over and not self.paused and gui.is_enabled(self.pause) then
+        local p = gui.get_screen_position(self.pause)
+        local s = gui.get_size(self.pause)
+        -- a generous touch area around the pause button
+        if gui.pick_node(self.pause, x, y) or (math.abs(action.screen_x - p.x) < s.x and math.abs(action.screen_y - p.y) < s.y) then
+            pop(self.pause, V3(1, 1, 1), 0.85)
+            msg.post("#director", "hud_button", { id = "pause" })
+            return true
+        end
+    end
+    return false
+end

@@ -6,16 +6,14 @@ components {
   id: "l2_fade"
   component: "/main/level2/l2_fade.gui"
 }
+components {
+  id: "l2_hud"
+  component: "/main/level2/l2_hud.gui"
+}
 embedded_components {
   id: "bb_factory"
   type: "factory"
   data: "prototype: \"/main/level2/l2_billboard.go\"\n"
-  ""
-}
-embedded_components {
-  id: "hud_factory"
-  type: "factory"
-  data: "prototype: \"/main/level2/l2_hud_billboard.go\"\n"
   ""
 }
 embedded_components {
