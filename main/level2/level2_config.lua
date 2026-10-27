@@ -6,7 +6,7 @@
 local M = {}
 
 M.LEVEL2 = {
-    GOAL_M        = 600,     -- the HUD shows "d / GOAL_M m" (the ending at the goal is not built yet: the run goes on)
+    GOAL_M        = 200,     -- the finish: the HUD shows "d / GOAL_M m"; reaching it stops the run and shows the retry / menu panel (no ending scene yet)
     FADE_IN_S     = 0.8,     -- s: the black from Level 1 (the hero runs into the forest) fades out at the start (l2_fade.gui)
     -- speed grows slowly with the distance and stops at MAX
     SPEED_START   = 9.5,     -- m/s
@@ -97,6 +97,11 @@ M.LEVEL2 = {
         EAT_JUMP_PX    = 18,     -- px: the hop before the chomp
     },
 }
+
+-- A log can be drawn as a stream instead (same rules, hitbox and spawn slot: the water band is OBST.log.depth wide, drawn
+-- by l2_ground.fp; the director picks by seed). BANK_M = muddy bank beside the water, REACH_M = how far past the path edge
+-- the water runs into the grass before it fades into the dark, SPLASH_M = a landing this close to the water splashes.
+M.STREAM = { CHANCE = 0.3, BANK_M = 0.35, REACH_M = 3.2, SPLASH_M = 1.0, SLOTS = 3 }
 
 -- Path obstacles (across the whole path). depth = m along the path (the hero collides while the depths overlap);
 -- a log is cleared when his feet are above h, a branch when he slides under it.
@@ -256,6 +261,7 @@ M.SCENERY = {
 -- highlights, VIGNETTE, GRAIN film grain. HUD_NATIVE draws the HUD in its own pass at window resolution (integer scale).
 M.GFX = {
     MODE = "H",
+    DEBUG_GROUND = false,   -- when true, renders world grid lines, contact crosses and obstacle height lines
     A = { RT_W = 360, FILTER = "nearest", ART = 2, SMOOTH = false, VIGNETTE = 0.0,  FOG_STEPS = 8  },
     B = { RT_W = 540, FILTER = "linear",  ART = 3, SMOOTH = true,  VIGNETTE = 0.38, FOG_STEPS = 32 },
     H = { RT_W = 360, FILTER = "nearest", ART = 2, SMOOTH = true,  VIGNETTE = 0.26, FOG_STEPS = 24,
@@ -305,8 +311,9 @@ M.SOUND = {
         start = 0.55, caught = 0.6, click = 0.6,
         rumble = 0.5, growl = 0.55, vine = 0.45, plank = 0.5, stamp = 0.6, stinger_up = 0.45, stinger_calm = 0.4,
         close = 0.6, combo = 0.5, combo_lost = 0.4, sprint = 0.45,
-        music = 0.38, music_hi = 0.34, forest = 0.55,
+        music = 0.38, music_hi = 0.34, forest = 0.55, stream = 0.5, splash = 0.45,
     },
+    STREAM_HEAR_M = 30,       -- the brook's loop fades in as the nearest stream comes within this distance (m)
     STEPS        = 4,         -- step_1..step_N, never the same one twice in a row; one per footfall (2 per stride)
     STEP_PAN     = 0.08,      -- left / right foot
     STEP_JITTER  = 0.06,      -- +- speed (pitch) per step

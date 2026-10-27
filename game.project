@@ -1,6 +1,6 @@
 [project]
 title = Tennis vs Burgers
-version = 0.507
+version = 0.508
 
 [bootstrap]
 main_collection = /main/controller.collectionc
@@ -70,5 +70,6 @@ clear_color_blue = 0.475
 clear_color_alpha = 1.0
 
 [sprite]
-max_count = 512
+max_count = 1024
+
 

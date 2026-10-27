@@ -42,7 +42,7 @@ local PAUSE_KEY = hash("skin_back")
 local Z_GROUND, Z_MOON, Z_TL_FAR, Z_TL_NEAR, Z_FX = -0.99, -0.98, -0.97, -0.96, 0.9
 local PLANT_FAR = 38               -- m: small things get a sprite only this near
 local BRANCH_DRAW_M = 60           -- m of a branch drawn as path
-local POOL_SIZE = 380
+local POOL_SIZE = 480
 local GLOW_POOL_SIZE = 56
 local GX = cfg.GFX.cur
 
@@ -151,7 +151,8 @@ end
 local function visible(base, x, z, mx)
     if z < V.NEAR or z > V.FAR then return false end
     local a = ART.img[base]
-    local sx, _, s = view.project(x, z)
+    if not a then return false end
+    local sx, _, s = view.project(x, 0, z)
     local half = a.w * s * (mx or 1)
     return sx + half > -4 and sx - half < view.w + 4
 end
@@ -159,15 +160,15 @@ end
 local PW_DX, PW_DY = 0, 0          -- a pixel offset for the next place_world (the hero's white outline)
 local PW_SWAY = 0                 -- rad: tilt about the base for the next place_world (trees sway, bushes rustle)
 local function place_world(bb, base, x, z, lift, flip, light, mx, my, zbias, min_k)
-    local sx, sy, s = view.project(x, z)
+    local sx, sy, s = view.project(x, lift or 0, z)
     sx, sy = sx + PW_DX, sy + PW_DY
-    sy = sy + (lift or 0) * V.PX_PER_M * s
     local img, k = base, math.max(s, min_k or 0)
     if HAS_LOD[base] then
         if s < V.LOD_QUARTER then img, k = base .. "_q", s * 4
         elseif s < V.LOD_HALF then img, k = base .. "_h", s * 2 end
     end
     local a = ART.img[img]
+    if not a then return end
     local kx, ky = k * (mx or 1), k * (my or 1)
     local ax = flip and (a.w - a.ax) or a.ax
     local left = view.snap(sx - ax * kx)
@@ -182,6 +183,27 @@ local function place_world(bb, base, x, z, lift, flip, light, mx, my, zbias, min
     pool_m.tint(bb, l, l * 1.02, l * 1.08, fog_at(z))
 end
 
+-- Draws a straight 3D line segment between two world/camera-space points using a pooled sprite
+local function draw_line_3d(self, bb, x1, y1, z1, x2, y2, z2, thick_m, img, r, g, b, zbias)
+    if z1 < V.NEAR or z2 < V.NEAR or z1 > V.FAR or z2 > V.FAR then return false end
+    local sx1, sy1, s1 = view.project(x1, y1, z1)
+    local sx2, sy2, s2 = view.project(x2, y2, z2)
+    local dx, dy = sx2 - sx1, sy2 - sy1
+    local len = math.sqrt(dx * dx + dy * dy)
+    if len < 0.5 then return false end
+    local mx, my = (sx1 + sx2) * 0.5, (sy1 + sy2) * 0.5
+    local z_mid = (z1 + z2) * 0.5
+    local s_mid = (s1 + s2) * 0.5
+    local thick_px = math.max(1, math.floor((thick_m or 0.05) * V.PX_PER_M * s_mid + 0.5))
+    local ang = math.atan2(dy, dx) - math.pi * 0.5
+    pool_m.image(bb, img or "px_rim")
+    pool_m.flip(bb, false)
+    pool_m.place(bb, math.floor(mx) + 0.5, math.floor(my) + 0.5, depth_order(z_mid) + (zbias or 0), thick_px, len)
+    pool_m.rotate(bb, ang)
+    pool_m.tint(bb, r or 0.8, g or 0.75, b or 0.6, fog_at(z_mid))
+    return true
+end
+
 -- ── items (world things with a lazily attached sprite) ───────────────────────────────────────────────────────────────
 -- item = { x, y, img, flip, light, lift, near (only near), kind ("tree" | "obst" | "ball" | "fly" | "glow"), ref }
 local function add(self, it)
@@ -191,9 +213,9 @@ end
 
 local function free(self, it)
     if it.bb then pool_m.rotate(it.bb, 0); pool_m.put(self.pool, it.bb); it.bb = nil end
-    if it.sh then pool_m.put(self.pool, it.sh); it.sh = nil end
+    if it.sh then pool_m.rotate(it.sh, 0); pool_m.put(self.pool, it.sh); it.sh = nil end
     if it.gp then pool_m.put(self.glow_pool, it.gp); it.gp = nil end
-    if it.strips then for k, bb in pairs(it.strips) do pool_m.put(self.pool, bb); it.strips[k] = nil end end
+    if it.strips then for k, bb in pairs(it.strips) do pool_m.rotate(bb, 0); pool_m.put(self.pool, bb); it.strips[k] = nil end end
 end
 
 -- the hero, lit things in the dark of the tunnel and the darkness overlay (Z_DARK) all sit above the overlay
@@ -259,7 +281,11 @@ local function dress_junction(self, seg)
         local lat = -SC.WALL_HALF + rand(0, SC.WALL_STEP)
         while lat < SC.WALL_HALF do
             tree_at(self, seg, len + H + row + rand(-0.4, 0.4), lat, i > 1)
-            lat = lat + SC.WALL_STEP * rand(0.8, 1.2)
+            if i == 1 and math.random() < 0.65 then
+                local bx, by = run_m.point(seg, len + H + row - 0.2, lat + rand(-0.4, 0.4))
+                add(self, { x = bx, y = by, img = (math.random() < 0.5 and "bush_a" or "bush_b"), light = 0.82, kind = "tree", sc = 1.2 })
+            end
+            lat = lat + SC.WALL_STEP * rand(0.75, 1.1)
         end
     end
     for _, side in ipairs({ "left", "right" }) do
@@ -302,6 +328,13 @@ local function dress_junction(self, seg)
     end
 end
 
+-- ~CHANCE of the logs become streams, chosen by the run seed and the log's place (nothing else reads math.random here)
+local function stream_pick(self, o)
+    if _G.L2_TEST and _G.L2_TEST.stream then return true end
+    local h = math.sin(o.s * 12.9898 + self.seed * 0.0137) * 43758.5453
+    return h - math.floor(h) < cfg.STREAM.CHANCE
+end
+
 -- a segment became the current one: its sides (from s_from), obstacles, balls (from ball_from) and its junction
 local function dress_segment(self, seg, s_from, ball_from)
     local spec = seg.spec
@@ -317,7 +350,54 @@ local function dress_segment(self, seg, s_from, ball_from)
         local x, y = run_m.point(seg, o.s, 0)
         local def = OB[o.kind]
         local kind = def.pit and "gap" or def.swing and "pend" or def.appr and "appr" or "obst"
-        add(self, { x = x, y = y, img = o.img, light = 0.95, kind = kind, ref = o, seg = seg, lit = o.kind == "roots" })
+        local lift = 0
+        if o.kind == "log" then lift = -0.02 end
+        if o.kind == "branch" then lift = 0 end     -- trunk arches across path, boulder and root plate rest on ground
+        if o.kind == "roots" then lift = 0 end       -- root legs touch ground, rootlets dangle across path
+        local stream = o.kind == "log" and stream_pick(self, o)
+        if stream then
+            -- the log slot as a stream: same rules and hitbox, the water is drawn into the ground (l2_ground.fp)
+            o.stream = true
+            self.streams[#self.streams + 1] = { x = x, y = y, dx = seg.dx, dy = seg.dy, ref = o }
+        else
+            add(self, { x = x, y = y, img = o.img, light = 0.95, kind = kind, ref = o, seg = seg, lit = o.kind == "roots", lift = lift })
+        end
+        -- support structures & grounding details:
+        if stream then
+            -- stones and tufts overlapping the water's edge, both banks
+            local hw = OB.log.depth * 0.5 + cfg.STREAM.BANK_M
+            for _, d in ipairs({
+                { "rock_a_h", -H - 0.15, hw * 0.4, false }, { "tuft_a", -H + 0.35, -hw * 0.7, false }, { "rock_a_q", -1.1, hw, true },
+                { "tuft_b", H + 0.2, hw * 0.5, true }, { "rock_a_q", H - 0.4, -hw, false }, { "rock_a_h", 0.9, -hw * 1.1, true },
+            }) do
+                local bx, by = run_m.point(seg, o.s + d[3], d[2])
+                add(self, { x = bx, y = by, img = d[1], flip = d[4], light = 0.8, kind = "tree" })
+            end
+        elseif o.kind == "log" then
+            -- dirt / leaves piled at ends of log, extending into grass
+            local lx1, ly1 = run_m.point(seg, o.s, -H - 0.1)
+            local lx2, ly2 = run_m.point(seg, o.s, H + 0.1)
+            add(self, { x = lx1, y = ly1, img = "tuft_a", light = 0.8, kind = "tree" })
+            add(self, { x = lx2, y = ly2, img = "tuft_b", light = 0.8, kind = "tree" })
+        elseif o.kind == "branch" then
+            -- grows from a real tree trunk at path edge (one side)
+            local side = (math.random() < 0.5) and -1 or 1
+            local tx, ty = run_m.point(seg, o.s - 0.2, side * (H + 0.8))
+            add(self, { x = tx, y = ty, img = "oak_a", flip = side < 0, light = 0.85, kind = "tree" })
+            local bx, by = run_m.point(seg, o.s, -side * (H + 0.5))
+            add(self, { x = bx, y = by, img = "rock_a", flip = side > 0, light = 0.8, kind = "tree" })
+        elseif o.kind == "roots" then
+            -- visible tunnel ceiling / arch above the roots
+            local ax, ay = run_m.point(seg, o.s - 0.3, 0)
+            add(self, { x = ax, y = ay, img = "hollow_arch", light = 0.85, kind = "tree" })
+        end
+        -- vine / swinger: trees on both sides from which the overhead beam hangs
+        if def.swing then
+            for _, side in ipairs({ -1, 1 }) do
+                local tx, ty = run_m.point(seg, o.s, side * (H + 1.2))
+                add(self, { x = tx, y = ty, img = "pine_b", flip = side < 0, light = 0.82, kind = "tree" })
+            end
+        end
     end
     -- set-piece dressing (posts of the bridge, the hollow tree, fireflies in the dark, the ambush bushes)
     for _, dc in ipairs(spec.deco or {}) do
@@ -349,6 +429,7 @@ end
 local function hero_frame(self)
     local h, a = self.run.hero, self.art
     if self.eat and self.eat.front and not self.eat.skipped then return a .. "_front_" .. (math.floor(self.eat.t / 0.15) % 2) end
+    if self.run.state == "finish" then return a .. "_run_0" end
     if self.run.state ~= "run" then return a .. "_stumble_" .. (math.floor((self.run.crash_t or 0) / 0.15) % ART.STUMBLE_FRAMES) end
     if h.stumble_t then return a .. "_stumble_" .. (math.floor(h.stumble_t / 0.12) % ART.STUMBLE_FRAMES) end
     local u = hero_m.jump_u(h)
@@ -360,7 +441,7 @@ end
 local function draw_hero(self)
     local h = self.run.hero
     local back = 0
-    if self.run.state ~= "run" then back = -math.min(0.6, (self.run.crash_t or 0) * 3) * 0.5 end   -- bounces back off the trees
+    if self.run.state ~= "run" and self.run.state ~= "finish" then back = -math.min(0.6, (self.run.crash_t or 0) * 3) * 0.5 end   -- bounces back off the trees
     local zb = lit_bias(self, V.CAM_D + back)
     local frame = hero_frame(self)
     PW_DY = -(view.bob or 0)                                   -- the camera bobs, the hero does not
@@ -435,9 +516,18 @@ local function update_chaser(self, dt)
         if c.top < target then c.top = math.min(target, c.top + CH.RISE_PX_S * dt)
         else c.top = math.max(target, c.top - CH.DROP_PX_S * dt) end
         if c.top > CH.HIDDEN_PX + 1 then
-            place_chaser(self, chaser_frame(self), c.top, CH.Z_RUN, math.sin(self.time * 2.6) * 3)
+            local ch_dx = math.sin(self.time * 2.6) * 3
+            place_chaser(self, chaser_frame(self), c.top, CH.Z_RUN, ch_dx)
+            -- shadow at the base of the peek
+            if self.chaser_sh then
+                pool_m.show(self.chaser_sh)
+                pool_m.image(self.chaser_sh, "shadow")
+                pool_m.place(self.chaser_sh, math.floor(view.cx + ch_dx), math.max(2, math.floor(c.top * 0.15)), CH.Z_RUN - 0.001, 3.5, 0.7)
+                pool_m.tint(self.chaser_sh, 0.04, 0.03, 0.08, 0)
+            end
         else
             pool_m.hide(self.chaser)
+            if self.chaser_sh then pool_m.hide(self.chaser_sh) end
         end
         -- the stampede: two more burgers run beside it
         local herd_on = self.run.section.stampede and c.top > CH.HIDDEN_PX + 1
@@ -495,7 +585,7 @@ local function draw_fx(self, dt)
         end
     end
     local e = self.eat
-    local dizzy = self.run.state ~= "run" and self.run.cause ~= "caught" and not (e and e.chomped)
+    local dizzy = self.run.state ~= "run" and self.run.state ~= "finish" and self.run.cause ~= "caught" and not (e and e.chomped)
     for i, bb in ipairs(self.stars) do
         if dizzy then
             local a = self.time * 5 + i * 2.09
@@ -507,6 +597,16 @@ local function draw_fx(self, dt)
             pool_m.hide(bb)
         end
     end
+end
+
+-- the goal (L2.GOAL_M): the run stops, the music fades out, the retry / menu panel comes up
+local function finish_run(self)
+    local run = self.run
+    run.state, run.crash_t = "finish", 0
+    run.hero.stumble_t = nil
+    play("stinger_up")
+    self.snd.music_to = 0
+    hud.set_over(self.hud, true)
 end
 
 local function show_over(self)
@@ -637,6 +737,7 @@ end
 -- ── sky + ground ─────────────────────────────────────────────────────────────────────────────────────────────────────
 local V4 = vmath.vector4
 local OFF = V4(0, 0, 1, 0)
+local OFF0 = V4(0, 0, 0, 0)
 
 local function draw_sky(self)
     local mx = math.floor(view.w * V.MOON.x)
@@ -666,6 +767,42 @@ local function draw_sky(self)
     go.set(G, "gfx", V4(view.K, gx.SMOOTH and 1 or 0, gx.VIGNETTE, 0))
     local hpx, hpy = run_m.hero_pos(self.run)
     go.set(G, "heroP", V4(hpx, hpy, 0, 0))
+    -- water: the nearest log-streams (stm0..2: world x, y, path direction) and the nearest bridge pit (stmG)
+    local near_z = 1e9
+    self.stream_only_z, self.gap_z = 1e9, 1e9
+    do
+        local S, list = self.streams, {}
+        for i = #S, 1, -1 do
+            local _, z = view.to_cam(S[i].x, S[i].y)
+            if z < -14 then table.remove(S, i) else list[#list + 1] = { s = S[i], z = z } end
+        end
+        table.sort(list, function(a, b) return a.z < b.z end)
+        local k = 0
+        for _, e in ipairs(list) do
+            if e.z > -5 and k < cfg.STREAM.SLOTS then
+                go.set(G, "stm" .. k, V4(e.s.x, e.s.y, e.s.dx, e.s.dy))
+                k = k + 1
+                if e.z > 0 then near_z = math.min(near_z, e.z); self.stream_only_z = math.min(self.stream_only_z, e.z) end
+            end
+        end
+        for i = k, cfg.STREAM.SLOTS - 1 do go.set(G, "stm" .. i, OFF0) end
+        local gz, gi = 1e9
+        for _, it in ipairs(self.items) do
+            if it.kind == "gap" and it.seg then
+                local _, z = view.to_cam(it.x, it.y)
+                if z > -5 and z < gz then gz, gi = z, it end
+            end
+        end
+        if gi then
+            go.set(G, "stmG", V4(gi.x, gi.y, gi.seg.dx, gi.seg.dy))
+            if gz > 0 then near_z = math.min(near_z, gz); self.gap_z = gz end
+        else
+            go.set(G, "stmG", OFF0)
+        end
+        local st = cfg.STREAM
+        go.set(G, "stmI", V4(OB.log.depth * 0.5, st.BANK_M, H + V.EDGE_W + st.REACH_M, OB.gap.depth * 0.5))
+    end
+    self.stream_z = near_z
     local L = self.lights or {}
     table.sort(L, function(a, b) return a.z - (a.i < 0 and 30 or 0) < b.z - (b.i < 0 and 30 or 0) end)
     for i = 1, 6 do
@@ -730,22 +867,37 @@ local function draw_appr(self, it)
     end
     local img, lift = o.img, 0
     if o.kind == "roll" then
-        img = "roll_" .. (math.floor(self.time * 12) % 4)
-        lift = math.abs(math.sin(self.time * 7 + it.x)) * 0.12                       -- it bounces on the bumps
-        if live and z < 34 and self.time - (it.dust_at or 0) > 0.09 then               -- and throws dust
+        local roll_d = o.c * math.max(0, o.B - ahead)                                -- distance the log has rolled (m)
+        img = "roll_" .. (math.floor(roll_d * 2.55) % 4)                              -- rotation matched to distance, not time
+        lift = 0                                                                      -- rolling log touches ground continuously
+        if live and z < 34 and self.time - (it.dust_at or 0) > 0.09 then               -- and throws dust at ground contact
             it.dust_at = self.time
-            local sx, sy, s = view.project(cx, z)
+            local sx, sy, s = view.project(cx, 0, z)
             spawn_part(self, "fx_dust", sx + rand(-70, 70) * s, sy + 1, rand(-18, 18), rand(6, 22), -30, 0, 0.5)
         end
-    elseif o.kind == "leap_low" then img = "leaper_run_" .. (math.floor(self.time * 10) % 4); lift = math.abs(math.sin(self.time * 9)) * 0.22
-    else img = "leaper_air"; lift = 1.05 + 0.1 * math.sin(self.time * 5) end
+    elseif o.kind == "leap_low" then
+        img = "leaper_run_" .. (math.floor(self.time * 10) % 4)
+        lift = math.abs(math.sin(self.time * 10)) * 0.08                              -- running footfalls touch ground
+        if live and z < 34 and self.time - (it.dust_at or 0) > 0.14 then               -- dust kicks while running
+            it.dust_at = self.time
+            local sx, sy, s = view.project(cx, 0, z)
+            spawn_part(self, "fx_dust", sx + rand(-4, 4) * s, sy + 1, rand(-10, 10), rand(3, 12), -20, 0, 0.35)
+        end
+    else -- leap_high: jumps from bush along world-space arc
+        img = "leaper_air"
+        local frac = math.max(0, math.min(1, (o.B - ahead) / o.B))
+        lift = math.sin(frac * math.pi) * 1.65                                        -- reaches head height (1.65m) at path center
+    end
     if visible(img, cx, z) then
         if not it.bb then it.bb = pool_m.get(self.pool) end
         if it.bb then local k = (o.kind == "roll") and nil or 1.35; place_world(it.bb, img, cx, z, lift, false, 0.95, k, k, nil) end
         if not it.sh then it.sh = pool_m.get(self.pool) end
         if it.sh then
             local big = o.kind == "roll"
-            place_world(it.sh, "shadow", cx, z - 0.05, 0, false, 1, (big and 5.6 or 2.0) * V.PX_PER_M / 24, big and 1.4 or 1.3, -0.002)
+            local sh_k = big and 5.6 or (o.kind == "leap_high" and math.max(0.65, 2.0 - lift * 0.65) or 2.0)
+            local sh_my = (big and 1.4 or 1.3) * (big and 1 or (sh_k / 2.0))
+            place_world(it.sh, "shadow", cx, z - 0.05, 0, false, 1, sh_k * V.PX_PER_M / 24, sh_my, -0.002)
+            pool_m.tint(it.sh, 0.04, 0.03, 0.08, fog_at(z))   -- dark blue contact shadow
         end
     else
         free(self, it)
@@ -766,19 +918,55 @@ local function draw_pend(self, it)
         play("vine", { pan = math.max(-0.5, math.min(0.5, math.sin(th) * 1.5)) })
     end
     if visible(it.img, x, z) then
+        local is_vine = o.kind == "vine"
+        local ph = is_vine and SW.VINE_PIVOT_M or SW.SWINGER_PIVOT_M
+        local len = is_vine and SW.VINE_LEN_M or SW.SWINGER_LEN_M
+        local bob_x = x + math.sin(th) * len
+        local bob_y = ph - math.cos(th) * len
+        local st = it.strips or {}; it.strips = st
+
+        -- 1. Overhead beam/bough spanning the path between trees on both sides
+        if not st[1] then st[1] = pool_m.get(self.pool) end
+        if st[1] then
+            place_world(st[1], "log_a", x, z, ph, false, 0.82, 1.7, 1.0, 0.001)
+        end
+
+        -- 2. Ropes drawn in world space from overhead anchor to the bob
+        if is_vine then
+            if not st[2] then st[2] = pool_m.get(self.pool) end
+            if st[2] then
+                draw_line_3d(self, st[2], x, ph, z, bob_x, bob_y + 0.35, z, 0.08, "px_rim", 0.55, 0.45, 0.28, 0.002)
+            end
+        else
+            -- Swinger: two ropes (V-shape) from anchor beam to two ends of the swinging log
+            if not st[2] then st[2] = pool_m.get(self.pool) end
+            if not st[3] then st[3] = pool_m.get(self.pool) end
+            if st[2] then
+                draw_line_3d(self, st[2], x - 0.7, ph, z, bob_x - 0.65, bob_y + 0.15, z, 0.06, "px_rim", 0.65, 0.55, 0.38, 0.002)
+            end
+            if st[3] then
+                draw_line_3d(self, st[3], x + 0.7, ph, z, bob_x + 0.65, bob_y + 0.15, z, 0.06, "px_rim", 0.65, 0.55, 0.38, 0.002)
+            end
+        end
+
+        -- 3. The swinging bob sprite
         if not it.bb then it.bb = pool_m.get(self.pool) end
-        local bb = it.bb
-        if bb then
-            local a = ART.img[it.img]
-            local sx, sy, s = view.project(x, z)
-            local ph = (o.kind == "vine") and SW.VINE_PIVOT_M or SW.SWINGER_PIVOT_M
-            local px, py = sx, sy + ph * V.PX_PER_M * s
-            local hs = a.h * s
-            pool_m.image(bb, it.img)
-            pool_m.flip(bb, false)
-            pool_m.place(bb, math.floor(px + math.sin(th) * hs * 0.5) + 0.5, math.floor(py - math.cos(th) * hs * 0.5) + 0.5, depth_order(z), s, s)
-            pool_m.rotate(bb, th)
-            pool_m.tint(bb, 0.95, 0.97, 1.03, fog_at(z))
+        if it.bb then
+            local bsx, bsy, s = view.project(bob_x, bob_y, z)
+            pool_m.image(it.bb, it.img)
+            pool_m.flip(it.bb, false)
+            pool_m.place(it.bb, math.floor(bsx) + 0.5, math.floor(bsy) + 0.5, depth_order(z), s, s)
+            pool_m.rotate(it.bb, th)
+            pool_m.tint(it.bb, 0.95, 0.97, 1.03, fog_at(z))
+        end
+
+        -- 4. Contact shadow on the ground under the bob's current swing position
+        if not it.sh then it.sh = pool_m.get(self.pool) end
+        if it.sh then
+            local sh_w = is_vine and 2.4 or 4.0
+            local sh_h = is_vine and 0.8 or 1.1
+            place_world(it.sh, "shadow", bob_x, z - 0.04, 0, false, 1, sh_w * V.PX_PER_M / 24, sh_h, -0.002)
+            pool_m.tint(it.sh, 0.04, 0.03, 0.08, fog_at(z))
         end
     else
         free(self, it)
@@ -786,8 +974,7 @@ local function draw_pend(self, it)
     return true
 end
 
--- a hole in the bridge: the chasm is drawn by hand as horizontal strips (perspective: each strip as wide as the path is at
--- its depth) between the near and the far edge, with a plank rim on both edges
+-- a hole in the bridge: the chasm is drawn by hand as horizontal strips between near and far edges
 local function draw_gap(self, it)
     local o = it.ref
     local x, z = view.to_cam(it.x, it.y)
@@ -821,12 +1008,85 @@ local function draw_gap(self, it)
         local yb = math.floor(y0 + h * k / n + 0.5)
         local zc = view.fy / (view.horizon - (ya + yb) * 0.5)
         local wall = k > n - math.ceil(n * 0.45)            -- the far side of the hole: its earth wall faces him
-        strip(k, wall and (k % 2 == 0 and "px_wall2" or "px_wall") or (k % 2 == 0 and "px_pit2" or "px_pit"), ya, yb, zc)
+        -- the floor of the ravine is water, drawn into the ground by l2_ground.fp (stmG); only the earth wall is a sprite
+        if wall then strip(k, k % 2 == 0 and "px_wall2" or "px_wall", ya, yb, zc) end
     end
     strip(n + 1, "px_rim", math.floor(y1 + 0.5), math.floor(y1 + 0.5) + 2, z1)                 -- far edge: broken planks
     strip(n + 2, "px_rim2", math.floor(y0 + 0.5) - 2, math.floor(y0 + 0.5), z0)                  -- near edge
-    for k = used + 1, 12 do if st[k] then pool_m.put(self.pool, st[k]); st[k] = nil end end
+
+    -- Bridge deck edge planks & side posts with ropes
+    local p_left = -hw
+    local p_right = hw
+    if not st[n + 3] then st[n + 3] = pool_m.get(self.pool) end
+    if not st[n + 4] then st[n + 4] = pool_m.get(self.pool) end
+    if not st[n + 5] then st[n + 5] = pool_m.get(self.pool) end
+    if not st[n + 6] then st[n + 6] = pool_m.get(self.pool) end
+    if st[n + 3] then place_world(st[n + 3], "post_a", x + p_left, z0, 0, false, 0.9, nil, nil, -0.01) end
+    if st[n + 4] then place_world(st[n + 4], "post_a", x + p_right, z0, 0, true, 0.9, nil, nil, -0.01) end
+    if st[n + 5] then place_world(st[n + 5], "post_a", x + p_left, z1, 0, false, 0.9, nil, nil, -0.01) end
+    if st[n + 6] then place_world(st[n + 6], "post_a", x + p_right, z1, 0, true, 0.9, nil, nil, -0.01) end
+
+    -- Sagging rope lines along the chasm sides between the near and far posts
+    if not st[n + 7] then st[n + 7] = pool_m.get(self.pool) end
+    if not st[n + 8] then st[n + 8] = pool_m.get(self.pool) end
+    if st[n + 7] then draw_line_3d(self, st[n + 7], x + p_left, 0.7, z0, x + p_left, 0.7, z1, 0.05, "px_rim", 0.65, 0.55, 0.38) end
+    if st[n + 8] then draw_line_3d(self, st[n + 8], x + p_right, 0.7, z0, x + p_right, 0.7, z1, 0.05, "px_rim", 0.65, 0.55, 0.38) end
+    used = n + 8
+
+    for k = used + 1, 20 do if st[k] then pool_m.put(self.pool, st[k]); st[k] = nil end end
     return true
+end
+
+-- Debug overlay (GFX.DEBUG_GROUND): world-space ground grid, obstacle contact crosses, height lines
+local function draw_debug_ground(self)
+    local db = self.debug_bbs or {}
+    self.debug_bbs = db
+    if not cfg.GFX.DEBUG_GROUND then
+        for _, bb in pairs(db) do pool_m.hide(bb) end
+        return
+    end
+    local idx = 1
+    local function get_bb()
+        if not db[idx] then db[idx] = pool_m.get(self.pool) end
+        local bb = db[idx]
+        idx = idx + 1
+        return bb
+    end
+
+    -- 1. Path grid lines: crossbars every 4m and longitudinal lines
+    for z = 4, 32, 4 do
+        local bb_x = get_bb()
+        if bb_x then draw_line_3d(self, bb_x, -H, 0, z, H, 0, z, 0.04, "px_rim", 0.2, 0.8, 1.0, 0.05) end
+        local bb_c = get_bb()
+        if bb_c then draw_line_3d(self, bb_c, 0, 0, z, 0, 0, z + 4, 0.03, "px_rim", 0.2, 1.0, 0.4, 0.05) end
+        local bb_l = get_bb()
+        if bb_l then draw_line_3d(self, bb_l, -H, 0, z, -H, 0, z + 4, 0.03, "px_rim", 0.3, 0.7, 0.9, 0.05) end
+        local bb_r = get_bb()
+        if bb_r then draw_line_3d(self, bb_r, H, 0, z, H, 0, z + 4, 0.03, "px_rim", 0.3, 0.7, 0.9, 0.05) end
+    end
+
+    -- 2. Obstacle ground contact cross & height line
+    for _, it in ipairs(self.items) do
+        if it.ref and (it.kind == "obst" or it.kind == "appr" or it.kind == "pend" or it.kind == "gap") then
+            local x, z = view.to_cam(it.x, it.y)
+            if z > V.NEAR and z < 36 then
+                local h_world = (it.ref.h or (it.lift or 0))
+                if it.kind == "pend" then h_world = (it.ref.kind == "vine" and SW.VINE_PIVOT_M or SW.SWINGER_PIVOT_M) end
+                -- Ground contact cross (X and Z arms)
+                local bb_x = get_bb()
+                if bb_x then draw_line_3d(self, bb_x, x - 0.4, 0, z, x + 0.4, 0, z, 0.06, "px_rim", 1.0, 0.3, 0.3, 0.06) end
+                local bb_z = get_bb()
+                if bb_z then draw_line_3d(self, bb_z, x, 0, z - 0.4, x, 0, z + 0.4, 0.06, "px_rim", 1.0, 0.3, 0.3, 0.06) end
+                -- Vertical line to world height
+                if h_world and h_world > 0.05 then
+                    local bb_h = get_bb()
+                    if bb_h then draw_line_3d(self, bb_h, x, 0, z, x, h_world, z, 0.04, "px_rim", 1.0, 0.9, 0.2, 0.06) end
+                end
+            end
+        end
+    end
+
+    for k = idx, #db do pool_m.hide(db[k]) end
 end
 
 -- every item: drop it far behind, attach / free its sprite by visibility, draw
@@ -922,9 +1182,11 @@ local function draw_items(self)
                 if it.kind == "obst" or it.kind == "ball" then
                     if not it.sh then it.sh = pool_m.get(self.pool) end
                     if it.sh then
-                        local wm = it.kind == "ball" and 0.4 or 6.2
-                        local my = it.kind == "ball" and 0.8 or ((it.img == "branch_a" or it.img == "roots_a") and 2.5 or 1.4)
-                        place_world(it.sh, "shadow", x, z - 0.05, 0, false, 1, wm * V.PX_PER_M / 24, my, -0.002)
+                        local elevated = it.img == "branch_a" or it.img == "roots_a"
+                        local wm = it.kind == "ball" and 0.4 or (elevated and 8.0 or 6.2)
+                        local sh_my = it.kind == "ball" and 0.8 or (elevated and 1.6 or 1.8)
+                        place_world(it.sh, "shadow", x, z - 0.05, 0, false, 1, wm * V.PX_PER_M / 24, sh_my, -0.002)
+                        pool_m.tint(it.sh, 0.04, 0.03, 0.08, fog_at(z))   -- dark blue, ~35% opacity
                     end
                 elseif it.kind == "tree" and z < 30 and z > 2 and not (it.img == "root_a" or it.img == "leaves_a" or it.img == "tuft_b") then
                     -- a soft contact shadow, thrown away from the moon (to the right)
@@ -938,6 +1200,7 @@ local function draw_items(self)
                         else                    -- a bush / rock: a small soft patch
                             place_world(it.sh, "shadow", x + 0.12, z - 0.02, 0, false, 1, math.max(0.5, a.w * 0.7 * k / 24), 0.7, -0.002)
                         end
+                        pool_m.tint(it.sh, 0.05, 0.04, 0.09, fog_at(z))   -- dark blue contact shadow
                     end
                 end            else
                 free(self, it)
@@ -945,12 +1208,14 @@ local function draw_items(self)
             i = i + 1
         end
     end
+    draw_debug_ground(self)
 end
 
 -- ── run lifecycle ────────────────────────────────────────────────────────────────────────────────────────────────────
 local function start_run(self)
     if self.items then for _, it in ipairs(self.items) do free(self, it) end end
     self.items = {}
+    self.streams = {}
     self.seed = os.time() % 100000 + math.random(1000)
     math.randomseed(self.seed)
     self.run = run_m.new(self.seed)
@@ -960,6 +1225,8 @@ local function start_run(self)
     self.shake_t = 0
     for _, p in ipairs(self.parts) do p.on = false; pool_m.hide(p.bb) end
     for _, bb in ipairs({ self.chaser, self.racket, self.burp }) do pool_m.hide(bb) end
+    if self.chaser_sh then pool_m.hide(self.chaser_sh) end
+    if self.debug_bbs then for _, bb in pairs(self.debug_bbs) do pool_m.hide(bb) end end
     pool_m.show(self.hero_bb); pool_m.show(self.hero_sh)
     dress_segment(self, self.run.seg, -V.CAM_D - 4, 0)
     hud.set_over(self.hud, false)
@@ -1021,6 +1288,16 @@ local function on_events(self, evs)
             local fast = h.slide_t ~= nil                         -- a fast fall: lands straight into a slide
             self.shake_t = math.max(self.shake_t, fast and JU.FASTFALL_SHAKE_S or JU.LAND_SHAKE_S)
             for i = 1, JU.DUST do spawn_part(self, "fx_dust", view.cx + rand(-9, 9), V.HERO_Y - 2, (i % 2 == 0 and 1 or -1) * rand(12, 34), rand(4, 16), -22, 0, 0.45) end
+            -- landing at the edge of a stream: a small splash (a few droplets)
+            local hx, hy = run_m.hero_pos(self.run)
+            local reach = OB.log.depth * 0.5 + cfg.STREAM.BANK_M + cfg.STREAM.SPLASH_M
+            for _, s in ipairs(self.streams) do
+                if math.abs((hx - s.x) * s.dx + (hy - s.y) * s.dy) < reach then
+                    play("splash", { speed = rand(0.9, 1.15) })
+                    for i = 1, 9 do spawn_part(self, "px_white", view.cx + rand(-8, 8), V.HERO_Y + 1, (i % 2 == 0 and 1 or -1) * rand(6, 30), rand(26, 60), -230, 0, 0.5) end
+                    break
+                end
+            end
         elseif e.id == "ball" then
             ball_sound(self)
             for i = 1, JU.BALL_SPARKS do
@@ -1053,9 +1330,10 @@ function init(self)
     self.hero_sh = pool_m.get(self.pool)
     self.hero_bb = pool_m.get(self.pool)
     self.chaser, self.racket, self.burp = pool_m.get(self.pool), pool_m.get(self.pool), pool_m.get(self.pool)
+    self.chaser_sh = pool_m.get(self.pool)                               -- shadow under the chasing burger
     self.herd = { pool_m.get(self.pool), pool_m.get(self.pool) }     -- the stampede: two more burgers beside the chaser
     self.dark = pool_m.get(self.pool)                                  -- the tunnel's darkness overlay
-    pool_m.hide(self.herd[1]); pool_m.hide(self.herd[2]); pool_m.hide(self.dark)
+    pool_m.hide(self.herd[1]); pool_m.hide(self.herd[2]); pool_m.hide(self.dark); pool_m.hide(self.chaser_sh)
     self.dark_n, self.plank_t, self.stamp_t = 0, 0, 0
     self.hero_o = {}                                                   -- the white outline of a "CLOSE!" (4 copies of the hero)
     for i = 1, 4 do self.hero_o[i] = pool_m.get(self.pool); pool_m.hide(self.hero_o[i]) end
@@ -1072,8 +1350,18 @@ function init(self)
     layout(self)
     audio.apply()
     play("forest")
+    play("stream", { gain = 0 })
     msg.post("#l2_fade", "fade_in", { t = L2.FADE_IN_S })   -- the black of Level 1's ending lifts (l2_fade.gui)
     start_run(self)
+    if _G.L2_TEST then
+        if _G.L2_TEST.bot then
+            local bot_m = require "main.level2.l2_bot"
+            self.bot = bot_m.new(_G.L2_TEST.seed or 1, { react = 0.5, turn_spread = 0.05, jitter = 0.02 })
+        end
+        if _G.L2_TEST.debug_ground then
+            cfg.GFX.DEBUG_GROUND = true
+        end
+    end
 end
 
 local function set_paused(self, on)
@@ -1082,6 +1370,7 @@ local function set_paused(self, on)
     pcall(sound.pause, "#snd_music", on)
     pcall(sound.pause, "#snd_music_hi", on)
     pcall(sound.pause, "#snd_forest", on)
+    pcall(sound.pause, "#snd_stream", on)
 end
 
 function final(self)
@@ -1096,12 +1385,34 @@ function update(self, dt)
     if self.hud_native then self.hud_frame.w, self.hud_frame.h = view.hud_size(ww, wh) else self.hud_frame.w, self.hud_frame.h = view.w, view.h end
     local run = self.run
     if not self.hud.paused then
+        if self.bot and run.state == "run" then
+            local bot_m = require "main.level2.l2_bot"
+            bot_m.step(self.bot, run)
+        end
+        if _G.L2_TEST and _G.L2_TEST.sprint and run.state == "run" then
+            run.sprint = 1.0
+        end
+        if _G.L2_TEST then
+            if not self.last_log_d or (run.d - self.last_log_d) >= 0.5 then
+                self.last_log_d = run.d
+                print(string.format("TMPTEST L2 d=%.1f s=%.1f v=%.1f sp=%.2f sw=%s st=%s", run.d, run.s, run.v, run.sprint, self.swing and "1" or "0", run.state))
+            end
+        end
+        if _G.L2_TEST and _G.L2_TEST.freeze and not self.frozen and run.state == "run" then   -- TMPTEST: ?freeze=mid|close|jump|bridge pauses the page on a stream / ravine shot
+            local f, sz, gz = _G.L2_TEST.freeze, (self.stream_only_z or 99) - V.CAM_D, (self.gap_z or 99) - V.CAM_D
+            if (f == "mid" and sz > 13 and sz < 15) or (f == "close" and sz > 3 and sz < 4) or (f == "jump" and math.abs(sz) < 0.4 and run.hero.y > 0.3)
+                or (f == "bridge" and gz > 4 and gz < 5) then
+                self.frozen = true
+                pcall(html5.run, "window.__frozen=1;Module.pauseMainLoop()")
+            end
+        end
         local gdt = dt                                   -- game time: a "CLOSE!" slows it to SLOWMO_K for SLOWMO_S (real s)
         if self.slow_t > 0 then gdt = dt * JU.SLOWMO_K; self.slow_t = self.slow_t - dt end
         if self.flash_t > 0 then self.flash_t = self.flash_t - dt end
         self.time = self.time + gdt
         on_events(self, run_m.update(run, gdt))
         hero_sounds(self)
+        if run.state == "run" and run.d >= L2.GOAL_M then finish_run(self) end
         do
             local hh = run.hero
             if hh.slide_t and not self.was_sliding and run.state == "run" then
@@ -1202,6 +1513,10 @@ function update(self, dt)
     local hx, hy = run_m.hero_pos(run)
     view.set_camera(hx - math.cos(self.cam_ang) * V.CAM_D, hy - math.sin(self.cam_ang) * V.CAM_D, self.cam_ang)
     draw_sky(self)
+    do   -- the brook: quiet far away, louder as the nearest stream / ravine comes closer (it is behind him once past)
+        local k = math.max(0, 1 - math.max(self.stream_z or 1e9, 0) / SND.STREAM_HEAR_M)
+        pcall(sound.set_gain, "#snd_stream", SND.GAIN.stream * k * k * (run.state == "run" and 1 or 0.3))
+    end
     draw_items(self)
     if self.hero_bb.on then draw_hero(self) end
     if not self.hud.paused then

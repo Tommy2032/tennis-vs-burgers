@@ -58,3 +58,6 @@ desktop.ini
 
 # --- Старые бэкапы (история теперь в git) ---
 /backup_before_chomp.zip
+
+# Defold bob (large, local tool)
+tools/bob.jar

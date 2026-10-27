@@ -91,12 +91,25 @@ end
 function init(self)
     msg.post(".", "acquire_input_focus")
     self.current_proxy = nil
-    -- TMPTEST: html5 ?l1&from=<state>&seed=N&z=0.5 starts Level 1 directly (remove before release)
+    -- TMPTEST: html5 ?l1 or ?l2 starts Level directly (remove before release)
     local q = html5 and html5.run("location.search") or ""
+    print("LOADER INIT location.search=" .. tostring(q))
     if q:find("l1") then
         _G.L1_TEST = { from = q:match("from=([%w_]+)"), seed = tonumber(q:match("seed=(%d+)")), z = tonumber(q:match("z=([%d%.]+)")), auto = q:find("auto") ~= nil }
         require("main.game_mode").set("level1", 1)
         msg.post("#", "show_level1")
+        return
+    elseif q:find("l2") then
+        _G.L2_TEST = {
+            bot = q:find("bot") ~= nil or q:find("auto") ~= nil,
+            seed = tonumber(q:match("seed=(%d+)")),
+            sprint = q:find("sprint") ~= nil,
+            debug_ground = q:find("debug") ~= nil,
+            stream = q:find("stream") ~= nil,    -- every log is a stream
+            freeze = q:match("freeze=(%w+)"),    -- see level2_director: pause on a shot
+        }
+        require("main.game_mode").set("level2", 2)
+        msg.post("#", "show_level2")
         return
     end
     msg.post("#", "show_menu")

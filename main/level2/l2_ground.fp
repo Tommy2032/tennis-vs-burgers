@@ -32,6 +32,11 @@ uniform fs_uniforms
     highp vec4 lt5;    // local lights: world x, y, radius, intensity (< 0 = warm)
     highp vec4 heroP;   // the hero on the ground: world x, y
     highp vec4 gfx;    // level2_config GFX: target pixels per design pixel (K), smooth shading (0/1), vignette
+    highp vec4 stm0;    // streams (a log drawn as water): world x, y, path direction x, y; (0, 0, 0, 0) = off
+    highp vec4 stm1;
+    highp vec4 stm2;
+    highp vec4 stmG;    // the bridge pit (the ravine floor is water): same layout
+    highp vec4 stmI;    // stream half depth (m), bank width (m), lateral reach (m from the path axis), pit half depth (m)
 };
 
 const vec3 SKY_TOP  = vec3(0.051, 0.067, 0.090);
@@ -136,6 +141,80 @@ vec3 ground_light(highp vec2 P, highp vec4 l, float th)
     return c * k * abs(l.w);
 }
 
+
+// ---- water: a stream band across the path (and the ravine floor under the bridge), drawn into the ground
+const vec3 W_DEEP  = vec3(0.030, 0.075, 0.175);    // dark navy in the middle ...
+const vec3 W_SHAL  = vec3(0.090, 0.290, 0.390);    // ... teal-blue near the banks
+const vec3 W_CREST = vec3(0.300, 0.540, 0.680);
+const vec3 FOAM    = vec3(0.800, 0.900, 0.950);
+const vec3 MUD_D   = vec3(0.070, 0.052, 0.042);
+const vec3 MUD_L   = vec3(0.150, 0.110, 0.078);
+
+// s = (centre x, y, path direction x, y); hw = half depth of the water along the path, bank = muddy bank beyond it,
+// reach = lateral limit from the path axis (streams fade into the dark there, the pit stops hard at the rim)
+vec3 water_layer(vec3 col, highp vec2 P, highp vec2 p, highp vec4 s, float hw, float bank, float reach, float fp, float th, bool pit)
+{
+    if (dot(s.zw, s.zw) < 0.5) return col;
+    highp vec2 d = P - s.xy;
+    highp float al = dot(d, s.zw);                    // m along the path from the middle of the water
+    highp float ac = dot(d, vec2(s.w, -s.z));         // m across the path = along the stream
+    if (abs(al) > hw + bank + 0.6) return col;
+    float lat = abs(ac);
+    float lf = pit ? (lat < reach ? 1.0 : 0.0) : 1.0 - smoothstep(reach - 3.2, reach, lat);
+    if (lf <= th) return col;                          // the water thins out into the dark in dithered steps
+    float t = misc.x;
+    float detail = clamp(1.0 - fp * 9.0, 0.0, 1.0);
+    float wob = (vnoise(vec2(ac * 1.4, 4.0)) - 0.5) * 0.16 + (vnoise(vec2(ac * 5.0, 9.0)) - 0.5) * 0.05;
+    float u = abs(al + wob);
+    if (u > hw + bank) return col;
+    float aa = max(fp * 1.1, 0.012);
+    vec2 camx = vec2(cam.w, -cam.z);
+    vec2 camz = cam.zw;
+    float dark = mix(0.40, 1.0, smoothstep(0.0, 0.8, lf));
+    if (u > hw) {
+        // muddy bank with a few wet pebbles, darker by the water
+        vec3 mud = mix(MUD_D, MUD_L, floor(fbm(P * 7.0, fp) * 3.0 + th) / 3.0);
+        mud *= mix(0.6, 1.0, smoothstep(0.0, bank, u - hw));
+        vec2 pb = stones(P * 9.0, 0.12, 0.26, 0.30, aa * 9.0, camx, camz);
+        mud = mix(mud, pb.y > 0.5 ? vec3(0.50, 0.46, 0.38) : vec3(0.30, 0.28, 0.24), pb.x * detail);
+        return mix(col, mud * dark, 1.0);
+    }
+    float tt = clamp(u / hw, 0.0, 1.0);                // 0 middle, 1 at the bank
+    vec3 w = mix(W_DEEP, W_SHAL, smoothstep(0.25, 1.0, tt) * (pit ? 0.35 : 1.0));
+    // slow flow sideways across the path: scrolling ripples, posterised; crests catch the moon
+    highp vec2 q = vec2(ac * 2.2 - t * 0.55, al * 7.0);
+    float rp = fbm(q, fp * 2.0);
+    float rpq = floor(rp * 4.0 + th) / 4.0;
+    w *= 0.82 + 0.4 * rpq;
+    float crest = step(0.64, fbm(q * 1.7 + 4.0, fp * 2.0));
+    w = mix(w, W_CREST, crest * 0.55 * (1.0 - 0.4 * tt));
+    // the moon's streak, shimmering with the ripples
+    float shim = (vnoise(vec2(ac * 3.0 - t * 0.8, al * 9.0)) - 0.5) * 7.0;
+    float dxm = abs(p.x + shim - fogp.z);
+    float streak = step(dxm, 2.4 + 2.2 * step(0.5, fract(t * 0.45 + ac * 0.8))) * (1.0 - smoothstep(5.0, 9.0, dxm));
+    w = mix(w, vec3(0.86, 0.92, 1.0), streak * (pit ? 0.4 : 0.85) * (0.55 + 0.45 * rpq));
+    // foam lines along the banks, and a stone or two with foam around it
+    float fn = vnoise(vec2((ac - t * 0.35) * 3.5, u * 8.0));
+    float foam = step(hw - u, 0.07 + 0.05 * fn) * step(0.4, fn);
+    if (!pit) {
+        highp float cid = floor(ac / 2.1);
+        if (hash12(vec2(cid, 5.0)) > 0.45) {
+            highp vec2 c = vec2((cid + 0.25 + 0.5 * hash12(vec2(cid, 7.0))) * 2.1, (hash12(vec2(cid, 2.0)) - 0.5) * hw * 0.8);
+            highp vec2 dc = vec2(ac - c.x, al - c.y);
+            float dd = length(dc);
+            float rad = max(0.10, aa);
+            float ring = step(dd, rad + 0.11) * step(0.4, vnoise(dc * 22.0 + vec2(-t * 1.2, 0.0)));
+            foam = max(foam, ring * (1.0 - step(dd, rad)));
+            w = mix(w, dot(dc, vec2(-0.5, 0.8)) > 0.0 ? STONE * 1.3 : STONE * 0.7, step(dd, rad));
+        }
+    }
+    w = mix(w, FOAM, foam * 0.85);
+    highp float hd = length(P - heroP.xy);
+    float hring = step(0.55, sin((hd - t * 1.7) * 11.0)) * (1.0 - smoothstep(0.35, 1.5, hd)) * step(hd, 1.5);
+    w = mix(w, vec3(0.78, 0.88, 1.0), hring * 0.5);
+    return w * dark;
+}
+
 // the forest floor, drawn pixel-sharp: hard edges, posterised noise, flat-shaded pebbles, leaves and grass blades
 vec3 smooth_ground(highp vec2 P, highp vec2 best, float z, float fp, highp float xs, highp vec2 p)
 {
@@ -220,6 +299,11 @@ vec3 smooth_ground(highp vec2 P, highp vec2 best, float z, float fp, highp float
         float vein = step(abs(r.y), 0.02);
         col = mix(col, lc * (1.0 - 0.3 * vein), step(e, 1.0) * detail);
     }
+    // ---- water on top: the streams and the ravine floor
+    col = water_layer(col, P, p, stm0, stmI.x, stmI.y, stmI.z, fp, th, false);
+    col = water_layer(col, P, p, stm1, stmI.x, stmI.y, stmI.z, fp, th, false);
+    col = water_layer(col, P, p, stm2, stmI.x, stmI.y, stmI.z, fp, th, false);
+    col = water_layer(col, P, p, stmG, stmI.w, 0.12, misc.z + misc.w + 0.25, fp, th, true);
     // ---- local lights (fireflies, lanterns), then the moonlight from the left
     col += (col * 0.8 + 0.02) * 0.6 * (ground_light(P, lt0, th) + ground_light(P, lt1, th) + ground_light(P, lt2, th)
                                        + ground_light(P, lt3, th) + ground_light(P, lt4, th) + ground_light(P, lt5, th));

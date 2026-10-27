@@ -347,6 +347,20 @@ def _jump():
     return x
 
 
+@sfx("l2_splash", 113, "sfx")
+def _splash():
+    # a small splash: a wet burst of filtered noise, a short "bloop" and a few droplets falling back
+    x = np.zeros(N(0.45))
+    n = N(0.18)
+    mix(x, bp(noise(n), 1800, 0.8) * env_ad(n, 0.004, 0.09), 0, 0.9)
+    mix(x, bp(noise(n), 4200, 1.2) * env_ad(n, 0.002, 0.05), 0.01, 0.5)
+    mix(x, sine(np.linspace(520, 260, N(0.09)), N(0.09)) * env_ad(N(0.09), 0.003, 0.05), 0.02, 0.35)
+    for at in (0.12, 0.19, 0.27, 0.33):
+        m = N(0.04)
+        mix(x, sine(np.linspace(1500 + 900 * R.random(), 800, m), m) * env_ad(m, 0.002, 0.02), at, 0.22)
+    return x
+
+
 @sfx("l2_land", 111, "sfx")
 def _land():
     x = np.zeros(N(0.2))
@@ -765,7 +779,26 @@ def forest():
     return st / np.max(np.abs(st)) * 0.84
 
 
-LOOPS = [("l2_music_loop", 200, music), ("l2_forest_loop", 201, forest), ("l2_music_hi_loop", 202, music_hi)]
+def stream():
+    """A shallow brook, 6 s mono loop (rendered circularly): a bed of band-passed noise with a slow swell, plus small
+    bubbling plinks. Mono, so the director can pan / fade it with the distance."""
+    D = 6.0
+    n = N(D)
+    bed = circ(noise(n), lambda s: lp(hp(s, 220), 3400)) * 0.5
+    bed += circ(noise(n), lambda s: bp(s, 1100, 0.7)) * 0.6
+    swell = 0.75 + 0.25 * np.sin(2 * np.pi * np.arange(n) / n * 3 + 0.8) + 0.12 * np.sin(2 * np.pi * np.arange(n) / n * 7)
+    x = bed * swell
+    for _ in range(26):
+        at = R.random() * D
+        m = N(0.05)
+        f = 700 + 1500 * R.random()
+        plink = sine(np.linspace(f, f * 1.5, m), m) * env_ad(m, 0.002, 0.03)
+        mix_circ(x, plink, at, 0.05 + 0.05 * R.random())
+    x = circ(x, lambda s: hp(s, 120))
+    return x / np.max(np.abs(x)) * 0.8
+
+
+LOOPS = [("l2_music_loop", 200, music), ("l2_forest_loop", 201, forest), ("l2_music_hi_loop", 202, music_hi), ("l2_stream_loop", 203, stream)]
 
 
 def main(args):

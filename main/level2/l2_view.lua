@@ -91,8 +91,21 @@ function M.to_cam(px, py)
     return rx * M.hy - ry * M.hx, rx * M.hx + ry * M.hy
 end
 
-function M.project(x, z)
-    return M.cx + x * M.fx / z, M.horizon - M.fy / z, M.zoom * V.CAM_D / z
+-- Unified projection: world lateral x (m), height above ground y (m), distance in front of camera z (m)
+-- If called with 2 arguments (x, z), y defaults to 0 (ground level).
+-- Returns screen x (px), screen y (px), scale
+function M.project(x, y, z)
+    if not z then z = y; y = 0 end
+    local sx = M.cx + x * M.fx / z
+    local sy = M.horizon - (M.fy - (y or 0) * M.fx) / z
+    local s = M.zoom * V.CAM_D / z
+    return sx, sy, s
+end
+
+-- camera space of a world point: x m to the right, z m in front
+function M.project_world(wx, wy, h)
+    local cx, cz = M.to_cam(wx, wy)
+    return M.project(cx, h or 0, cz)
 end
 
 M.setup(720, 1280)

@@ -142,7 +142,7 @@ nodes {
     z: 0.055
   }
   type: TYPE_TEXT
-  text: "version 0.5 - brushed silver"
+  text: "version 0.5 - continental silver"
   font: "system_font"
   id: "version_shadow"
   parent: "content_container"
@@ -166,7 +166,7 @@ nodes {
     z: 1
   }
   type: TYPE_TEXT
-  text: "version 0.5 - brushed silver"
+  text: "version 0.5 - continental silver"
   font: "system_font"
   id: "version_label"
   parent: "content_container"

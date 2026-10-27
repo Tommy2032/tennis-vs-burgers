@@ -361,6 +361,30 @@ embedded_components {
   ""
 }
 embedded_components {
+  id: "snd_stream"
+  type: "sound"
+  data: "sound: \"/assets/audio/l2_stream_loop.ogg\"\n"
+  "looping: 1\n"
+  "group: \"l2_amb\"\n"
+  "gain: 1.0\n"
+  "pan: 0.0\n"
+  "speed: 1.0\n"
+  "loopcount: 0\n"
+  ""
+}
+embedded_components {
+  id: "snd_splash"
+  type: "sound"
+  data: "sound: \"/assets/audio/l2_splash.wav\"\n"
+  "looping: 0\n"
+  "group: \"l2_sfx\"\n"
+  "gain: 1.0\n"
+  "pan: 0.0\n"
+  "speed: 1.0\n"
+  "loopcount: 0\n"
+  ""
+}
+embedded_components {
   id: "snd_rumble"
   type: "sound"
   data: "sound: \"/assets/audio/l2_rumble.wav\"\n"
