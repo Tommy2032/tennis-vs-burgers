@@ -1,0 +1,96 @@
+images {
+  image: "/assets/cutscenes/level2_cabin/extc_tom_run_0.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/extc_tom_run_1.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/extc_tom_run_2.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/extc_tom_run_3.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/extc_tom_run_4.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/extc_tom_run_5.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/extc_tom_run_6.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/extc_tom_run_7.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/extc_tom_jump.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/extc_tom_grab.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/extc_tom_yank.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/extc_tom_dive.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/extc_bg_run_0.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/extc_bg_run_1.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/extc_bg_run_2.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/extc_bg_run_3.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/extc_bg_run_4.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/extc_bg_run_5.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/extc_bg_skid.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/extc_bg_stunned.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/extc_bg_rattle_0.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/extc_bg_rattle_1.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/extc_bg_pull.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/extc_bg_bang_0.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/extc_bg_bang_1.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/extc_bg_bash_wind.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/extc_bg_bash_hit.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/extc_bg_bash_bounce.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/extc_bg_angry_0.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/extc_bg_angry_1.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/extc_bg_peek.png"
+}
+margin: 0
+extrude_borders: 2
+inner_padding: 0

@@ -3,6 +3,8 @@
 -- Render order 3: over the world, like Level 1's fade.
 -- Messages from main/level2/level2_director.script:
 --   "fade_in" { t }   the black layer goes to alpha 0 in t seconds
+--   "whip" { t, alpha }  the swing to the cabin (main/cutscenes/level2_cabin/l2cabin_trail.lua): speed lines and a dark wash build
+--                        up (ease-in) over t seconds; the side-view scene (level2_cabin_ext) opens on the same look and settles
 local FADE_ORDER = 3
 
 function init(self)
@@ -11,8 +13,26 @@ function init(self)
     gui.set_color(self.fade, vmath.vector4(0, 0, 0, 1))
 end
 
+local STREAKS = 18
+
+local function whip(self, t, alpha)
+    local wash = gui.new_box_node(vmath.vector3(360, 640, 0), vmath.vector3(720 * 3, 1280 * 3, 0))
+    gui.set_color(wash, vmath.vector4(0.03, 0.04, 0.09, 0))
+    gui.animate(wash, "color.w", alpha * 0.7, gui.EASING_INCUBIC, t)
+    for i = 1, STREAKS do
+        local len = 380 + (i * 97) % 360
+        local n = gui.new_box_node(vmath.vector3(360 + ((i * 137) % 700) - 350 + 500, 60 + ((i * 211) % 1160), 0), vmath.vector3(len, 4 + (i * 7) % 8, 0))
+        local k = 0.5 + (i % 5) * 0.25
+        gui.set_color(n, vmath.vector4(0.86, 0.92, 1, 0))
+        gui.animate(n, "color.w", alpha * k, gui.EASING_INCUBIC, t)
+        gui.animate(n, "position.x", gui.get_position(n).x - 700 * k, gui.EASING_INCUBIC, t)
+    end
+end
+
 function on_message(self, message_id, message, sender)
-    if message_id == hash("fade_in") then
+    if message_id == hash("whip") then
+        whip(self, message.t or 0.35, message.alpha or 0.9)
+    elseif message_id == hash("fade_in") then
         gui.animate(self.fade, "color.w", 0, gui.EASING_INOUTQUAD, message.t or 0)
     elseif message_id == hash("fade_out") then
         gui.animate(self.fade, "color.w", 1, gui.EASING_INOUTQUAD, message.t or message.duration or 0.5)

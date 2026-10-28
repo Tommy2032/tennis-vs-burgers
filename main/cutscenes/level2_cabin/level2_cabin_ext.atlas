@@ -1,0 +1,63 @@
+images {
+  image: "/assets/cutscenes/level2_cabin/ext_sky.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/ext_trees_far.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/ext_trees_near.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/ext_ground.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/ext_cabin.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/ext_door_0.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/ext_door_1.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/ext_door_2.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/ext_door_flex.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/ext_door_glow.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/ext_handle.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/ext_lantern.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/ext_warm_glow.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/ext_window_spill.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/ext_dust.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/ext_leaf_a.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/ext_leaf_b.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/ext_fog.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/ext_streak.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/ext_vignette.png"
+}
+margin: 0
+extrude_borders: 2
+inner_padding: 0

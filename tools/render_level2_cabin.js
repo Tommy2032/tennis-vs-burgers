@@ -34,7 +34,7 @@ const svgDoc = (vb, pw, ph, body) =>
     `<svg xmlns="http://www.w3.org/2000/svg" width="${pw}" height="${ph}" viewBox="${vb.join(' ')}">${body}</svg>`;
 
 const sprites = {};
-function sprite(name, w, h, res, body) { sprites[name] = { w, h, res, body }; }
+function sprite(name, w, h, res, body, meta) { sprites[name] = { w, h, res, body, meta }; }
 
 // ══════════════════════════════════════════════════════════════════════════════
 // 1. EXTERIOR CABIN (ROAD-SIDE GROUNDED OBJECT FOR LEVEL 2 RUN)
@@ -714,6 +714,332 @@ for (let f = 0; f < 3; f++) {
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
+// 6. EXTERIOR SIDE-VIEW STAGE (the Level 2 -> cabin transition scene)
+// ══════════════════════════════════════════════════════════════════════════════
+// Names: ext_*  = stage / effects  -> level2_cabin_ext.atlas
+//        extc_* = Tom and the burger (side view, facing right) -> level2_cabin_chars.atlas
+const hex2rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, t) => { const A = hex2rgb(a), B = hex2rgb(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+const lit = c => mix(c, '#ffffff', 0.38), shd = c => mix(c, '#2e2256', 0.36);
+let uid = 0;
+const rad = d => d * Math.PI / 180;
+function rng(seed) { let s = seed >>> 0; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; }
+const pt = p => p.map(f1).join(',');
+
+// Three-tone toon fill with an outer ink outline. shapes(dx, dy, attrs) returns clip-able shape elements.
+function toon(shapes, base, ink = 2.2) {
+    const id = ++uid, big = '<rect x="-60" y="-60" width="720" height="720"';
+    return `<defs><clipPath id="ca${id}">${shapes(0, 0, '')}</clipPath><clipPath id="cb${id}">${shapes(-5, -6, '')}</clipPath><clipPath id="cc${id}">${shapes(4, 5, '')}</clipPath></defs>` +
+        shapes(0, 0, `fill="${INK}" stroke="${INK}" stroke-width="${ink * 2}" stroke-linejoin="round"`) +
+        `<g clip-path="url(#ca${id})">${big} fill="${shd(base)}"/><g clip-path="url(#cb${id})">${big} fill="${lit(base)}"/><g clip-path="url(#cc${id})">${big} fill="${base}"/></g></g></g>`;
+}
+const ell = (cx, cy, rx, ry, rot = 0) => (dx, dy, a) => `<ellipse cx="${f1(cx + dx)}" cy="${f1(cy + dy)}" rx="${rx}" ry="${ry}"${rot ? ` transform="rotate(${rot} ${f1(cx + dx)} ${f1(cy + dy)})"` : ''} ${a}/>`;
+const pth = d => (dx, dy, a) => `<path transform="translate(${dx} ${dy})" d="${d}" ${a}/>`;
+const multi = (...fs) => (dx, dy, a) => fs.map(f => f(dx, dy, a)).join('');
+
+// A limb: ink-outlined round-capped polyline with a shadow and a highlight stroke.
+function limb(pts, w, col) {
+    const pl = (ox, oy) => pts.map(p => pt([p[0] + ox, p[1] + oy])).join(' ');
+    const st = (o, wd, c) => `<polyline points="${pl(o, o)}" fill="none" stroke="${c}" stroke-width="${f1(wd)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    return `<polyline points="${pl(0, 0)}" fill="none" stroke="${INK}" stroke-width="${f1(w + 4.4)}" stroke-linecap="round" stroke-linejoin="round"/>` +
+        st(0, w, col) + st(w * 0.2, w * 0.4, shd(col)) + st(-w * 0.2, w * 0.26, lit(col));
+}
+// joint chain: first angle absolute, the rest relative; degrees from straight down, + = forward (right)
+function chain(p, lens, angs) {
+    const pts = [p]; let a = 0, x = p[0], y = p[1];
+    lens.forEach((l, i) => { a += angs[i]; x += Math.sin(rad(a)) * l; y += Math.cos(rad(a)) * l; pts.push([x, y]); });
+    return pts;
+}
+const lerp2 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+const rotPt = (p, c, deg) => { const r = rad(deg), dx = p[0] - c[0], dy = p[1] - c[1]; return [c[0] + dx * Math.cos(r) - dy * Math.sin(r), c[1] + dx * Math.sin(r) + dy * Math.cos(r)]; };
+
+// ── Tom, side view facing right. Canvas 280 x 290, hip at (130, 164), ground y = 272. ──────────────────────────────
+const CW = 280, CH = 290;
+function tomSide(p) {
+    const H = [130, 164 + (p.bob || 0)], lean = p.lean || 0, rot = p.rot || 0;
+    const mood = p.mood || 'pant';
+    const leg = (L, back) => {
+        const pts = chain([H[0] + (back ? -6 : 6), H[1] - 2], [46, 46], [L[0], L[1]]);
+        const skin = back ? SKIN_D : SKIN, sh = back ? SHORTS_D : SHORTS;
+        const footA = L[2] !== undefined ? L[2] : Math.max(-35, Math.min(40, -(L[0] + L[1]) * 0.45));
+        const sole = back ? '#cfcfc8' : '#f4f4ef';
+        return limb(pts, 23, skin) +
+            limb([pts[0], lerp2(pts[0], pts[1], 0.86)], 31, sh) +
+            `<g transform="translate(${pt(pts[2])}) rotate(${f1(footA)})">` +
+            toon(pth('M-10,-9 Q-13,6 -9,12 L28,12 Q38,10 34,1 Q26,-4 14,-9 Z'), sole, 1.9) +
+            `<path d="M-9,10 L30,10" stroke="${back ? '#99aaaa' : '#d8423a'}" stroke-width="3" stroke-linecap="round" fill="none"/></g>`;
+    };
+    const Sh = rotPt([H[0] + 4, H[1] - 72], H, lean);
+    const handOf = A => chain(Sh, [34, 32], A)[2];
+    const racketAt = hp => {
+        const dirA = (p.armB[0] + p.armB[1]);
+        return `<g transform="translate(${pt(hp)}) rotate(${f1(-dirA + 8)})">` +
+            `<rect x="-4" y="-3" width="8" height="30" rx="3" fill="${RACKET_GRIP}" stroke="${INK}" stroke-width="2"/>` +
+            `<path d="M-3,26 L-9,44 M3,26 L9,44" stroke="${INK}" stroke-width="5" fill="none"/><path d="M-3,26 L-9,44 M3,26 L9,44" stroke="${RACKET}" stroke-width="2.4" fill="none"/>` +
+            `<ellipse cx="0" cy="68" rx="19" ry="26" fill="none" stroke="${INK}" stroke-width="8"/><ellipse cx="0" cy="68" rx="19" ry="26" fill="none" stroke="${RACKET}" stroke-width="4.4"/>` +
+            `<g stroke="${RACKET_STRINGS}" stroke-width="0.9" opacity="0.85"><path d="M-9,46 V90 M0,43 V94 M9,46 V90 M-17,58 H17 M-18,68 H18 M-17,78 H17"/></g></g>`;
+    };
+    const arm = (A, back) => {
+        const pts = chain(Sh, [34, 32], A);
+        const skin = back ? SKIN_D : SKIN;
+        return limb(pts, 17, skin) + limb([pts[0], lerp2(pts[0], pts[1], 0.5)], 23, back ? SHIRT_D : SHIRT) +
+            toon(ell(pts[2][0], pts[2][1], 9.5, 9.5), skin, 1.8);
+    };
+    const torso =
+        toon(multi(ell(130, H[1] - 36, 40, 47), ell(156, H[1] - 22, 25, 27)), SHIRT) +
+        `<path d="M104 ${H[1] - 40} Q128 ${H[1] - 28} 150 ${H[1] - 44} M112 ${H[1] - 18} Q136 ${H[1] - 8} 162 ${H[1] - 14}" stroke="${SHIRT_D}" stroke-width="2.4" fill="none" stroke-linecap="round"/>` +
+        toon(ell(132, H[1] - 6, 41, 19), SHORTS) +
+        `<path d="M96 ${H[1] - 12} Q132 ${H[1] - 2} 170 ${H[1] - 12}" stroke="${SHORTS_D}" stroke-width="2.2" fill="none"/>`;
+    const C = [146, H[1] - 114 + (p.headDY || 0)];
+    const mouths = {
+        pant: `<ellipse cx="${C[0] + 16}" cy="${C[1] + 15}" rx="8" ry="7" fill="#3a1010" stroke="${INK}" stroke-width="2"/><ellipse cx="${C[0] + 17}" cy="${C[1] + 19}" rx="5" ry="3" fill="#e0606b"/>`,
+        grit: `<path d="M${C[0] + 6} ${C[1] + 14} Q${C[0] + 16} ${C[1] + 20} ${C[0] + 27} ${C[1] + 13} L${C[0] + 25} ${C[1] + 20} Q${C[0] + 16} ${C[1] + 25} ${C[0] + 8} ${C[1] + 20} Z" fill="#fff" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/><path d="M${C[0] + 8} ${C[1] + 17} H${C[0] + 25}" stroke="${INK}" stroke-width="1.4"/>`,
+        yell: `<ellipse cx="${C[0] + 16}" cy="${C[1] + 16}" rx="10" ry="11" fill="#3a1010" stroke="${INK}" stroke-width="2.2"/><ellipse cx="${C[0] + 17}" cy="${C[1] + 22}" rx="6" ry="4" fill="#e0606b"/>`,
+    };
+    const wide = mood === 'yell' || p.wideEyes;
+    const g = mood === 'grit' ? 1 : 0;
+    const head =
+        toon(ell(C[0] - 20, C[1] + 3, 8, 11), SKIN_D, 1.8) +
+        toon(multi(ell(C[0], C[1], 31, 33), ell(C[0] + 29, C[1] + 6, 7.5, 7)), SKIN) +
+        `<ellipse cx="${C[0] + 10}" cy="${C[1] + 12}" rx="9" ry="5.5" fill="#f07060" opacity="0.4"/>` +
+        toon(multi(...[[-18, -26, 13], [-4, -33, 14], [11, -30, 12], [-26, -12, 11], [-27, 4, 9], [20, -26, 9]].map(([x, y, r]) => ell(C[0] + x, C[1] + y, r, r * 0.92))), HAIR, 2) +
+        `<path d="M${C[0] - 33} ${C[1] - 11} Q${C[0] - 2} ${C[1] - 28} ${C[0] + 31} ${C[1] - 12}" fill="none" stroke="${INK}" stroke-width="14" stroke-linecap="round"/>` +
+        `<path d="M${C[0] - 33} ${C[1] - 11} Q${C[0] - 2} ${C[1] - 28} ${C[0] + 31} ${C[1] - 12}" fill="none" stroke="${HEADBAND}" stroke-width="9.6" stroke-linecap="round"/>` +
+        `<path d="M${C[0] - 31} ${C[1] - 9} Q${C[0] - 2} ${C[1] - 25} ${C[0] + 28} ${C[1] - 10}" fill="none" stroke="${lit(HEADBAND)}" stroke-width="2.4" stroke-linecap="round"/>` +
+        `<path d="M${C[0] - 31} ${C[1] - 8} l-16 ${6 + (p.tail || 0)} l3 -10 Z M${C[0] - 31} ${C[1] - 10} l-15 -6 l5 -6 Z" fill="${HEADBAND}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>` +
+        `<ellipse cx="${C[0] + 14}" cy="${C[1] + (wide ? -1 : 0)}" rx="${wide ? 8.5 : 7.5}" ry="${wide ? 11 : 9}" fill="#fff" stroke="${INK}" stroke-width="2.2"/>` +
+        `<circle cx="${C[0] + 17.5}" cy="${C[1] + 1}" r="${wide ? 3.4 : 4.4}" fill="#4d2f19"/><circle cx="${C[0] + 18.5}" cy="${C[1] - 1}" r="1.5" fill="#fff"/>` +
+        `<path d="M${C[0] + 3} ${C[1] - 13 + g * 3} Q${C[0] + 14} ${C[1] - 19 + g * 6} ${C[0] + 26} ${C[1] - 10 - g * 4}" stroke="${HAIR_D}" stroke-width="4.4" fill="none" stroke-linecap="round"/>` +
+        mouths[mood] +
+        (p.sweat ? `<path d="M${C[0] - 14} ${C[1] + 10} q4 8 2 11 q-3 3 -5 -1 q-1 -4 3 -10 Z" fill="#bfe4ff" stroke="#3a6a8a" stroke-width="1.2"/>` : '');
+    const hand = handOf(p.armF);
+    const body =
+        arm(p.armB, true) + (p.racket === false ? '' : racketAt(handOf(p.armB))) +
+        leg(p.legB, true) +
+        `<g transform="rotate(${f1(lean)} ${pt(H)})">${torso}</g>` +
+        leg(p.legF, false) +
+        `<g transform="rotate(${f1(lean)} ${pt(H)})">${head}</g>` +
+        arm(p.armF, false);
+    return { svg: `<g transform="rotate(${rot} ${pt(H)})">${body}</g>`, hand };
+}
+
+function tomShadow(w = 120) { return `<ellipse cx="130" cy="274" rx="${w}" ry="9" fill="#0b1020" opacity="0.38"/>`; }
+for (let k = 0; k < 8; k++) {   // run cycle, 8 frames
+    const ph = k / 8 * Math.PI * 2, s = Math.sin(ph), c = Math.cos(ph);
+    const leg = sg => { const sn = Math.sin(ph + sg), cs = Math.cos(ph + sg); return [44 * sn, -(14 + 74 * Math.max(0, cs))]; };
+    const r = tomSide({ lean: 13, bob: 6 * Math.abs(c) - 4, legF: leg(0), legB: leg(Math.PI), armF: [-52 * s, 78 + 14 * c], armB: [-12 + 30 * s, 60 - 10 * c], mood: 'pant', sweat: k % 4 === 0, tail: 3 * s });
+    sprite(`extc_tom_run_${k}`, CW, CH, 1.25, tomShadow(95) + r.svg);
+}
+const tJump = tomSide({ lean: 16, bob: -26, legF: [78, -70], legB: [-40, -58], armF: [126, 20], armB: [-60, 40], mood: 'grit', tail: 6 });
+sprite('extc_tom_jump', CW, CH, 1.25, tJump.svg);
+const tGrab = tomSide({ lean: 8, bob: 4, legF: [34, -30], legB: [-26, -26], armF: [44, 10], armB: [-34, 50], mood: 'grit' });
+sprite('extc_tom_grab', CW, CH, 1.25, tomShadow(95) + tGrab.svg, { hand: tGrab.hand });
+const tYank = tomSide({ lean: -12, bob: 10, legF: [42, -22], legB: [-30, -30], armF: [38, 12], armB: [-48, 44], mood: 'yell', wideEyes: true, sweat: true });
+sprite('extc_tom_yank', CW, CH, 1.25, tomShadow(105) + tYank.svg, { hand: tYank.hand });
+const tDive = tomSide({ lean: 4, rot: 62, bob: -8, legF: [-72, -36], legB: [-96, -28], armF: [112, -8], armB: [96, 14], mood: 'yell', wideEyes: true });
+sprite('extc_tom_dive', 320, 320, 1.25, `<g transform="translate(20 20)">${tDive.svg}</g>`);
+
+// ── The burger, side view facing right (Level 1 design: bun, sesame, lettuce, cheese, patty, face). Canvas 240 x 280 ──
+const BW = 240, BH = 280, BG = 262;
+function burgerSide(p) {
+    const sx = p.sx || 1, sy = p.sy || 1, lean = p.lean || 0, bob = p.bob || 0;
+    const LIMB = '#7a4a26', SHOE = '#55301a';
+    const legs = (L, hx, back) => {
+        const pts = chain([hx, 204 + bob], [25, 25], [L[0], L[1]]);
+        const footA = Math.max(-30, Math.min(35, -(L[0] + L[1]) * 0.5));
+        return limb(pts, 15, back ? shd(LIMB) : LIMB) +
+            `<g transform="translate(${pt(pts[2])}) rotate(${f1(footA)})">` + toon(pth('M-9,-7 Q-11,6 -8,10 L26,10 Q35,8 31,1 Q24,-4 12,-7 Z'), back ? shd(SHOE) : SHOE, 1.8) + '</g>';
+    };
+    const arm = (A, sxp, back) => {
+        const pts = chain([sxp, 180 + bob], [28, 26], A);
+        return limb(pts, 14, back ? shd(LIMB) : LIMB) + toon(ell(pts[2][0], pts[2][1], 11, 10.5), back ? shd(LIMB) : lit(LIMB), 1.8);
+    };
+    const sesame = [[96, 94, 20], [122, 86, -10], [150, 92, 24], [108, 118, -30], [140, 118, 10], [80, 124, 40], [168, 126, 30]];
+    const mouthOpen = p.mouth !== 'grit';
+    const stack =
+        toon(pth('M62,182 L178,182 Q188,200 168,210 Q120,219 72,210 Q52,200 62,182 Z'), '#e19a42') +
+        toon(pth('M56,164 H184 Q190,174 184,184 H56 Q50,174 56,164 Z'), '#6e3b1f') +
+        `<g fill="#4e2711" opacity="0.8">${[74, 98, 122, 146, 168].map(x => `<ellipse cx="${x}" cy="176" rx="5" ry="3"/>`).join('')}</g>` +
+        toon(pth('M58,158 H182 L188,168 L170,170 Q166,190 156,186 Q150,178 148,170 H60 Z'), '#ffc632') +
+        toon(pth('M50,160 q8,-15 17,0 q8,-15 17,0 q8,-15 17,0 q8,-15 17,0 q8,-15 17,0 q8,-15 17,0 q8,-15 17,0 q8,-15 17,0 L190,166 H50 Z'), '#4fb33c') +
+        toon(pth('M60,154 C58,98 88,70 120,70 C152,70 182,98 180,154 Q150,162 120,162 Q90,162 60,154 Z'), '#e8952e') +
+        `<path d="M74 112 Q84 88 108 80" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.55"/>` +
+        sesame.map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="7.5" ry="4.2" transform="rotate(${r} ${x} ${y})" fill="#fbf0d2" stroke="${INK}" stroke-width="1.1"/>`).join('') +
+        `<ellipse cx="146" cy="118" rx="14" ry="${p.wide ? 19 : 16.5}" fill="#fff" stroke="${INK}" stroke-width="2.4"/><ellipse cx="172" cy="120" rx="11.5" ry="${p.wide ? 17 : 14.5}" fill="#fff" stroke="${INK}" stroke-width="2.4"/>` +
+        `<circle cx="${151 + (p.look || 0)}" cy="120" r="${p.wide ? 4 : 5.5}" fill="#2a1408"/><circle cx="${175 + (p.look || 0)}" cy="122" r="${p.wide ? 3.4 : 4.6}" fill="#2a1408"/>` +
+        `<path d="${p.brow === 'sad' ? 'M130 100 L158 106 M164 107 L186 101' : 'M129 106 L160 98 M162 101 L186 110'}" stroke="${INK}" stroke-width="5.4" stroke-linecap="round" fill="none"/>` +
+        (mouthOpen
+            ? `<path d="M138 138 Q158 133 182 138 Q178 156 160 156 Q142 154 138 138 Z" fill="#5c1717" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/><path d="M141 139 Q158 135 180 139 L178 145 Q158 141 143 145 Z" fill="#fbf4e0"/><ellipse cx="160" cy="151" rx="9" ry="4.2" fill="#e46a78"/>`
+            : `<path d="M138 144 Q158 138 182 144 Q158 152 138 144 Z" fill="#5c1717" stroke="${INK}" stroke-width="2.4"/><path d="M142 143 H180" stroke="#fbf4e0" stroke-width="4"/><path d="M148 141 V147 M156 140 V148 M164 140 V148 M172 141 V147" stroke="${INK}" stroke-width="1.4"/>`);
+    const steam = p.steam ? [[56, 84, 1], [190, 74, 0.85]].map(([x, y, s]) =>
+        `<g transform="translate(${x} ${y}) scale(${s})" opacity="0.92"><circle r="9" fill="#f4f8fc" stroke="#9fb4cc" stroke-width="1.4"/><circle cx="10" cy="-8" r="7" fill="#f4f8fc" stroke="#9fb4cc" stroke-width="1.4"/><circle cx="-6" cy="-14" r="5.5" fill="#f4f8fc" stroke="#9fb4cc" stroke-width="1.4"/></g>`).join('') : '';
+    const anchor = [120, BG];
+    const handF = chain([150, 180 + bob], [28, 26], p.armF)[2];
+    const body = `<g transform="translate(${anchor[0]} ${anchor[1]}) rotate(${lean}) scale(${sx} ${sy}) translate(${-anchor[0]} ${-anchor[1]})">` +
+        arm(p.armB, 96, true) + legs(p.legB, 104, true) +
+        `<g transform="translate(0 ${bob})">${stack}${steam}</g>` +
+        legs(p.legF, 138, false) + arm(p.armF, 150, false) + '</g>';
+    const r = rad(lean); const hx = (handF[0] - anchor[0]) * sx, hy = (handF[1] - anchor[1]) * sy;
+    const hand = [anchor[0] + hx * Math.cos(r) - hy * Math.sin(r), anchor[1] + hx * Math.sin(r) + hy * Math.cos(r)];
+    return { svg: body, hand };
+}
+const bShadow = (w = 80) => `<ellipse cx="122" cy="264" rx="${w}" ry="8" fill="#0b1020" opacity="0.38"/>`;
+for (let k = 0; k < 6; k++) {
+    const ph = k / 6 * Math.PI * 2, s = Math.sin(ph), c = Math.cos(ph);
+    const leg = sg => { const sn = Math.sin(ph + sg), cs = Math.cos(ph + sg); return [46 * sn, -(10 + 70 * Math.max(0, cs))]; };
+    const r = burgerSide({ lean: 8, bob: -5 * Math.abs(c), legF: leg(0), legB: leg(Math.PI), armF: [-60 * s, 70], armB: [60 * s, 60], mouth: 'open' });
+    sprite(`extc_bg_run_${k}`, BW, BH, 1.25, bShadow(78) + r.svg);
+}
+const BP = {
+    skid: { lean: -14, bob: 6, legF: [62, -10], legB: [34, -18], armF: [-70, 50], armB: [-96, 40], wide: true },
+    stunned: { lean: -3, bob: 3, legF: [18, -6], legB: [-8, -8], armF: [-18, 30], armB: [-26, 20], wide: true, brow: 'sad' },
+    rattle_0: { lean: 6, bob: 2, legF: [20, -10], legB: [-6, -12], armF: [118, 8], armB: [-30, 50], mouth: 'grit' },
+    rattle_1: { lean: 9, bob: 2, legF: [22, -10], legB: [-6, -12], armF: [126, -6], armB: [-30, 50], mouth: 'grit' },
+    pull: { lean: -22, bob: 8, legF: [46, -26], legB: [-30, -28], armF: [110, 8], armB: [-60, 50], mouth: 'open', steam: true },
+    bang_0: { lean: 4, bob: 0, legF: [16, -10], legB: [-8, -10], armF: [150, 10], armB: [-120, 30], mouth: 'open' },
+    bang_1: { lean: 14, bob: 4, legF: [24, -12], legB: [-8, -10], armF: [92, 8], armB: [-70, 30], mouth: 'open' },
+    bash_wind: { lean: -16, bob: 4, legF: [36, -28], legB: [-40, -20], armF: [-70, 40], armB: [-90, 30], mouth: 'grit', steam: true },
+    bash_hit: { sx: 0.74, sy: 1.1, lean: 8, bob: 0, legF: [26, -14], legB: [-10, -14], armF: [-30, 40], armB: [-50, 30], wide: true, mouth: 'open' },
+    bash_bounce: { sx: 1.1, sy: 0.92, lean: -12, bob: 2, legF: [40, -24], legB: [-20, -16], armF: [-60, 40], armB: [-80, 30], wide: true, brow: 'sad' },
+    angry_0: { lean: 4, bob: 0, legF: [10, -8], legB: [-6, -8], armF: [10, 56], armB: [-12, 44], mouth: 'grit', steam: true },
+    angry_1: { sx: 1.03, sy: 0.97, lean: 6, bob: 3, legF: [10, -8], legB: [-6, -8], armF: [4, 60], armB: [-18, 48], mouth: 'grit', steam: true },
+    peek: { lean: 14, bob: 0, legF: [14, -10], legB: [-12, -10], armF: [120, 20], armB: [-20, 40], wide: true, mouth: 'open', look: 3 },
+};
+for (const [n, p] of Object.entries(BP)) {
+    const r = burgerSide(p);
+    sprite(`extc_bg_${n}`, BW, BH, 1.25, bShadow(78) + r.svg, { hand: r.hand });
+}
+
+// ── stage ───────────────────────────────────────────────────────────────────────────────────────────────────────
+sprite('ext_sky', 720, 1280, 0.75, (() => {
+    const r = rng(11);
+    return `<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070d24"/><stop offset="0.45" stop-color="#14224a"/><stop offset="0.72" stop-color="#2a3d6c"/><stop offset="1" stop-color="#3b4f7e"/></linearGradient>
+    <radialGradient id="mg" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#e8f0ff" stop-opacity="0.55"/><stop offset="0.35" stop-color="#9db4e8" stop-opacity="0.22"/><stop offset="1" stop-color="#9db4e8" stop-opacity="0"/></radialGradient></defs>
+    <rect width="720" height="1280" fill="url(#sk)"/>
+    ${Array.from({ length: 150 }, () => { const x = r() * 720, y = r() * 640, s = 0.6 + r() * 1.5; return `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(s)}" fill="#e8f0ff" opacity="${f1(0.35 + r() * 0.6)}"/>`; }).join('')}
+    <circle cx="420" cy="175" r="190" fill="url(#mg)"/>
+    <circle cx="420" cy="175" r="56" fill="#f4f1dc" stroke="#cfd6e8" stroke-width="2"/>
+    <circle cx="402" cy="161" r="12" fill="#dcd8bf"/><circle cx="440" cy="193" r="9" fill="#dcd8bf"/><circle cx="428" cy="151" r="6" fill="#dcd8bf"/>
+    <path d="M378 149 Q400 121 436 117" stroke="#fff" stroke-width="4" fill="none" opacity="0.7" stroke-linecap="round"/>
+    <path d="M-20 330 Q120 305 270 326 T560 322" stroke="#5b73a8" stroke-width="16" fill="none" opacity="0.18" stroke-linecap="round"/>
+    <path d="M300 410 Q460 388 620 408 T800 400" stroke="#5b73a8" stroke-width="12" fill="none" opacity="0.14" stroke-linecap="round"/>`;
+})());
+
+function pineSVG(x, base, h, w, fill, rim, tiers = 5) {
+    let s = `<rect x="${f1(x - w * 0.06)}" y="${f1(base - h * 0.14)}" width="${f1(w * 0.12)}" height="${f1(h * 0.16)}" fill="${shd(fill)}"/>`;
+    for (let i = 0; i < tiers; i++) {
+        const t = i / tiers, y1 = base - h * 0.1 - h * 0.88 * t * 0.9, tw = w * (1 - t * 0.78) * 0.5, th = h * (0.3 - t * 0.04);
+        s += `<polygon points="${f1(x - tw)},${f1(y1)} ${f1(x)},${f1(y1 - th)} ${f1(x + tw)},${f1(y1)}" fill="${fill}"/>`;
+        if (rim) s += `<path d="M${f1(x - tw)} ${f1(y1)} L${f1(x)} ${f1(y1 - th)}" stroke="${rim}" stroke-width="2.2" stroke-linecap="round" fill="none"/>`;
+    }
+    return s;
+}
+sprite('ext_trees_far', 1500, 420, 0.7, (() => {
+    const r = rng(23); let s = `<defs><linearGradient id="ff" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4f7e" stop-opacity="0"/><stop offset="1" stop-color="#3a4f7e" stop-opacity="0.85"/></linearGradient></defs>`;
+    for (let x = -20; x < 1520; x += 38 + r() * 40) s += pineSVG(x, 420, 180 + r() * 150, 90 + r() * 40, '#22345a', '#3a5586', 5);
+    for (let x = 0; x < 1520; x += 50 + r() * 50) s += pineSVG(x, 440, 200 + r() * 170, 110 + r() * 50, '#182744', '#2c446d', 5);
+    return s + `<rect y="230" width="1500" height="190" fill="url(#ff)"/>`;
+})());
+sprite('ext_trees_near', 1500, 640, 0.7, (() => {
+    const r = rng(41); let s = '';
+    for (const x of [30, 150, 290, 1010, 1290, 1440]) s += pineSVG(x, 650, 470 + r() * 150, 190 + r() * 60, '#0c1528', '#27406a', 6);
+    return s;
+})());
+sprite('ext_ground', 2100, 500, 0.7, (() => {
+    const r = rng(7);
+    let tufts = ''; for (let i = 0; i < 160; i++) { const x = r() * 2100, y = 18 + r() * 470, h = 8 + r() * 16; tufts += `<path d="M${f1(x)} ${f1(y)} q${f1(-3 + r() * 6)} ${-h} ${f1(-5 + r() * 10)} ${-h - 4} M${f1(x)} ${f1(y)} q${f1(2 + r() * 5)} ${-h * 0.8} 6 ${-h}" stroke="${i % 3 ? '#16253a' : '#2a4358'}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`; }
+    let stones = ''; for (let i = 0; i < 26; i++) { const x = r() * 700, y = 20 + r() * 150; stones += `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(4 + r() * 7)}" ry="${f1(2.5 + r() * 3)}" fill="#7a6b5c" stroke="${INK}" stroke-width="1.4" opacity="0.9"/>`; }
+    return `<defs><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c4155"/><stop offset="1" stop-color="#0f1a2a"/></linearGradient>
+    <linearGradient id="dp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d6a55"/><stop offset="1" stop-color="#3c3226"/></linearGradient></defs>
+    <rect width="2100" height="500" fill="url(#gr)"/>
+    <path d="M0 0 L690 0 L720 36 Q600 78 440 130 Q250 200 0 330 Z" fill="url(#dp)"/><path d="M0 0 L690 0" stroke="#a89479" stroke-width="3"/>
+    <path d="M0 330 Q250 200 440 130 Q600 78 720 36" stroke="#2c241b" stroke-width="3" fill="none" opacity="0.7"/>
+    ${stones}${tufts}
+    <rect width="2100" height="14" fill="#0b1424" opacity="0.5"/>`;
+})());
+
+// the cabin front. Sprite x 0..820 = world 620..1440; bottom (y 640) = ground; deck top y 594; door opening x 495..625, y 324..594
+sprite('ext_cabin', 820, 640, 1, (() => {
+    const logs = []; for (let y = 292; y < 594; y += 22) logs.push(y);
+    return `<defs><linearGradient id="lw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7a5539"/><stop offset="0.5" stop-color="#5c4029"/><stop offset="1" stop-color="#44301f"/></linearGradient>
+    <linearGradient id="rf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4d596b"/><stop offset="1" stop-color="#262e3c"/></linearGradient>
+    <radialGradient id="wg" cx="0.5" cy="0.5" r="0.6"><stop offset="0" stop-color="#fff6cf"/><stop offset="0.55" stop-color="#ffb733"/><stop offset="1" stop-color="#d4720c"/></radialGradient>
+    <linearGradient id="dk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1a10"/><stop offset="1" stop-color="#4a2c14"/></linearGradient></defs>
+    <path d="M190 40 H252 V190 H190 Z" fill="#3a4150" stroke="${INK}" stroke-width="3"/>
+    ${[[196, 52], [222, 52], [208, 76], [232, 98], [198, 112], [224, 134], [200, 156]].map(([x, y]) => `<rect x="${x}" y="${y}" width="22" height="14" rx="3" fill="#566176" stroke="${INK}" stroke-width="1.4"/>`).join('')}
+    <rect x="184" y="32" width="74" height="14" rx="3" fill="#2a2f3a" stroke="${INK}" stroke-width="2.4"/>
+    <polygon points="40,292 128,150 700,150 790,292" fill="url(#rf)" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
+    ${[0, 1, 2, 3, 4, 5].map(i => `<path d="M${46 + i * 14} ${290 - i * 23} H${784 - i * 14}" stroke="#1c232f" stroke-width="2.6"/>`).join('')}
+    <path d="M52 288 L132 156" stroke="#7088a8" stroke-width="4" stroke-linecap="round" opacity="0.55"/>
+    <path d="M40 292 H790" stroke="${INK}" stroke-width="6" stroke-linecap="round"/><path d="M42 288 H788" stroke="#6b7c96" stroke-width="2.2" opacity="0.7"/>
+    <rect x="86" y="292" width="650" height="302" fill="url(#lw)" stroke="${INK}" stroke-width="3"/>
+    ${logs.map(y => `<path d="M86 ${y} H736" stroke="${LOG_CHINK}" stroke-width="3.4"/><path d="M90 ${y - 3} H732" stroke="#9a7048" stroke-width="1.1" opacity="0.55"/>`).join('')}
+    ${logs.map(y => `<ellipse cx="84" cy="${y + 11}" rx="9" ry="10" fill="#7d5a3b" stroke="${INK}" stroke-width="2"/><ellipse cx="84" cy="${y + 11}" rx="4" ry="4.4" fill="none" stroke="#3b281a" stroke-width="1.2"/><ellipse cx="738" cy="${y + 11}" rx="9" ry="10" fill="#5a3f29" stroke="${INK}" stroke-width="2"/>`).join('')}
+    <rect x="236" y="334" width="128" height="104" rx="4" fill="#2b1c12" stroke="${INK}" stroke-width="3.4"/>
+    <rect x="244" y="342" width="112" height="88" rx="2" fill="url(#wg)"/>
+    <path d="M300 342 V430 M244 386 H356" stroke="#2b1c12" stroke-width="5"/>
+    <path d="M250 348 L276 348 L252 380 Z M306 348 L332 348 L308 380 Z" fill="#fff" opacity="0.5"/>
+    <path d="M262 430 q10 -34 24 -34 q10 0 12 34 Z" fill="#1c120b" opacity="0.5"/>
+    <rect x="200" y="334" width="34" height="104" rx="3" fill="#3f2b1b" stroke="${INK}" stroke-width="2.6"/><rect x="366" y="334" width="34" height="104" rx="3" fill="#3f2b1b" stroke="${INK}" stroke-width="2.6"/>
+    <path d="M212 346 V426 M388 346 V426" stroke="#2a1b10" stroke-width="2"/>
+    <rect x="224" y="438" width="152" height="12" rx="2" fill="#5a3f27" stroke="${INK}" stroke-width="2.4"/>
+    <rect x="481" y="310" width="158" height="284" fill="#33200f" stroke="${INK}" stroke-width="3.4"/>
+    <rect x="495" y="324" width="130" height="270" fill="url(#dk)"/>
+    <rect x="470" y="300" width="180" height="16" rx="3" fill="#4a3220" stroke="${INK}" stroke-width="2.6"/>
+    <rect x="60" y="288" width="720" height="12" fill="#4a3220" stroke="${INK}" stroke-width="2.6"/>
+    <rect x="62" y="296" width="14" height="298" fill="#5e4129" stroke="${INK}" stroke-width="2.6"/><rect x="750" y="296" width="14" height="298" fill="#5e4129" stroke="${INK}" stroke-width="2.6"/>
+    <path d="M76 330 L120 296 M750 330 L706 296" stroke="${INK}" stroke-width="9" stroke-linecap="round"/><path d="M76 330 L120 296 M750 330 L706 296" stroke="#6a4a2f" stroke-width="5" stroke-linecap="round"/>
+    <rect x="60" y="594" width="720" height="46" fill="#4a3321" stroke="${INK}" stroke-width="3"/>
+    <rect x="60" y="594" width="720" height="10" fill="#9a7552" stroke="${INK}" stroke-width="2.2"/>
+    ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => `<path d="M${60 + 60 * i} 604 V640" stroke="${INK}" stroke-width="2.4" opacity="0.8"/>`).join('')}
+    <path d="M60 640 H780" stroke="#0b1020" stroke-width="10" opacity="0.4"/>
+    <polygon points="0,640 0,625 22,625 22,610 44,610 44,594 60,594 60,640" fill="#5c4129" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M0 625 H22 M22 610 H44 M44 594 H60" stroke="#a37c56" stroke-width="2.4"/>
+    ${[[96, 584], [118, 584], [140, 584], [107, 566], [129, 566], [118, 548]].map(([x, y]) => `<circle cx="${x}" cy="${y + 4}" r="11" fill="#98694a" stroke="${INK}" stroke-width="2"/><circle cx="${x}" cy="${y + 4}" r="4.6" fill="none" stroke="#5a3d28" stroke-width="1.2"/>`).join('')}
+    <path d="M430 300 V314" stroke="${INK}" stroke-width="3"/>`;
+})());
+
+// the door leaf (130 x 270), hinged on the RIGHT edge; frames: closed / ajar / open / flexing
+function doorBoards(w, skew, opts = {}) {
+    const x0 = 130 - w, ty = skew, by = 270 - skew;
+    const poly = `${x0},${ty} 130,0 130,270 ${x0},${by}`;
+    const plank = i => { const x = x0 + w * i / 3, y1 = ty * (1 - i / 3), y2 = 270 - ty * (1 - i / 3); return `<path d="M${f1(x)} ${f1(y1)} V${f1(y2)}" stroke="${INK}" stroke-width="2.2"/>`; };
+    const bow = opts.bow || 0;
+    const path = bow ? `M${x0 + bow * 0.3},0 L130,0 L130,270 L${x0 + bow * 0.3},270 Q${x0 - bow},135 ${x0 + bow * 0.3},0 Z` : null;
+    return `<defs><linearGradient id="dl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6c4a30"/><stop offset="1" stop-color="#4a301e"/></linearGradient></defs>
+    ${path ? `<path d="${path}" fill="url(#dl)" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` : `<polygon points="${poly}" fill="url(#dl)" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`}
+    ${plank(1)}${plank(2)}
+    <polygon points="${f1(x0 + w * 0.08)},${ty + 22} ${f1(x0 + w * 0.3)},${ty + 22} 124,${f1(248 - ty * 0.3)} ${f1(130 - w * 0.2)},${f1(248 - ty * 0.3)}" fill="#46301f" stroke="${INK}" stroke-width="2" opacity="${w > 90 ? 1 : 0.7}"/>
+    <path d="M${f1(x0 + w * 0.1)} 44 H128 M${f1(x0 + w * 0.1)} 224 H128" stroke="#2a2e36" stroke-width="9" stroke-linecap="round"/><path d="M${f1(x0 + w * 0.1)} 44 H128 M${f1(x0 + w * 0.1)} 224 H128" stroke="#4d5360" stroke-width="3.6" stroke-linecap="round"/>
+    ${opts.gap ? `<path d="M${f1(x0 + bow * 0.3 - 1)} 4 Q${x0 - bow - 2} 135 ${f1(x0 + bow * 0.3 - 1)} 266" stroke="#ffc65a" stroke-width="3" fill="none" opacity="0.9"/>` : ''}`;
+}
+sprite('ext_door_0', 130, 270, 1.5, doorBoards(130, 0));
+sprite('ext_door_1', 130, 270, 1.5, doorBoards(80, 16));
+sprite('ext_door_2', 130, 270, 1.5, doorBoards(34, 30));
+sprite('ext_door_flex', 130, 270, 1.5, doorBoards(130, 0, { bow: 9, gap: true }));
+sprite('ext_door_glow', 130, 270, 1, `<defs><linearGradient id="ig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset="0.6" stop-color="#c76a1c"/><stop offset="1" stop-color="#5a2a10"/></linearGradient></defs>
+  <rect width="130" height="270" fill="url(#ig)"/><rect y="200" width="130" height="70" fill="#4a2b15"/>
+  <path d="M10 210 V96 q10 -20 20 0 V210" fill="#2c1a10" opacity="0.7"/><rect x="82" y="60" width="38" height="52" rx="3" fill="#ffefb0" opacity="0.8"/>
+  <path d="M60 270 L130 200 V270 Z" fill="#2c1a10" opacity="0.5"/>`);
+sprite('ext_handle', 36, 44, 2, `<g><circle cx="18" cy="22" r="7" fill="#2a2e36" stroke="${INK}" stroke-width="2"/>
+  <path d="M18 22 L18 36" stroke="${INK}" stroke-width="10" stroke-linecap="round"/><path d="M18 22 L18 36" stroke="#c49339" stroke-width="5.6" stroke-linecap="round"/>
+  <circle cx="18" cy="22" r="3.4" fill="#e6bd62" stroke="${INK}" stroke-width="1.4"/><path d="M17 26 V33" stroke="#fff3c0" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/></g>`);
+sprite('ext_lantern', 40, 78, 2, `<path d="M20 0 V16" stroke="${INK}" stroke-width="3"/>
+  <polygon points="20,10 6,24 34,24" fill="#2a2f3a" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>
+  <rect x="9" y="24" width="22" height="34" rx="4" fill="#ffb733" stroke="${INK}" stroke-width="2.6"/><rect x="13" y="28" width="14" height="26" rx="3" fill="#fff4c4"/>
+  <path d="M20 24 V58" stroke="#a8620f" stroke-width="1.6"/><rect x="8" y="58" width="24" height="7" rx="2" fill="#2a2f3a" stroke="${INK}" stroke-width="2"/>`);
+sprite('ext_warm_glow', 160, 160, 1, `<defs><radialGradient id="wgl" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffe9a8" stop-opacity="0.95"/><stop offset="0.3" stop-color="#ffb44a" stop-opacity="0.5"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient></defs><rect width="160" height="160" fill="url(#wgl)"/>`);
+sprite('ext_window_spill', 220, 150, 1, `<defs><linearGradient id="spl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc45a" stop-opacity="0.55"/><stop offset="1" stop-color="#ffc45a" stop-opacity="0"/></linearGradient></defs><polygon points="70,0 150,0 220,150 0,150" fill="url(#spl)"/>`);
+sprite('ext_dust', 64, 64, 1.5, `<defs><radialGradient id="dg" cx="0.45" cy="0.45" r="0.5"><stop offset="0" stop-color="#d9d2c0" stop-opacity="0.85"/><stop offset="0.65" stop-color="#b8b0a0" stop-opacity="0.45"/><stop offset="1" stop-color="#9a9484" stop-opacity="0"/></radialGradient></defs>
+  <circle cx="32" cy="34" r="20" fill="url(#dg)"/><circle cx="20" cy="38" r="12" fill="url(#dg)"/><circle cx="43" cy="30" r="13" fill="url(#dg)"/>`);
+sprite('ext_leaf_a', 24, 16, 2, `<path d="M2 8 Q12 -2 22 8 Q12 18 2 8 Z" fill="#6f8a3a" stroke="${INK}" stroke-width="1.4"/><path d="M3 8 H20" stroke="#3d4f1c" stroke-width="1.2"/>`);
+sprite('ext_leaf_b', 24, 16, 2, `<path d="M2 8 Q12 -2 22 8 Q12 18 2 8 Z" fill="#b9873a" stroke="${INK}" stroke-width="1.4"/><path d="M3 8 H20" stroke="#6a4616" stroke-width="1.2"/>`);
+sprite('ext_fog', 900, 220, 0.6, `<defs><radialGradient id="fg" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#8aa0c8" stop-opacity="0.5"/><stop offset="1" stop-color="#8aa0c8" stop-opacity="0"/></radialGradient></defs>
+  <ellipse cx="220" cy="120" rx="240" ry="70" fill="url(#fg)"/><ellipse cx="560" cy="100" rx="300" ry="80" fill="url(#fg)"/><ellipse cx="780" cy="130" rx="190" ry="60" fill="url(#fg)"/>`);
+sprite('ext_streak', 256, 16, 1, `<defs><linearGradient id="st" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cfe0ff" stop-opacity="0"/><stop offset="0.7" stop-color="#e8f0ff" stop-opacity="0.9"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs><rect y="5" width="256" height="6" rx="3" fill="url(#st)"/>`);
+sprite('ext_vignette', 360, 640, 0.5, `<defs><radialGradient id="vg" cx="0.5" cy="0.5" r="0.75"><stop offset="0.5" stop-color="#050816" stop-opacity="0"/><stop offset="1" stop-color="#050816" stop-opacity="0.7"/></radialGradient></defs><rect width="360" height="640" fill="url(#vg)"/>`);
+
+// ══════════════════════════════════════════════════════════════════════════════
 // RENDER & BUILD ATLAS
 // ══════════════════════════════════════════════════════════════════════════════
 function render(svgText, file) {
@@ -728,18 +1054,22 @@ for (const [name, s] of Object.entries(sprites)) {
     const pw = Math.round(s.w * s.res);
     const ph = Math.round(s.h * s.res);
     render(svgDoc(vb, pw, ph, s.body), name);
-    luaLayers.push(`        ${name.padEnd(26)}= { w = ${s.w}, h = ${s.h}, res = ${s.res} },`);
+    const hand = s.meta && s.meta.hand ? `, hx = ${f1(s.meta.hand[0])}, hy = ${f1(s.meta.hand[1])}` : '';
+    luaLayers.push(`        ${name.padEnd(26)}= { w = ${s.w}, h = ${s.h}, res = ${s.res}${hand} },`);
     console.log(`Rendered ${name.padEnd(28)} ${pw}x${ph}`);
 }
 
-// Write Defold atlas for level2_cabin
+// Defold atlases: the interior cutscene (level2_cabin), the exterior stage (level2_cabin_ext), Tom and the burger (level2_cabin_chars)
+const writeAtlas = (file, names) => fs.writeFileSync(path.join(OUT_LUA, file),
+    names.map(n => `images {\n  image: "/assets/cutscenes/level2_cabin/${n}.png"\n}\n`).join('') + 'margin: 0\nextrude_borders: 2\ninner_padding: 0\n');
 const allNames = Object.keys(sprites);
-const atlasContent = allNames.map(n => `images {\n  image: "/assets/cutscenes/level2_cabin/${n}.png"\n}\n`).join('') +
-    'margin: 0\nextrude_borders: 2\ninner_padding: 0\n';
-fs.writeFileSync(path.join(OUT_LUA, 'level2_cabin.atlas'), atlasContent);
+writeAtlas('level2_cabin.atlas', allNames.filter(n => !n.startsWith('ext')));
+writeAtlas('level2_cabin_ext.atlas', allNames.filter(n => n.startsWith('ext_')));
+writeAtlas('level2_cabin_chars.atlas', allNames.filter(n => n.startsWith('extc_')));
 
 // Write layout art lua module
 const luaContent = `-- GENERATED by tools/render_level2_cabin.js — do not edit by hand.
+-- hx, hy: the front hand's position (design px, from the sprite's top-left) for the poses that grip the door handle.
 return {
     canvas = { w = 720, h = 1280 },
     sprites = {
@@ -748,4 +1078,4 @@ ${luaLayers.join('\n')}
 }
 `;
 fs.writeFileSync(path.join(OUT_LUA, 'level2_cabin_art.lua'), luaContent);
-console.log(`Wrote ${allNames.length} sprites, level2_cabin.atlas, and level2_cabin_art.lua`);
+console.log(`Wrote ${allNames.length} sprites, 3 atlases, and level2_cabin_art.lua`);

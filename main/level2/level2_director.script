@@ -1802,7 +1802,7 @@ function update(self, dt)
                 pcall(html5.run, "window.__shot=" .. (self.shot_i - 1) .. ";Module.pauseMainLoop()")
             end
         end
-        if run.state == "run" and run.d >= L2.GOAL_M then cabin_trail.start_entry(self) end
+        if run.state == "run" and run.d >= cabin_trail.swing_at() then cabin_trail.start_entry(self) end
         do
             local hh = run.hero
             if hh.slide_t and not self.was_sliding and run.state == "run" then

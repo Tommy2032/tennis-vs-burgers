@@ -1,0 +1,16 @@
+script: "/main/cutscenes/level2_cabin/level2_cabin_ext.gui_script"
+fonts {
+  name: "ui"
+  font: "/assets/fonts/ui_text.font"
+}
+textures {
+  name: "ext"
+  texture: "/main/cutscenes/level2_cabin/level2_cabin_ext.atlas"
+}
+textures {
+  name: "chars"
+  texture: "/main/cutscenes/level2_cabin/level2_cabin_chars.atlas"
+}
+material: "/builtins/materials/gui.material"
+adjust_reference: ADJUST_REFERENCE_PARENT
+max_nodes: 256

@@ -2,10 +2,45 @@
 -- Timings, audio gains, colors and parameters for the Level 2 cabin cutscene.
 local M = {}
 
+-- Runner -> side-view camera move (main/cutscenes/level2_cabin/l2cabin_trail.lua + level2_cabin_ext.gui_script)
+M.WHIP = {
+    SWING_AT_M   = 197,      -- m: input is off and the runner camera starts swinging right towards the cabin
+    SWING_S      = 0.35,     -- s: the swing (ease-in) up to the whip-pan cut
+    SWING_RAD    = 1.35,     -- rad the runner camera turns (about 77 degrees): the cabin slides into frame
+    STEER_LAT    = 3.0,      -- m: Tom drifts towards the cabin while the camera turns
+    BLUR_ALPHA   = 0.9,      -- speed-line strength at the cut
+    SETTLE_S     = 0.30,     -- s: the side view keeps panning and settles (ease-out)
+    SETTLE_PX    = 700,      -- px the side view still has to pan when it first appears
+}
+
+-- The side-view scene (level2_cabin_ext.gui_script). t = 0 when the whip-pan has settled; times in s.
+M.EXT = {
+    GROUND_Y   = -230,       -- gui y (from the screen centre) of the ground line
+    DECK_H     = 46,         -- px: the porch deck is this much above the ground
+    CAM0       = 520,        -- world x of the left screen edge once settled
+    CAM1       = 650,        -- ... after the slow truck to the right
+    TRUCK_S    = 2.0,
+    DOOR_X     = 1180,       -- world x of the door centre (door leaf 130 x 270)
+    LANTERN_X  = 1050,
+    WINDOW_X   = 920,
+    TOM_SPEED  = 640,        -- px/s; Tom is at world x = 440 + TOM_SPEED * t
+    T = {
+        jump0 = 0.22, jump1 = 0.52,         -- Tom hops the porch steps
+        grab = 0.96, yank = 1.07, dive = 1.22, gone = 1.42,
+        close1 = 1.40, close2 = 1.46, slam = 1.46,   -- the door swings shut (frame 2 -> 1 -> closed) and slams
+        b_skid = 1.25, b_stop = 1.59,       -- the burger skids to the door (run at B_SPEED, ends at x = B_END)
+        b_stunned = 1.72, rattle = 2.12, pull = 2.48, bolt = 2.40,
+        bang_end = 3.56, wind = 3.76, hit = 3.85, bounce = 4.05, angry = 4.35, peek_end = 4.80,
+        fade = 4.68, fade_s = 0.24, ends = 4.95,
+        BANGS = { 2.66, 2.88, 3.04, 3.18, 3.40, 3.56 },   -- fists land on the peaks of l2cabin_door_thumps.wav (0.16 / 0.38 / 0.54 s)
+    },
+    B_SPEED = 760, B_RUN_X = 900, B_END = 1029,
+}
+
 M.T = {
-    fade_in           = 1.0,         -- black -> room interior
-    burst_in          = 0.45,        -- Tom rushes through door
-    door_slam         = 0.25,        -- door slams shut + shake
+    fade_in           = 0.4,         -- black -> room interior (the outside scene faded to black just before)
+    burst_in          = 0.45,        -- (unused: Tom is already at the door when the interior starts)
+    door_slam         = 0.25,        -- Tom pressed against the closed door, bracing
     bolt_latch        = 0.35,        -- bolt slides closed with clack
     slide_down        = 0.75,        -- Tom slides back down door to floor
     racket_drop       = 0.3,         -- racket falls flat on floor
@@ -30,6 +65,8 @@ M.AUDIO = {
     fireplace = 0.35,
     door_thumps = 0.75,
     growl_muffled = 0.40,
+    growl = 0.55,
+    whoosh = 0.8, rattle = 0.9, step = 0.5, skid = 0.8,
     racket_drop = 0.55,
 }
 

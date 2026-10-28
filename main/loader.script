@@ -40,6 +40,15 @@ local function unload_proxy(self)
     end
 end
 
+-- the preloaded Level 2 cabin scene: init + enable in the frame the runner is unloaded
+local function activate_cabin(self)
+    msg.post("#level2_cabin_proxy", "set_time_step", { factor = 1, mode = 0 })
+    msg.post("#level2_cabin_proxy", "init")
+    msg.post("#level2_cabin_proxy", "enable")
+    msg.post("#level2_cabin_proxy", "acquire_input_focus")
+    self.current_proxy = "#level2_cabin_proxy"
+end
+
 -- ── Intro ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 -- show_intro { replay = bool }: the intro plays in its own proxy. On the first run level 1 preloads in the background
 -- (async_load, not initialised) and starts the moment the intro reports "intro_done"; a replay returns to the menu.
@@ -154,10 +163,25 @@ function on_message(self, message_id, message, sender)
         game_mode.set(game_mode.LEVEL2, 2)
         msg.post("#level2_proxy", "load")
         self.current_proxy = "#level2_proxy"
+    elseif message_id == hash("preload_level2_cabin") then
+        -- the runner camera starts its swing to the cabin: load the side-view scene in the background so the whip-pan cut
+        -- (show_level2_cabin) switches to it in one frame, with no empty frame in between
+        if not self.cabin_state then
+            self.cabin_state = "loading"
+            msg.post("#level2_cabin_proxy", "async_load")
+        end
     elseif message_id == hash("show_level2_cabin") then
-        unload_proxy(self)
-        msg.post("#level2_cabin_proxy", "load")
-        self.current_proxy = "#level2_cabin_proxy"
+        if self.cabin_state == "loading" then
+            self.cabin_want = true             -- not loaded yet: the runner keeps showing until it is (proxy_loaded)
+        elseif self.cabin_state == "ready" then
+            self.cabin_state = nil
+            unload_proxy(self)
+            activate_cabin(self)
+        else
+            unload_proxy(self)
+            msg.post("#level2_cabin_proxy", "load")
+            self.current_proxy = "#level2_cabin_proxy"
+        end
     elseif message_id == hash("show_intro") then
         unload_proxy(self)
         -- story = true (cutscene 1 of the Story flow) is only a label now: both end in the game proxy, whose mode
@@ -203,6 +227,16 @@ function on_message(self, message_id, message, sender)
     elseif message_id == hash("story_intro_release") then
         unload_story(self)
     elseif message_id == hash("proxy_loaded") then
+        if sender == msg.url("#level2_cabin_proxy") and self.cabin_state == "loading" then
+            if self.cabin_want then
+                self.cabin_state, self.cabin_want = nil, nil
+                unload_proxy(self)
+                activate_cabin(self)
+            else
+                self.cabin_state = "ready"
+            end
+            return
+        end
         if sender == msg.url("#game_proxy") then
             -- preloaded during the cutscene / the Level 1 opening: wait until it is over
             local intro, story = self.intro, self.story

@@ -1,4 +1,4 @@
 script: "/main/level2/l2_fade.gui_script"
 material: "/builtins/materials/gui.material"
 adjust_reference: ADJUST_REFERENCE_PARENT
-max_nodes: 4
+max_nodes: 64

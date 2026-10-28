@@ -1,0 +1,496 @@
+-- level2_cabin_ext.gui_script: the side-view scene outside the forester's cabin (Level 2 -> cabin transition).
+-- It starts the moment the runner camera's whip-pan cuts to it (the loader shows level2_cabin_proxy): the stage is still
+-- panning sideways for WHIP.SETTLE_S, then settles on the cabin. Tom runs in from the left, hops the porch steps, yanks the door
+-- open and dives in; it slams shut as the burger skids up behind him; the burger then rattles, pulls, bangs on and
+-- shoulder-bashes the door. A quick fade hands over to the interior (level2_cabin.gui_script, message "start_interior").
+-- Everything is a pure function of the scene time t (t = 0: the pan has settled), so the timing is deterministic.
+-- All numbers: level2_cabin_config.lua (WHIP, EXT). Art: tools/render_level2_cabin.js (ext_* / extc_*).
+
+local cfg = require "main.cutscenes.level2_cabin.level2_cabin_config"
+local art = require "main.cutscenes.level2_cabin.level2_cabin_art"
+local L = require "main.localization"
+
+local E, W, AU = cfg.EXT, cfg.WHIP, cfg.AUDIO
+local T = E.T
+local SPR = art.sprites
+local v3, v4 = vmath.vector3, vmath.vector4
+local SFX = "sfx#"
+local GY = E.GROUND_Y
+local DECK = E.DECK_H
+local FEET = GY - 12                    -- the path Tom and the burger run on (a little below the ground line)
+local DOOR_W, DOOR_H = 130, 270
+local HANDLE_H = 132                    -- px above the deck
+local BSC = 1.2                         -- the burger is drawn this much bigger than its sprite
+local TOM_G, BG_G = 272, 262            -- ground line inside the Tom / burger sprites (design px)
+
+local function clamp(x, a, b) return x < a and a or (x > b and b or x) end
+local function lerp(a, b, k) return a + (b - a) * k end
+local function smooth(k) k = clamp(k, 0, 1); return k * k * (3 - 2 * k) end
+local function ease_out(k) k = clamp(k, 0, 1); return 1 - (1 - k) ^ 3 end
+local function ease_in(k) k = clamp(k, 0, 1); return k * k * k end
+
+local function play_sound(name, gain)
+    pcall(sound.play, SFX .. "snd_" .. name, { gain = (AU[name] or 1.0) * (gain or 1.0) })
+end
+
+-- sound cues (scene time, name, gain)
+local function build_cues()
+    local c = { { -W.SETTLE_S, "whoosh", 1.0 } }
+    local t = 0.06
+    while t < 0.96 do
+        if t < T.jump0 or t > T.jump1 + 0.02 then c[#c + 1] = { t, "step", 0.7 } end
+        t = t + 0.2
+    end
+    c[#c + 1] = { T.jump1, "step", 1.0 }
+    local b = T.b_skid - 0.5
+    while b < T.b_skid do c[#c + 1] = { b, "step", 0.5 }; b = b + 0.17 end
+    local more = {
+        { T.grab + 0.03, "bolt_clack", 0.4 }, { 1.12, "creak", 0.7 }, { T.slam, "door_slam", 1.0 },
+        { T.b_skid, "skid", 1.0 }, { T.b_stunned, "rattle", 1.0 }, { 2.14, "creak", 0.8 }, { T.bolt, "bolt_clack", 0.9 },
+        { 2.50, "door_thumps", 0.9 }, { 3.02, "door_thumps", 0.9 }, { T.hit, "door_slam", 0.6 }, { T.bounce + 0.02, "growl", 1.0 },
+    }
+    for _, m in ipairs(more) do c[#c + 1] = m end
+    table.sort(c, function(a, b2) return a[1] < b2[1] end)
+    return c
+end
+
+-- ── nodes ──────────────────────────────────────────────────────────────────────────────────────────────────────
+local function mk(self, tex, anim, w, h, parent)
+    local n = gui.new_box_node(v3(0, 0, 0), v3(w, h, 0))
+    gui.set_texture(n, tex)
+    gui.play_flipbook(n, anim)
+    gui.set_parent(n, parent or self.root, false)
+    return n
+end
+local function mk_spr(self, name, parent)
+    local s = SPR[name]
+    return mk(self, name:sub(1, 5) == "extc_" and "chars" or "ext", name, s.w, s.h, parent)
+end
+
+local function new_particles(self, kind, n)
+    local pool = {}
+    for i = 1, n do
+        local node = mk(self, "ext", kind == "dust" and "ext_dust" or (i % 2 == 0 and "ext_leaf_a" or "ext_leaf_b"),
+            kind == "dust" and 64 or 24, kind == "dust" and 64 or 16)
+        gui.set_enabled(node, false)
+        pool[i] = { node = node, on = false }
+    end
+    return pool
+end
+
+local function spawn(pool, x, y, vx, vy, s0, s1, life, a0, g, spin)
+    for _, p in ipairs(pool) do
+        if not p.on then
+            p.on, p.x, p.y, p.vx, p.vy, p.s0, p.s1, p.life, p.t, p.a0, p.g, p.spin = true, x, y, vx, vy, s0, s1, life, 0, a0, g or 0, spin or 0
+            p.rot = math.random() * 360
+            gui.set_enabled(p.node, true)
+            return
+        end
+    end
+end
+
+local function puff(self, x, y, n, spread, up)
+    for i = 1, n do
+        spawn(self.dust, x + (math.random() - 0.5) * spread, y, (math.random() - 0.5) * 90, up * (0.4 + math.random() * 0.6),
+            0.35 + math.random() * 0.2, 1.1 + math.random() * 0.6, 0.55 + math.random() * 0.35, 0.8, 0)
+    end
+end
+
+function init(self)
+    msg.post(".", "acquire_input_focus")
+    gui.set_render_order(1)                          -- over the interior (level2_cabin.gui), which is black until it starts
+    self.t = -W.SETTLE_S
+    self.cue_i = 1
+    self.cues = build_cues()
+    self.done = false
+    self.shake_t, self.shake_a = 0, 0
+    self.kicks = {}
+    self.slow = 1
+    pcall(function()
+        local q = html5 and html5.run("location.search") or ""
+        local s = q:match("slow=([%d%.]+)")                                   -- TMPTEST: ?slow=0.2 plays the scene in slow motion
+        if s then self.slow = tonumber(s) end
+    end)
+    self.shots = rawget(_G, "L2_TEST") and _G.L2_TEST.shots and { -0.15, 0.4, 1.03, 1.16, 1.3, 1.5, 1.95, 2.3, 2.85, 3.9, 4.5 } or nil   -- TMPTEST: pause for screenshots
+    self.shot_i = 1
+
+    self.root = gui.new_box_node(v3(360, 640, 0), v3(720, 1280, 0))
+    gui.set_adjust_mode(self.root, gui.ADJUST_FIT)
+    gui.set_color(self.root, v4(0, 0, 0, 0))
+    local r = self.root
+
+    -- back to front
+    self.sky = mk(self, "ext", "ext_sky", 900, 1280)
+    self.far = mk(self, "ext", "ext_trees_far", 1700, 470)
+    self.fog_a = mk(self, "ext", "ext_fog", 900, 220)
+    self.near = mk(self, "ext", "ext_trees_near", 1700, 700)
+    self.ground = mk(self, "ext", "ext_ground", 2100, 500)
+    self.cabin = mk(self, "ext", "ext_cabin", 820, 640)
+    self.glow_win = mk(self, "ext", "ext_window_spill", 300, 150)
+    gui.set_blend_mode(self.glow_win, gui.BLEND_ADD)
+    self.door_glow = mk(self, "ext", "ext_door_glow", DOOR_W, DOOR_H)
+    self.door = mk(self, "ext", "ext_door_0", DOOR_W, DOOR_H)
+    self.handle = mk(self, "ext", "ext_handle", 36, 44)
+    self.lantern = mk(self, "ext", "ext_lantern", 40, 78)
+    gui.set_pivot(self.lantern, gui.PIVOT_N)
+    self.lglow = mk(self, "ext", "ext_warm_glow", 220, 220)
+    gui.set_blend_mode(self.lglow, gui.BLEND_ADD)
+    self.burger = mk(self, "chars", "extc_bg_run_0", SPR.extc_bg_run_0.w, SPR.extc_bg_run_0.h)
+    self.tom = mk(self, "chars", "extc_tom_run_0", SPR.extc_tom_run_0.w, SPR.extc_tom_run_0.h)
+    self.dust = new_particles(self, "dust", 28)
+    self.leaves = new_particles(self, "leaf", 10)
+    self.fog_b = mk(self, "ext", "ext_fog", 900, 220)
+    gui.set_color(self.fog_b, v4(1, 1, 1, 0.55))
+    self.vig = mk(self, "ext", "ext_vignette", 720, 1280)
+
+    -- whip-pan overlay: speed lines + a dark wash that lifts as the pan settles (the runner side ends on the same look)
+    self.wash = gui.new_box_node(v3(0, 0, 0), v3(2200, 2200, 0))
+    gui.set_color(self.wash, v4(0.03, 0.04, 0.09, W.BLUR_ALPHA * 0.7))
+    gui.set_parent(self.wash, r, false)
+    self.streaks = {}
+    for i = 1, 16 do
+        local n = mk(self, "ext", "ext_streak", 256, 16)
+        local len = 420 + (i * 97) % 380
+        gui.set_size(n, v3(len, 10 + (i * 7) % 12, 0))
+        self.streaks[i] = { node = n, y = -600 + ((i * 211) % 1200), x0 = ((i * 137) % 500) - 250, len = len, k = 0.5 + (i % 5) * 0.25 }
+    end
+
+    self.skip_hint = gui.new_text_node(v3(0, -580, 0), L.t("l2cabin_skip") or "Tap to skip")
+    gui.set_font(self.skip_hint, "ui")
+    gui.set_scale(self.skip_hint, v3(0.55, 0.55, 1))
+    gui.set_color(self.skip_hint, v4(1, 1, 1, 0.4))
+    gui.set_parent(self.skip_hint, r, false)
+
+    self.fader = gui.new_box_node(v3(0, 0, 0), v3(2200, 2200, 0))
+    gui.set_color(self.fader, v4(0, 0, 0, 0))
+    gui.set_parent(self.fader, r, false)
+end
+
+-- ── scene state (pure functions of t) ──────────────────────────────────────────────────────────────────────────
+local function cam_at(t)
+    local settle = 1 - ease_out((t + W.SETTLE_S) / W.SETTLE_S)             -- 1 at the cut -> 0 when settled
+    local truck = smooth(t / E.TRUCK_S)
+    return lerp(E.CAM0, E.CAM1, t > 0 and truck or 0) - W.SETTLE_PX * settle
+end
+
+-- door leaf frame at t: 0 closed, 1 ajar, 2 open, 3 flexing (bowed)
+local function door_at(t)
+    if (t >= 2.18 and t < T.bolt) or (t >= T.hit and t < T.hit + 0.08) then return 3 end
+    if t < 1.10 then return 0 elseif t < 1.17 then return 1 elseif t < T.close1 then return 2 elseif t < T.close2 then return 1 end
+    return 0
+end
+local DOOR_FRAME = { [0] = "ext_door_0", "ext_door_1", "ext_door_2", "ext_door_flex" }
+local DOOR_WIDTH = { [0] = 130, 80, 34, 130 }
+
+local function door_shake(t)
+    local dx = 0
+    if t >= T.b_stunned and t < T.rattle then dx = 1.6 * math.sin(t * 6.283 * 14) end
+    if t >= 2.18 and t < T.bolt then dx = 2.0 * math.sin(t * 6.283 * 22) end
+    for _, h in ipairs(T.BANGS) do
+        if t >= h and t < h + 0.14 then dx = dx + 2.4 * math.sin((t - h) * 6.283 * 24) * (1 - (t - h) / 0.14) end
+    end
+    if t >= T.hit and t < T.hit + 0.22 then dx = dx + 4 * math.sin((t - T.hit) * 6.283 * 20) * (1 - (t - T.hit) / 0.22) end
+    return dx
+end
+
+
+local function handle_at(fr)
+    local w = DOOR_WIDTH[fr]
+    local x = E.DOOR_X - DOOR_W / 2 + (DOOR_W - w) + 15
+    if fr == 3 then x = x - 6 end
+    return x, GY + DECK + HANDLE_H
+end
+
+local function handle_angle(t)
+    if t >= T.grab and t < T.yank then return -28 end
+    if t >= T.yank and t < 1.16 then return -28 + (t - T.yank) / 0.09 * 28 end
+    if t >= T.b_stunned and t < T.rattle then return 18 * math.sin(t * 6.283 * 7) end
+    if t >= T.rattle and t < T.bolt then return -22 end
+    local sl = t - T.slam
+    if sl > 0 and sl < 0.5 then return 14 * math.exp(-sl * 7) * math.sin(sl * 6.283 * 6) end
+    return 0
+end
+
+local DECK_G = GY + DECK - 4            -- feet on the porch boards
+
+-- Tom: returns { f = sprite, x = world centre x, y = centre y, sc, a } or nil when he is not on screen
+local function tom_at(t)
+    if t >= T.gone then return nil end
+    local x = 440 + E.TOM_SPEED * t
+    if t >= T.dive then
+        local s = SPR.extc_tom_yank
+        local hx = handle_at(2)
+        local x0 = hx - (s.hx - s.w / 2)
+        local u = (t - T.dive) / (T.gone - T.dive)
+        return { f = "extc_tom_dive", x = lerp(x0, E.DOOR_X + 6, ease_out(u)),
+                 y = DECK_G + 119 + 30 * math.sin(math.pi * u) - 38 * u, sc = lerp(1, 0.8, u),
+                 a = u < 0.65 and 1 or 1 - (u - 0.65) / 0.35 }
+    elseif t >= T.grab then
+        local fr = t < T.yank and "extc_tom_grab" or "extc_tom_yank"
+        local s = SPR[fr]
+        local hx = handle_at(door_at(t))
+        local ax = hx - (s.hx - s.w / 2)
+        return { f = fr, x = lerp(x, ax, smooth((t - T.grab) / 0.05)), y = DECK_G + (TOM_G - s.h / 2), sc = 1, a = 1 }
+    end
+    local f, ground = "extc_tom_run_" .. (math.floor(t * 20) % 8), (t >= T.jump1) and DECK_G or FEET
+    if t >= T.jump0 and t < T.jump1 then
+        local u = (t - T.jump0) / (T.jump1 - T.jump0)
+        f, ground = "extc_tom_jump", FEET + (DECK_G - FEET) * smooth(u) + 58 * math.sin(math.pi * u)
+    end
+    return { f = f, x = x, y = ground + (TOM_G - SPR.extc_tom_jump.h / 2), sc = 1, a = 1 }
+end
+
+local BANG0 = T.BANGS[1]
+local function burger_at(t)
+    if t < 0.5 then return nil end
+    local f, x, ground, flip = nil, nil, FEET, false
+    local anchor = false
+    if t < T.b_skid then
+        x = E.B_RUN_X - E.B_SPEED * (T.b_skid - t)
+        local u = (x - 580) / 192
+        if u > 0 then ground = lerp(FEET, DECK_G, smooth(u)) + 34 * math.sin(math.pi * clamp(u, 0, 1)) end
+        f = "extc_bg_run_" .. (math.floor(t * 18) % 6)
+    elseif t < T.b_stop then
+        local u = (t - T.b_skid) / (T.b_stop - T.b_skid)
+        x, ground, f = E.B_RUN_X + (E.B_END - E.B_RUN_X) * (1 - (1 - u) ^ 2), DECK_G, "extc_bg_skid"
+    elseif t < T.b_stunned then
+        x, ground, f = E.B_END, DECK_G, "extc_bg_stunned"
+    elseif t < T.rattle then
+        ground, f, anchor = DECK_G, "extc_bg_rattle_" .. (math.floor(t * 14) % 2), true
+    elseif t < T.bolt then
+        ground, f, anchor = DECK_G, "extc_bg_pull", true
+    elseif t < BANG0 - 0.16 then
+        x, ground, f = E.B_END - 6, DECK_G, "extc_bg_stunned"
+    elseif t < T.bang_end then
+        x, ground, f = E.B_END + 3, DECK_G, "extc_bg_bang_0"
+        for _, h in ipairs(T.BANGS) do
+            if t >= h - 0.04 and t < h + 0.06 then f = "extc_bg_bang_1" end
+        end
+    elseif t < T.wind then
+        x, ground, f = lerp(E.B_END + 3, 975, smooth((t - T.bang_end) / (T.wind - T.bang_end))), DECK_G, "extc_bg_bash_wind"
+    elseif t < T.hit then
+        x, ground, f = lerp(975, 1046, ease_in((t - T.wind) / (T.hit - T.wind))), DECK_G, "extc_bg_bash_wind"
+    elseif t < T.hit + 0.08 then
+        x, ground, f = 1046, DECK_G, "extc_bg_bash_hit"
+    elseif t < T.bounce then
+        local k = (t - T.hit - 0.08) / (T.bounce - T.hit - 0.08)
+        x, ground, f = lerp(1046, 995, ease_out(k)), DECK_G + 14 * math.sin(math.pi * k), "extc_bg_bash_bounce"
+    elseif t < T.angry then
+        x, ground, f = 995 + (t - T.bounce) * 12, DECK_G, "extc_bg_angry_" .. (math.floor(t * 5.5) % 2)
+    else
+        local k = clamp((t - T.angry) / (T.peek_end - T.angry), 0, 1)
+        x, ground, flip = lerp(1000, 952, smooth(k)), DECK_G, true
+        f = k > 0.4 and "extc_bg_peek" or "extc_bg_angry_0"
+    end
+    local s = SPR[f]
+    if anchor then
+        local hx = handle_at(door_at(t))
+        x = hx - (s.hx - s.w / 2) * BSC
+    end
+    return { f = f, x = x, y = ground + (BG_G - s.h / 2) * BSC, flip = flip }
+end
+
+local function lantern_angle(t)
+    local a = 1.2 * math.sin(t * 1.6)
+    local kicks = { { 1.12, 6 }, { T.slam, 26 }, { T.hit, 16 } }
+    for _, h in ipairs(T.BANGS) do kicks[#kicks + 1] = { h, 5 } end
+    for _, k in ipairs(kicks) do
+        local d = t - k[1]
+        if d > 0 then a = a + k[2] * math.exp(-d * 1.6) * math.sin(d * 6.283 * 1.25) end
+    end
+    return a
+end
+
+local function shake(self, dur, amp)
+    local cur = self.shake_t > 0 and self.shake_a * self.shake_t / self.shake_d or 0
+    if amp >= cur then self.shake_t, self.shake_d, self.shake_a = dur, dur, amp end
+end
+
+local function warm(x)
+    local k = clamp(1 - math.abs(x - E.LANTERN_X) / 450, 0, 1)
+    return lerp(0.78, 1.0, k), lerp(0.85, 0.93, k), lerp(1.0, 0.8, k)
+end
+
+local function particles(pool, dt, X)
+    for _, p in ipairs(pool) do
+        if p.on then
+            p.t = p.t + dt
+            if p.t >= p.life then
+                p.on = false
+                gui.set_enabled(p.node, false)
+            else
+                p.x, p.y = p.x + p.vx * dt, p.y + p.vy * dt
+                p.vy = p.vy - p.g * dt
+                local k = p.t / p.life
+                gui.set_position(p.node, v3(X(p.x), p.y, 0))
+                gui.set_scale(p.node, v3(lerp(p.s0, p.s1, k), lerp(p.s0, p.s1, k), 1))
+                gui.set_color(p.node, v4(1, 1, 1, p.a0 * (1 - k) ^ 1.2))
+                if p.spin ~= 0 then gui.set_rotation(p.node, v3(0, 0, p.rot + p.spin * p.t)) end
+            end
+        end
+    end
+end
+
+local function handoff(self, skipped)
+    if self.done then return end
+    self.done = true
+    gui.set_enabled(self.root, false)
+    msg.post("#cabin", "start_interior", { skipped = skipped })
+end
+
+function update(self, dt)
+    if self.done then return end
+    dt = dt * self.slow
+    self.t = self.t + dt
+    local t = self.t
+    while self.cues[self.cue_i] and self.cues[self.cue_i][1] <= t do
+        local c = self.cues[self.cue_i]
+        play_sound(c[2], c[3])
+        self.cue_i = self.cue_i + 1
+    end
+
+    -- one-off effects
+    self.ev = self.ev or {}
+    local function once(name, cond, fn) if cond and not self.ev[name] then self.ev[name] = true; fn() end end
+    local door_x = E.DOOR_X
+    once("land", t >= T.jump1, function() puff(self, 773, GY + DECK, 5, 40, 40) end)
+    once("slam", t >= T.slam, function()
+        puff(self, door_x, GY + DECK + DOOR_H + 8, 7, 150, -25)
+        puff(self, door_x - 40, GY + DECK + 10, 3, 30, 40)
+        shake(self, 0.22, 7)
+    end)
+    once("skid_leaves", t >= T.b_skid, function()
+        for i = 1, 8 do spawn(self.leaves, 930, DECK_G + 10, 120 + math.random() * 260, 80 + math.random() * 200, 1, 1, 1.1, 1, 320, (math.random() - 0.5) * 700) end
+    end)
+    once("bash", t >= T.hit, function()
+        puff(self, door_x - 50, GY + DECK + 90, 7, 40, 70)
+        puff(self, door_x - 30, GY + DECK + DOOR_H + 8, 4, 100, -20)
+        shake(self, 0.28, 9)
+    end)
+    for i, h in ipairs(T.BANGS) do
+        once("bang" .. i, t >= h, function()
+            shake(self, 0.12, 4)
+            if i % 2 == 1 then puff(self, door_x - 60, GY + DECK + 80 + math.random() * 60, 2, 20, 30) end
+        end)
+    end
+    if t >= T.b_skid and t < T.b_stop and math.floor(t * 30) ~= self.skid_f then
+        self.skid_f = math.floor(t * 30)
+        local b = burger_at(t)
+        if b then spawn(self.dust, b.x - 30, DECK_G + 6, -60 - math.random() * 60, 18, 0.3, 1.0, 0.5, 0.65, 0) end
+    end
+    if t >= T.grab and t < T.gone and math.floor(t * 25) ~= self.tom_dust_f then
+        self.tom_dust_f = math.floor(t * 25)
+        spawn(self.dust, 1100, DECK_G + 4, -40, 12, 0.25, 0.8, 0.4, 0.4, 0)
+    end
+
+    -- test hook: pause for a screenshot (the Level 2 run with ?shots)
+    if self.shots and self.shots[self.shot_i] and t >= self.shots[self.shot_i] then
+        self.shot_i = self.shot_i + 1
+        pcall(html5.run, "window.__shot=" .. (100 + self.shot_i - 1) .. ";Module.pauseMainLoop()")
+    end
+
+    -- camera + shake
+    local cam = cam_at(t)
+    local sx, sy = 0, 0
+    if self.shake_t > 0 then
+        self.shake_t = self.shake_t - dt
+        local m = self.shake_a * math.max(0, self.shake_t) / self.shake_d
+        sx, sy = (math.random() * 2 - 1) * m, (math.random() * 2 - 1) * m
+        if self.shake_t <= 0 then self.shake_a = 0 end
+    end
+    local function X(xw) return xw - cam - 360 + sx end
+    local d = cam - E.CAM0
+    gui.set_position(self.sky, v3(-d * 0.05, sy, 0))
+    gui.set_position(self.far, v3(-d * 0.25 + sx * 0.3, GY + 265 + sy, 0))
+    gui.set_position(self.fog_a, v3(-d * 0.4 + 70 * math.sin(t * 0.25), GY + 150, 0))
+    gui.set_position(self.near, v3(-d * 0.6 + sx * 0.6, GY + 355 + sy, 0))
+    gui.set_position(self.ground, v3(X(980), GY - 250 + sy, 0))
+    gui.set_position(self.cabin, v3(X(1030), GY + 320 + sy, 0))
+    gui.set_position(self.fog_b, v3(-d * 1.25 + 90 * math.sin(t * 0.21 + 1), GY - 40, 0))
+
+    -- door, handle
+    local fr = door_at(t)
+    gui.play_flipbook(self.door, DOOR_FRAME[fr])
+    local dshake = door_shake(t)
+    local door_y = GY + DECK + DOOR_H / 2 + sy
+    gui.set_position(self.door, v3(X(door_x) + dshake, door_y, 0))
+    gui.set_position(self.door_glow, v3(X(door_x), door_y, 0))
+    local hx, hy = handle_at(fr)
+    gui.set_position(self.handle, v3(X(hx) + dshake, hy + sy, 0))
+    gui.set_rotation(self.handle, v3(0, 0, handle_angle(t)))
+    gui.set_enabled(self.handle, fr ~= 2)
+
+    -- lantern + warm light
+    local la = lantern_angle(t)
+    local lx, ly = X(E.LANTERN_X), GY + 326 + sy
+    gui.set_position(self.lantern, v3(lx, ly, 0))
+    gui.set_rotation(self.lantern, v3(0, 0, la))
+    local sinl, cosl = math.sin(math.rad(la)), math.cos(math.rad(la))
+    gui.set_position(self.lglow, v3(lx + 40 * sinl, ly - 40 * cosl, 0))
+    local flick = 0.72 + 0.1 * math.sin(t * 13) + 0.06 * math.sin(t * 31)
+    if t > T.slam and t < T.slam + 0.4 then flick = flick + 0.3 * (1 - (t - T.slam) / 0.4) end
+    gui.set_color(self.lglow, v4(1, 1, 1, flick))
+    gui.set_position(self.glow_win, v3(X(E.WINDOW_X), GY + DECK + 78 + sy, 0))
+    gui.set_color(self.glow_win, v4(1, 1, 1, 0.55))
+
+    -- Tom
+    local tm = tom_at(t)
+    if tm then
+        local s = SPR[tm.f]
+        gui.set_enabled(self.tom, true)
+        if self.tom_f ~= tm.f then self.tom_f = tm.f; gui.play_flipbook(self.tom, tm.f) end
+        gui.set_size(self.tom, v3(s.w * tm.sc, s.h * tm.sc, 0))
+        gui.set_position(self.tom, v3(X(tm.x), tm.y + sy, 0))
+        local r, g, b = warm(tm.x)
+        gui.set_color(self.tom, v4(r, g, b, tm.a))
+    else
+        gui.set_enabled(self.tom, false)
+    end
+
+    -- burger
+    local bg = burger_at(t)
+    if bg then
+        local s = SPR[bg.f]
+        gui.set_enabled(self.burger, true)
+        if self.bg_f ~= bg.f then self.bg_f = bg.f; gui.play_flipbook(self.burger, bg.f) end
+        gui.set_size(self.burger, v3(s.w * BSC, s.h * BSC, 0))
+        gui.set_scale(self.burger, v3(bg.flip and -1 or 1, 1, 1))
+        gui.set_position(self.burger, v3(X(bg.x), bg.y + sy, 0))
+        local r, g, b = warm(bg.x)
+        if bg.flip then r, g, b = 1.0, 0.92, 0.76 end                 -- the window light on its face while it peeks in
+        gui.set_color(self.burger, v4(r, g, b, 1))
+    else
+        gui.set_enabled(self.burger, false)
+    end
+
+    particles(self.dust, dt, X)
+    particles(self.leaves, dt, X)
+
+    -- whip-pan look: speed lines and a dark wash that lift as the stage settles
+    if t < 0 then
+        local k = (t + W.SETTLE_S) / W.SETTLE_S
+        gui.set_color(self.wash, v4(0.03, 0.04, 0.09, W.BLUR_ALPHA * 0.7 * (1 - ease_out(k))))
+        for _, st in ipairs(self.streaks) do
+            gui.set_position(st.node, v3(st.x0 + 700 * (1 - ease_out(k)) * st.k, st.y, 0))
+            gui.set_color(st.node, v4(1, 1, 1, W.BLUR_ALPHA * (1 - k) ^ 1.3 * st.k))
+        end
+    elseif not self.whip_off then
+        self.whip_off = true
+        gui.set_enabled(self.wash, false)
+        for _, st in ipairs(self.streaks) do gui.set_enabled(st.node, false) end
+    end
+
+    gui.set_color(self.skip_hint, v4(1, 1, 1, 0.4 * clamp(t - 0.3, 0, 1)))
+    gui.set_color(self.fader, v4(0, 0, 0, clamp((t - T.fade) / T.fade_s, 0, 1)))
+    if t >= T.ends then handoff(self, false) end
+end
+
+function on_input(self, action_id, action)
+    if self.done then return false end
+    if action_id == hash("touch") and action.pressed then
+        handoff(self, true)
+        return true
+    end
+end
+
+function final(self) end
