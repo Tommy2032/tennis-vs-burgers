@@ -1177,23 +1177,29 @@ local function draw_gap(self, it)
     local h = y1 - y0
     local n = math.max(1, math.min(10, math.ceil(h / 5)))
     local hw = V.PATH_HALF + V.EDGE_W + 0.25
+    -- Every sprite of the hole has its own named slot (not an index that depends on n, which changes every frame as the hole
+    -- comes nearer); whatever is not drawn this frame goes back to the pool, so no strip stays behind at an old screen place.
     local st = it.strips or {}
     it.strips = st
+    local seen = {}
+    local function slot(key)
+        local bb = st[key]
+        if not bb then bb = pool_m.get(self.pool); st[key] = bb end
+        if bb then seen[key] = true end
+        return bb
+    end
     local zo = depth_order(z) - 0.45
     local f = fog_at(z)
-    local used = 0
     local wob = (self.fall and self.fall.kind == "gap") and self.fall.wob * cfg.FALL.GAP.WOBBLE_PX * math.sin(self.time * 55) or 0
-    local function strip(k, img, ya, yb, zc)
+    local function strip(key, img, ya, yb, zc)
         local w = 2 * hw * view.fx / zc
         if w < 2 or yb <= ya then return end
         if img == "px_rim" or img == "px_rim2" then ya, yb = ya + wob, yb + wob end
-        if not st[k] then st[k] = pool_m.get(self.pool) end
-        local bb = st[k]
+        local bb = slot(key)
         if not bb then return end
         pool_m.image(bb, img)
         pool_m.place(bb, view.cx + x * view.fx / zc, (ya + yb) * 0.5, zo, w, yb - ya)
         pool_m.tint(bb, 1, 1, 1, f)
-        used = math.max(used, k)
     end
     for k = 1, n do
         local ya = math.floor(y0 + h * (k - 1) / n + 0.5)
@@ -1201,31 +1207,27 @@ local function draw_gap(self, it)
         local zc = view.fy / (view.horizon - (ya + yb) * 0.5)
         local wall = k > n - math.ceil(n * 0.45)            -- the far side of the hole: its earth wall faces him
         -- the floor of the ravine is water, drawn into the ground by l2_ground.fp (stmG); only the earth wall is a sprite
-        if wall then strip(k, k % 2 == 0 and "px_wall2" or "px_wall", ya, yb, zc) end
+        if wall then strip("wall" .. k, k % 2 == 0 and "px_wall2" or "px_wall", ya, yb, zc) end
     end
-    strip(n + 1, "px_rim", math.floor(y1 + 0.5), math.floor(y1 + 0.5) + 2, z1)                 -- far edge: broken planks
-    strip(n + 2, "px_rim2", math.floor(y0 + 0.5) - 2, math.floor(y0 + 0.5), z0)                  -- near edge
+    strip("rim_far", "px_rim", math.floor(y1 + 0.5), math.floor(y1 + 0.5) + 2, z1)                 -- far edge: broken planks
+    strip("rim_near", "px_rim2", math.floor(y0 + 0.5) - 2, math.floor(y0 + 0.5), z0)                -- near edge
 
     -- Bridge deck edge planks & side posts with ropes
     local p_left = -hw
     local p_right = hw
-    if not st[n + 3] then st[n + 3] = pool_m.get(self.pool) end
-    if not st[n + 4] then st[n + 4] = pool_m.get(self.pool) end
-    if not st[n + 5] then st[n + 5] = pool_m.get(self.pool) end
-    if not st[n + 6] then st[n + 6] = pool_m.get(self.pool) end
-    if st[n + 3] then place_world(st[n + 3], "post_a", x + p_left, z0, 0, false, 0.9, nil, nil, -0.01) end
-    if st[n + 4] then place_world(st[n + 4], "post_a", x + p_right, z0, 0, true, 0.9, nil, nil, -0.01) end
-    if st[n + 5] then place_world(st[n + 5], "post_a", x + p_left, z1, 0, false, 0.9, nil, nil, -0.01) end
-    if st[n + 6] then place_world(st[n + 6], "post_a", x + p_right, z1, 0, true, 0.9, nil, nil, -0.01) end
+    local bb
+    bb = slot("post_l0"); if bb then place_world(bb, "post_a", x + p_left, z0, 0, false, 0.9, nil, nil, -0.01) end
+    bb = slot("post_r0"); if bb then place_world(bb, "post_a", x + p_right, z0, 0, true, 0.9, nil, nil, -0.01) end
+    bb = slot("post_l1"); if bb then place_world(bb, "post_a", x + p_left, z1, 0, false, 0.9, nil, nil, -0.01) end
+    bb = slot("post_r1"); if bb then place_world(bb, "post_a", x + p_right, z1, 0, true, 0.9, nil, nil, -0.01) end
 
     -- Sagging rope lines along the chasm sides between the near and far posts
-    if not st[n + 7] then st[n + 7] = pool_m.get(self.pool) end
-    if not st[n + 8] then st[n + 8] = pool_m.get(self.pool) end
-    if st[n + 7] then draw_line_3d(self, st[n + 7], x + p_left, 0.7, z0, x + p_left, 0.7, z1, 0.05, "px_rim", 0.65, 0.55, 0.38) end
-    if st[n + 8] then draw_line_3d(self, st[n + 8], x + p_right, 0.7, z0, x + p_right, 0.7, z1, 0.05, "px_rim", 0.65, 0.55, 0.38) end
-    used = n + 8
+    bb = slot("rope_l"); if bb then draw_line_3d(self, bb, x + p_left, 0.7, z0, x + p_left, 0.7, z1, 0.05, "px_rim", 0.65, 0.55, 0.38) end
+    bb = slot("rope_r"); if bb then draw_line_3d(self, bb, x + p_right, 0.7, z0, x + p_right, 0.7, z1, 0.05, "px_rim", 0.65, 0.55, 0.38) end
 
-    for k = used + 1, 20 do if st[k] then pool_m.put(self.pool, st[k]); st[k] = nil end end
+    for key, b in pairs(st) do
+        if not seen[key] then pool_m.rotate(b, 0); pool_m.put(self.pool, b); st[key] = nil end
+    end
     return true
 end
 
