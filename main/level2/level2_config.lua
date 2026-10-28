@@ -150,8 +150,8 @@ M.OBST = {
     gap      = { img = { "px_pit" },  h = 0.12, depth = 3.0, action = "jump", pit = true },   -- a hole in the bridge: be in the air
     roots    = { img = { "roots_a" }, depth = 0.5, action = "slide" },                          -- tunnel roots (like a branch)
     roll     = { img = { "roll_0" },  h = 0.5, depth = 0.7, action = "jump", appr = true },    -- the rolling log comes AT him
-    leap_low = { img = { "leaper_run_0" }, h = 0.5, depth = 0.8, action = "jump", appr = true },   -- the burger runs at him: jump
-    leap_high = { img = { "leaper_air" }, depth = 0.8, action = "slide", appr = true },        -- the burger flies at head height: slide
+    leap_low = { img = { "tumble_burger_0" }, h = 0.5, depth = 0.8, action = "jump", appr = true },   -- the burger tumbles at him: jump
+    leap_high = { img = { "hover_burger_0" }, depth = 0.8, action = "slide", appr = true },        -- the burger flies on a hoverboard at head height: slide
     vine     = { img = { "vine_a" },  depth = 0.5, action = "slide", swing = true },          -- pendulums: blocking only when the tip is
     swinger  = { img = { "swinger_a" }, h = 0.55, depth = 0.6, action = "jump", swing = true },  -- near the centre line as he arrives
     -- things that approach: the object stands still (hidden / in its bush) until he is B m from it, then it comes at him with

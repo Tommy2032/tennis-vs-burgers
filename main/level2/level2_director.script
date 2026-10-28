@@ -225,6 +225,8 @@ end
 local function free(self, it)
     if it.bb then pool_m.rotate(it.bb, 0); pool_m.put(self.pool, it.bb); it.bb = nil end
     if it.sh then pool_m.rotate(it.sh, 0); pool_m.put(self.pool, it.sh); it.sh = nil end
+    if it.light_pool then pool_m.rotate(it.light_pool, 0); pool_m.put(self.pool, it.light_pool); it.light_pool = nil end
+    if it.hint_bb then pool_m.rotate(it.hint_bb, 0); pool_m.put(self.pool, it.hint_bb); it.hint_bb = nil end
     if it.gp then pool_m.put(self.glow_pool, it.gp); it.gp = nil end
     if it.strips then for k, bb in pairs(it.strips) do pool_m.rotate(bb, 0); pool_m.put(self.pool, bb); it.strips[k] = nil end end
 end
@@ -1098,7 +1100,9 @@ local function draw_appr(self, it)
     if z < V.CAM_D - 1.5 then free(self, it); return true end          -- rolled / ran past him: gone
     if live and not it.sounded then
         it.sounded = true
-        if o.kind == "roll" then play("rumble", { pan = 0 }) end
+        if o.kind == "roll" then play("rumble", { pan = 0 })
+        elseif o.kind == "leap_low" then play("rumble", { pan = o.side * 0.3, speed = 1.2, gain = 0.7 })
+        elseif o.kind == "leap_high" then play("fall_whoosh", { pan = o.side * 0.3, speed = 1.1, gain = 0.7 }) end
     end
     local img, lift = o.img, 0
     if o.kind == "roll" then
@@ -1111,17 +1115,29 @@ local function draw_appr(self, it)
             spawn_part(self, "fx_dust", sx + rand(-70, 70) * s, sy + 1, rand(-18, 18), rand(6, 22), -30, 0, 0.5)
         end
     elseif o.kind == "leap_low" then
-        img = "leaper_run_" .. (math.floor(self.time * 10) % 4)
-        lift = math.abs(math.sin(self.time * 10)) * 0.08                              -- running footfalls touch ground
-        if live and z < 34 and self.time - (it.dust_at or 0) > 0.14 then               -- dust kicks while running
+        local roll_d = o.c * math.max(0, o.B - ahead)
+        local rot = roll_d * 5.3                                                      -- rotation matched to speed (no sliding)
+        img = "tumble_burger_" .. (math.floor(rot) % 8)
+        lift = math.abs(math.sin(rot * (math.pi / 4))) * 0.06                         -- low to ground, slight bounce at contact
+        if live and z < 34 and self.time - (it.dust_at or 0) > 0.11 then               -- kicks up dust, leaves and thumps at ground contact
             it.dust_at = self.time
             local sx, sy, s = view.project(cx, 0, z)
-            spawn_part(self, "fx_dust", sx + rand(-4, 4) * s, sy + 1, rand(-10, 10), rand(3, 12), -20, 0, 0.35)
+            spawn_part(self, "fx_dust", sx + rand(-6, 6) * s, sy + 1, rand(-12, 12), rand(3, 14), -22, 0, 0.4)
+            spawn_part(self, (math.random() < 0.5 and "leaf_a" or "leaf_b"), sx + rand(-6, 6) * s, sy + 2, rand(-16, 16), rand(6, 20), -35, 3, 0.45)
+            play("step_1", { gain = 0.35, speed = 1.35 })
         end
-    else -- leap_high: jumps from bush along world-space arc
-        img = "leaper_air"
+    else -- leap_high: burger flies toward player on hoverboard at head height
+        img = "hover_burger_" .. (math.floor(self.time * 10) % 4)
         local frac = math.max(0, math.min(1, (o.B - ahead) / o.B))
-        lift = math.sin(frac * math.pi) * 1.65                                        -- reaches head height (1.65m) at path center
+        local swoop = math.min(1, frac / 0.45)
+        local base_lift = 1.1 + (1.65 - 1.1) * (swoop * swoop * (3 - 2 * swoop))      -- swoops out of bushes and levels off at head height (1.65 m)
+        lift = base_lift + math.sin(self.time * 8) * 0.05                             -- bobs slightly while flying
+        PW_SWAY = math.sin(self.time * 7) * 0.05                                      -- board tilting a little
+        if live and z < 34 and self.time - (it.spark_at or 0) > 0.08 then              -- sparkle/air-ripple particles between board and ground
+            it.spark_at = self.time
+            local sx_b, sy_b, s_b = view.project(cx, lift * 0.5, z)
+            spawn_part(self, "fx_spark", sx_b + rand(-10, 10) * s_b, sy_b + rand(-4, 10), rand(-14, 14), rand(-6, 8), -15, 0, 0.3)
+        end
     end
     if visible(img, cx, z) then
         if not it.bb then it.bb = pool_m.get(self.pool) end
@@ -1129,10 +1145,47 @@ local function draw_appr(self, it)
         if not it.sh then it.sh = pool_m.get(self.pool) end
         if it.sh then
             local big = o.kind == "roll"
-            local sh_k = big and 5.6 or (o.kind == "leap_high" and math.max(0.65, 2.0 - lift * 0.65) or 2.0)
+            local sh_k = big and 5.6 or (o.kind == "leap_high" and 1.9 or 2.2)
             local sh_my = (big and 1.4 or 1.3) * (big and 1 or (sh_k / 2.0))
             place_world(it.sh, "shadow", cx, z - 0.05, 0, false, 1, sh_k * V.PX_PER_M / 24, sh_my, -0.002)
-            pool_m.tint(it.sh, 1, 1, 1, fog_at(z))   -- dark blue contact shadow
+            pool_m.tint(it.sh, 1, 1, 1, fog_at(z))   -- dark blue contact shadow on ground
+        end
+        if o.kind == "leap_high" then
+            if not it.light_pool then it.light_pool = pool_m.get(self.pool) end
+            if it.light_pool then
+                place_world(it.light_pool, "glow_pool", cx, z - 0.05, 0, false, 1, 2.0 * V.PX_PER_M / 24, 1.2, -0.001)
+                pool_m.tint(it.light_pool, 0.4, 1.0, 0.7, 0.65 * (1 - fog_at(z)))  -- glowing hover pads cast soft light pool on ground
+            end
+        end
+        -- showcase first-appearance hint icons: down-arrow for hoverboard, up-arrow for tumbler
+        local is_showcase = cfg.SHOWCASE and cfg.SHOWCASE.ON
+        local is_first_hover = is_showcase and (o.kind == "leap_high") and not self.seen_hint_hover and (self.run.d < 105)
+        local is_first_tumble = is_showcase and (o.kind == "leap_low") and not self.seen_hint_tumble and (self.run.d < 140)
+        if is_first_hover or is_first_tumble then
+            local frac = math.max(0, math.min(1, (o.B - ahead) / o.B))
+            local alpha = 0
+            if frac < 0.4 then
+                alpha = 1.0
+            elseif frac < 0.65 then
+                alpha = (0.65 - frac) / 0.25
+            end
+            if frac >= 0.7 then
+                if is_first_hover then self.seen_hint_hover = true end
+                if is_first_tumble then self.seen_hint_tumble = true end
+            end
+            if alpha > 0.02 then
+                if not it.hint_bb then it.hint_bb = pool_m.get(self.pool) end
+                if it.hint_bb then
+                    local hint_img = (o.kind == "leap_high") and "hint_arrow_down" or "hint_arrow_up"
+                    local hint_lift = (o.kind == "leap_high") and (lift + 1.8) or (lift + 1.35)
+                    local hint_bob = math.sin(self.time * 12) * 0.05
+                    place_world(it.hint_bb, hint_img, cx, z, hint_lift + hint_bob, false, 1.1, 1.15, 1.15, 0.05)
+                    pool_m.tint(it.hint_bb, 1, 1, 1, alpha * (1 - fog_at(z)))
+                end
+            elseif it.hint_bb then
+                pool_m.put(self.pool, it.hint_bb)
+                it.hint_bb = nil
+            end
         end
     else
         free(self, it)
@@ -1431,14 +1484,29 @@ local function draw_items(self)
                 local ahead = (it.seg == run.seg) and (o.s - run.s) or -1
                 local eyes = ahead <= o.B + 1.2 * run.v and ahead > o.B
                 it.img = eyes and "ambush_bush_1" or "ambush_bush_0"
-                if eyes and not it.growled then it.growled = true; play("growl", { pan = it.flip and 0.4 or -0.4 }) end
-                local amp = eyes and 0.1 or (ahead > o.B and ahead < 45 and 0.05 or 0)
+                if eyes and not it.growled then
+                    it.growled = true
+                    if o.kind == "leap_high" then
+                        play("swing", { pan = it.flip and 0.4 or -0.4, speed = 1.3, gain = 0.65 })
+                        play("fall_whoosh", { pan = it.flip and 0.4 or -0.4, speed = 1.4, gain = 0.45 })  -- rising hover hum ~1 s before
+                    elseif o.kind == "leap_low" then
+                        play("growl", { pan = it.flip and 0.4 or -0.4, speed = 1.1, gain = 0.6 })
+                    else
+                        play("growl", { pan = it.flip and 0.4 or -0.4 })
+                    end
+                end
+                local amp = eyes and (o.kind == "leap_high" and 0.15 or 0.12) or (ahead > o.B and ahead < 45 and 0.05 or 0)
                 x = x + math.sin(self.time * 47) * amp
                 if ahead <= o.B and not it.burst and it.seg == run.seg then       -- the burst: leaves fly out of the bush
                     it.burst = true
                     local sx, sy = view.project(x, z)
                     for k = 1, 9 do spawn_part(self, k % 2 == 0 and "leaf_a" or "leaf_b", sx + rand(-8, 8), sy + rand(4, 22), rand(-55, 55), rand(10, 60), -70, 6) end
                     self.shake_t = math.max(self.shake_t, 0.12)
+                    if o.kind == "leap_low" then
+                        play("rumble", { pan = it.flip and 0.3 or -0.3, speed = 1.2, gain = 0.75 })       -- rumbling roll sound as tumbler bursts out
+                    elseif o.kind == "leap_high" then
+                        play("fall_whoosh", { pan = it.flip and 0.3 or -0.3, speed = 1.15, gain = 0.7 })
+                    end
                 end
             end
             local show = visible(it.img, x, z, it.sc) and not (it.near and z > PLANT_FAR) and not (it.warm and z < 16)
@@ -1548,6 +1616,7 @@ local function start_run(self)
     self.swing, self.lean, self.eat, self.racket_p = nil, nil, nil, nil
     self.ch = { top = CH.HIDDEN_PX, target = CH.HIDDEN_PX, next_rand = self.time + rand(CH.RANDOM_S[1], CH.RANDOM_S[2]) }
     self.shake_t = 0
+    self.seen_hint_hover, self.seen_hint_tumble = false, false
     for _, p in ipairs(self.parts) do p.on = false; pool_m.hide(p.bb) end
     for _, bb in ipairs({ self.chaser, self.racket, self.burp }) do pool_m.hide(bb) end
     self.fall, self.pin_back, self.wet_t, self.fall_tilt, self.shot_i = nil, nil, 0, 0, nil
@@ -1771,13 +1840,16 @@ function update(self, dt)
         if _G.L2_TEST then
             if not self.last_log_d or (run.d - self.last_log_d) >= 0.5 then
                 self.last_log_d = run.d
-                print(string.format("TMPTEST L2 d=%.1f s=%.1f v=%.1f sp=%.2f sw=%s st=%s", run.d, run.s, run.v, run.sprint, self.swing and "1" or "0", run.state))
+                local hst = run.hero.jump_t and "jump" or (run.hero.slide_t and "slide" or "run")
+                print(string.format("TMPTEST L2 d=%.1f s=%.1f v=%.1f sp=%.2f sw=%s st=%s hst=%s", run.d, run.s, run.v, run.sprint, self.swing and "1" or "0", run.state, hst))
             end
         end
         if _G.L2_TEST and _G.L2_TEST.freeze and not self.frozen and run.state == "run" then   -- TMPTEST: ?freeze=mid|close|jump|bridge pauses the page on a stream / ravine shot
             local f, sz, gz = _G.L2_TEST.freeze, (self.stream_only_z or 99) - V.CAM_D, (self.gap_z or 99) - V.CAM_D
             if (f == "mid" and sz > 13 and sz < 15) or (f == "close" and sz > 3 and sz < 4) or (f == "jump" and math.abs(sz) < 0.4 and run.hero.y > 0.3)
-                or (f == "bridge" and gz > 4 and gz < 5) then
+                or (f == "bridge" and gz > 4 and gz < 5)
+                or (f == "hover_slide" and run.d >= 89.0 and run.d <= 90.6 and run.hero.slide_t)
+                or (f == "tumble_jump" and run.d >= 125.0 and run.d <= 126.6 and run.hero.jump_t) then
                 self.frozen = true
                 pcall(html5.run, "window.__frozen=1;Module.pauseMainLoop()")
             end

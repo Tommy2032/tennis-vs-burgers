@@ -9,7 +9,7 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const L = require('./lib');
-const hero = require('./hero'), forest = require('./forest'), tunnel = require('./tunnel');
+const hero = require('./hero'), forest = require('./forest'), tunnel = require('./tunnel'), ambush = require('./ambush');
 
 const ROOT = L.ROOT;
 const OUT = path.join(ROOT, 'assets', 'level2', 'vec');
@@ -25,7 +25,7 @@ for (const f of fs.readdirSync(OUT)) if (f.endsWith('.png')) fs.unlinkSync(path.
 
 // ---------------------------------------------------------------- render the vector sprites
 const t0 = Date.now();
-const specs = [...hero.sprites(HERO_S).map(s => Object.assign(s, { S: HERO_S })), ...forest.sprites(), ...tunnel.sprites()];
+const specs = [...hero.sprites(HERO_S).map(s => Object.assign(s, { S: HERO_S })), ...forest.sprites(), ...tunnel.sprites(), ...ambush.sprites()];
 const META = {}, IMAGES = {}, FILES = {};
 for (const sp of specs) {
   let img = L.raster(sp.svg), [ax, ay] = sp.anchor;
