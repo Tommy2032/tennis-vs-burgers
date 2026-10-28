@@ -185,7 +185,25 @@ images {
   image: "/assets/level2/vec/glow_soft.png"
 }
 images {
+  image: "/assets/level2/vec/hint_arrow_down.png"
+}
+images {
+  image: "/assets/level2/vec/hint_arrow_up.png"
+}
+images {
   image: "/assets/level2/hollow_arch.png"
+}
+images {
+  image: "/assets/level2/vec/hover_burger_0.png"
+}
+images {
+  image: "/assets/level2/vec/hover_burger_1.png"
+}
+images {
+  image: "/assets/level2/vec/hover_burger_2.png"
+}
+images {
+  image: "/assets/level2/vec/hover_burger_3.png"
 }
 images {
   image: "/assets/level2/hud_ball.png"
@@ -372,6 +390,30 @@ images {
 }
 images {
   image: "/assets/level2/vec/tuft_b.png"
+}
+images {
+  image: "/assets/level2/vec/tumble_burger_0.png"
+}
+images {
+  image: "/assets/level2/vec/tumble_burger_1.png"
+}
+images {
+  image: "/assets/level2/vec/tumble_burger_2.png"
+}
+images {
+  image: "/assets/level2/vec/tumble_burger_3.png"
+}
+images {
+  image: "/assets/level2/vec/tumble_burger_4.png"
+}
+images {
+  image: "/assets/level2/vec/tumble_burger_5.png"
+}
+images {
+  image: "/assets/level2/vec/tumble_burger_6.png"
+}
+images {
+  image: "/assets/level2/vec/tumble_burger_7.png"
 }
 images {
   image: "/assets/level2/vine_a.png"
