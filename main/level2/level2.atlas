@@ -338,9 +338,6 @@ images {
   image: "/assets/level2/vec/root_a.png"
 }
 images {
-  image: "/assets/level2/roots_a.png"
-}
-images {
   image: "/assets/level2/vec/shadow.png"
 }
 images {

@@ -5,7 +5,7 @@
 local M = {}
 
 M.PX_PER_M = 25
-M.ATLASES = { "level2", "l2_world_b", "l2_hero", "l2_chaser" }
+M.ATLASES = { "level2", "l2_world_b", "l2_hero", "l2_chaser", "l2_tunnel" }
 
 M.img = {
     tom_run_0 = { w = 29.6, h = 41.8, ax = 12.2, ay = 1.4, s = 5, a = 3 },
@@ -92,6 +92,16 @@ M.img = {
     moon = { w = 22, h = 22, ax = 11, ay = 11, s = 5, a = 1 },
     treeline_far = { w = 256, h = 30, ax = 0, ay = 0, s = 4, a = 1 },
     treeline_near = { w = 256, h = 40, ax = 0, ay = 0, s = 4, a = 1 },
+    tn_ring_a = { w = 251.43, h = 251.43, ax = 125.76, ay = 60.48, s = 2.1, a = 5 },
+    tn_ring_b = { w = 251.43, h = 246.19, ax = 125.76, ay = 60.48, s = 2.1, a = 5 },
+    tn_ring_c = { w = 251.43, h = 247.14, ax = 125.76, ay = 60.48, s = 2.1, a = 5 },
+    tn_exit = { w = 251.43, h = 247.62, ax = 125.76, ay = 60.48, s = 2.1, a = 5 },
+    tn_gate = { w = 702, h = 459, ax = 351, ay = 21, s = 2, a = 5 },
+    roots_a = { w = 192, h = 142, ax = 96, ay = -20, s = 2, a = 5 },
+    tn_shroom = { w = 26.75, h = 17, ax = 12.5, ay = 1.5, s = 4, a = 5 },
+    tn_shaft = { w = 56, h = 150, ax = 29, ay = 6, s = 2, a = 5 },
+    tn_root_shadow = { w = 190, h = 17.92, ax = 95, ay = 8.92, s = 2.4, a = 5 },
+    tn_bloom = { w = 128, h = 128, ax = 64, ay = 64, s = 1.5, a = 5 },
     tom_stumble_0 = { w = 42, h = 46, ax = 19.5, ay = 1, s = 2, a = 2 },
     tom_stumble_1 = { w = 42, h = 46, ax = 19.5, ay = 1, s = 2, a = 2 },
     tom_front_0 = { w = 42, h = 46, ax = 19.5, ay = 1, s = 2, a = 2 },
@@ -140,7 +150,6 @@ M.img = {
     roll_3 = { w = 140, h = 34, ax = 70, ay = 1, s = 2, a = 1 },
     vine_a = { w = 26, h = 78, ax = 13, ay = 0, s = 2, a = 1 },
     swinger_a = { w = 52, h = 78, ax = 26, ay = 0, s = 2, a = 1 },
-    roots_a = { w = 228, h = 56, ax = 114, ay = 1, s = 2, a = 1 },
     hollow_arch = { w = 300, h = 176, ax = 150, ay = 1, s = 2, a = 1 },
     ambush_bush_0 = { w = 46, h = 40, ax = 23, ay = 1, s = 2, a = 1 },
     ambush_bush_1 = { w = 46, h = 40, ax = 23, ay = 1, s = 2, a = 1 },

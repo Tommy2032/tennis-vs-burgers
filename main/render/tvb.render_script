@@ -28,7 +28,7 @@ local MSG_USE_FIXED_PROJ =      hash("use_fixed_projection")
 local MSG_USE_FIXED_FIT_PROJ =  hash("use_fixed_fit_projection")
 local MSG_SET_SATURATION =      hash("set_saturation")
 local MSG_L2_MODE =             hash("l2_mode")
-local MSG_L2_POST =             hash("l2_post")        -- { calm = 0..1 } the eat / caught scene: a lighter vignette
+local MSG_L2_POST =             hash("l2_post")        -- { calm = 0..1 (the eat / caught scene: a lighter vignette), vig = extra vignette, flash = 0..1 (a soft bloom) }
 
 local DEFAULT_NEAR = -1
 local DEFAULT_FAR =   1
@@ -204,7 +204,8 @@ local function draw_l2_world(self, state)
     -- the vignette: a unit quad over the window
     local calm = (self.l2_post and self.l2_post.calm) or 0
     render.set_projection(vmath.matrix4_orthographic(0, 1, 0, 1, -1, 1))
-    self.l2_constants.params = vmath.vector4(cfg.GFX.VIGNETTE * (1 - 0.6 * calm), state.window_height / state.window_width, 0, 0)
+    local lp = self.l2_post or {}
+    self.l2_constants.params = vmath.vector4(cfg.GFX.VIGNETTE * (1 - 0.6 * calm) + (lp.vig or 0), state.window_height / state.window_width, lp.flash or 0, 0)
     render.draw(self.predicates.l2post, { constants = self.l2_constants })
 end
 

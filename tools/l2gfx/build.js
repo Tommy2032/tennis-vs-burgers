@@ -1,7 +1,7 @@
 // tools/l2gfx/build.js - the Level 2 art (vector, Level 1 style: docs/art_style.md). Rasterises every sprite of
 // hero.js / forest.js with resvg at its own scale (S atlas px per design px), crops it to the opaque area, and writes
 //   assets/level2/vec/<name>.png
-//   main/level2/level2.atlas, l2_world_b.atlas, l2_hero.atlas, l2_chaser.atlas   (each kept under one 2048x2048 page)
+//   main/level2/level2.atlas, l2_world_b.atlas, l2_hero.atlas, l2_chaser.atlas, l2_tunnel.atlas   (each kept under one 2048x2048 page)
 //   main/level2/l2_art.lua    GENERATED: per image design size, ground anchor, art scale s and atlas index a
 //   tools/l2gfx/preview_*.png contact sheets
 // Sprites not redrawn yet come from the frozen pixel-art manifest (legacy_manifest.json, PNGs in assets/level2/, s = 2).
@@ -9,14 +9,14 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const L = require('./lib');
-const hero = require('./hero'), forest = require('./forest');
+const hero = require('./hero'), forest = require('./forest'), tunnel = require('./tunnel');
 
 const ROOT = L.ROOT;
 const OUT = path.join(ROOT, 'assets', 'level2', 'vec');
 const LEGACY = JSON.parse(fs.readFileSync(path.join(__dirname, 'legacy_manifest.json'), 'utf8'));
 const HERO_S = 5;
 const PAD = 2;                                    // transparent px kept around a cropped image (mipmaps, linear filter)
-const ATLASES = ['level2', 'l2_world_b', 'l2_hero', 'l2_chaser'];   // fixed set: the director declares them as resources
+const ATLASES = ['level2', 'l2_world_b', 'l2_hero', 'l2_chaser', 'l2_tunnel'];   // fixed set: the director declares them as resources
 const PAGE = 2048 * 2048, BUDGET = PAGE * 0.7;    // packing is never perfect: keep each atlas well under one page
 const SKINS = Object.keys(hero.SKINS);
 
@@ -25,7 +25,7 @@ for (const f of fs.readdirSync(OUT)) if (f.endsWith('.png')) fs.unlinkSync(path.
 
 // ---------------------------------------------------------------- render the vector sprites
 const t0 = Date.now();
-const specs = [...hero.sprites(HERO_S).map(s => Object.assign(s, { S: HERO_S })), ...forest.sprites()];
+const specs = [...hero.sprites(HERO_S).map(s => Object.assign(s, { S: HERO_S })), ...forest.sprites(), ...tunnel.sprites()];
 const META = {}, IMAGES = {}, FILES = {};
 for (const sp of specs) {
   let img = L.raster(sp.svg), [ax, ay] = sp.anchor;
@@ -57,13 +57,13 @@ for (const [n, m] of Object.entries(LEGACY.img)) {
 
 // ---------------------------------------------------------------- atlases
 const area = n => (META[n].w * META[n].s + 2 * PAD + 4) * (META[n].h * META[n].s + 2 * PAD + 4);
-const groups = { level2: [], l2_world_b: [], l2_hero: [], l2_chaser: [] }, used = { level2: 0, l2_world_b: 0, l2_hero: 0, l2_chaser: 0 };
+const groups = { level2: [], l2_world_b: [], l2_hero: [], l2_chaser: [], l2_tunnel: [] }, used = { level2: 0, l2_world_b: 0, l2_hero: 0, l2_chaser: 0, l2_tunnel: 0 };
 const put = (a, n) => { groups[a].push(n); used[a] += area(n); META[n].a = ATLASES.indexOf(a) + 1; };
 const names = Object.keys(META).sort((a, b) => area(b) - area(a));
 for (const n of ['px_white', 'glow_soft', 'glow_pool']) if (META[n]) put('level2', n);   // the ground / glow sprites' default atlas
 for (const n of names) {
   if (META[n].a) continue;
-  const pref = /^chaser_/.test(n) ? ['l2_chaser', 'l2_world_b'] : (/^(tom|bob7|stacey)_/.test(n) ? (META[n].legacy ? ['l2_world_b', 'l2_chaser', 'level2'] : ['l2_hero', 'l2_world_b']) : ['level2', 'l2_world_b', 'l2_chaser']);
+  const pref = /^tn_|^roots_a$/.test(n) ? ['l2_tunnel'] : /^chaser_/.test(n) ? ['l2_chaser', 'l2_world_b'] : (/^(tom|bob7|stacey)_/.test(n) ? (META[n].legacy ? ['l2_world_b', 'l2_chaser', 'level2'] : ['l2_hero', 'l2_world_b']) : ['level2', 'l2_world_b', 'l2_chaser']);
   const a = pref.find(x => used[x] + area(n) <= BUDGET);
   if (!a) throw new Error(`no atlas has room for ${n}: ${JSON.stringify(used)}`);
   put(a, n);
