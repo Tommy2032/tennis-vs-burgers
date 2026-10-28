@@ -459,4 +459,4 @@ function sprites() {
   return out;
 }
 
-module.exports = { sprites };
+module.exports = { sprites, H: { doc, P, ink, hgrad, rgrad, vgrad, clumps, tuftBlades, BARK, WOOD, MOSS, OAK, STONE } };

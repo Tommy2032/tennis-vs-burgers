@@ -1,0 +1,35 @@
+images {
+  image: "/assets/level2/vec/roots_a.png"
+}
+images {
+  image: "/assets/level2/vec/tn_bloom.png"
+}
+images {
+  image: "/assets/level2/vec/tn_exit.png"
+}
+images {
+  image: "/assets/level2/vec/tn_gate.png"
+}
+images {
+  image: "/assets/level2/vec/tn_ring_a.png"
+}
+images {
+  image: "/assets/level2/vec/tn_ring_b.png"
+}
+images {
+  image: "/assets/level2/vec/tn_ring_c.png"
+}
+images {
+  image: "/assets/level2/vec/tn_root_shadow.png"
+}
+images {
+  image: "/assets/level2/vec/tn_shaft.png"
+}
+images {
+  image: "/assets/level2/vec/tn_shroom.png"
+}
+margin: 2
+extrude_borders: 2
+inner_padding: 0
+max_page_width: 0
+max_page_height: 0
