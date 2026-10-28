@@ -103,6 +103,31 @@ M.LEVEL2 = {
 -- the water runs into the grass before it fades into the dark, SPLASH_M = a landing this close to the water splashes.
 M.STREAM = { CHANCE = 0.3, BANK_M = 0.35, REACH_M = 3.2, SPLASH_M = 1.0, SLOTS = 3 }
 
+
+-- The hollow-tree tunnel set-piece (art: tools/l2gfx/tunnel.js, layout: main/level2/l2_tunnel.lua, drawing: level2_director.script).
+-- Built in depth: a gate (tn_gate), arch rings every RING_STEP_M along the trunk, an exit ring; each is projected by its own depth.
+-- The gameplay (the hanging roots: place, timing, hitbox) is OBST.roots / RULES.SETPIECES.tunnel and is not touched by any of this.
+M.TUNNEL = {
+    RING_STEP_M  = 1.75,
+    RING_IMGS    = { "tn_ring_a", "tn_ring_b", "tn_ring_c" },
+    RING_FADE_Z  = { 3.4, 4.3 },
+    GATE_FADE_Z  = { 4.2, 6.0 },     -- the gate is huge: it is gone within ~1.8 m of the hero passing it     -- a ring nearer than this to the camera fades out (alpha 0 at [1], opaque at [2])
+    RING_FAR_Z   = 68,               -- m: rings farther than this are not drawn (the fog has taken them by then)
+    MAX_RINGS    = 30,               -- sprites at once (the nearest ones win)
+    FOG_IN       = 0.5,              -- interior fog = this * the open forest's, up to FOG_RAMP_Z, then the full fog
+    FOG_RAMP_Z   = { 26, 66 },
+    BORN_S       = 0.35,             -- a ring that appears (new segment) fades in this long
+    TREE_CLEAR_M = 6.6,              -- no trees / plants nearer than this to the path axis along the trunk
+    -- camera: after the gate it lowers a little and the field of view narrows; out of the exit it eases back
+    CAM = { ENTER_S = 0.4, EXIT_S = 0.5, TILT_PX = -12, ZOOM = 0.07, BOB_PX = 0.8, BOB_HZ = 2.2, VIGNETTE = 0.2 },
+    FLASH = { S = 0.55, MAX = 0.45 },                       -- the bloom as he runs out
+    BLOOM = { FROM_M = 26, MIN = 0.3, MAX = 0.8, LIFT = 1.6, SCALE = 2.2, BEHIND_M = 1.0 },   -- the exit's glow behind the last ring
+    SHROOM_STEP_M = { 2.2, 3.4 }, SHROOM_LAT = { 2.3, 2.75 },
+    SHAFT_STEP_M = 8, SHAFT_LAT = 1.7, SHAFT_Z = { 7.5, 46 },
+    DUST = 10, DUST_S = { 8, 30 },
+    SWIRL = { BURST = 14, TRAIL_S = 0.6 },                  -- leaves at the exit
+}
+
 -- Falls: the failing outcomes at a stream (the log variant) and at a bridge gap (visuals and sounds only; the rules and the
 -- timings are untouched). A stumble in the water fits inside L2.STUMBLE_S (FALL + SINK + CLIMB + SHAKE = 0.5 s); afterwards he
 -- runs on soaked for WET_S. A lose in the water: topple, sink, sit dazed, then the usual eat sequence with a splash on the chomp.
@@ -315,6 +340,7 @@ M.SOUND = {
         start = 0.55, caught = 0.6, click = 0.6,
         rumble = 0.5, growl = 0.55, vine = 0.45, plank = 0.5, stamp = 0.6, stinger_up = 0.45, stinger_calm = 0.4,
         close = 0.6, combo = 0.5, combo_lost = 0.4, sprint = 0.45,
+        tstep = 0.42, tn_wind = 0.34,
         music = 0.38, music_hi = 0.34, forest = 0.55, stream = 0.5, splash = 0.45, splash_big = 0.7, splash_far = 0.6, fall_whoosh = 0.6, plank_creak = 0.5, drips = 0.35,
     },
     STREAM_HEAR_M = 30,       -- the brook's loop fades in as the nearest stream comes within this distance (m)
@@ -350,6 +376,18 @@ M.SHOWCASE = {
         { "setpiece", "ambush",   sec_len = 12, kinds = { "leap_low" },          offs = { 11 } },             -- 126 jump
         { "setpiece", "stampede", sec_len = 21, kinds = { "branch", "log" },     offs = { 9.5, 20 } },        -- 136.5 slide, 147 jump
     },                                                                                                    -- FORK at 166
+}
+
+-- SHOWCASE_TUNNEL (dev, html5 ?l2&sc=tunnel): a 51 m run-up straight into a full-length hollow-tree tunnel (3 roots), to look at the
+-- tunnel from far away and all the way through. Same format as SHOWCASE.
+M.SHOWCASE_TUNNEL = {
+    ON = true,
+    JUNCTIONS = { { at = 150, kind = "L" }, { at = 210, kind = "T" }, { at = 270, kind = "FORK" } },
+    SECTIONS = {
+        { "breather", 48 },
+        { "setpiece", "tunnel", sec_len = 56, kinds = { "roots", "roots", "roots" }, offs = { 14, 31, 46 }, flies = 14 },   -- gate at 51 m, roots at 62 / 79 / 94 m
+        { "breather", 46 },
+    },
 }
 
 return M

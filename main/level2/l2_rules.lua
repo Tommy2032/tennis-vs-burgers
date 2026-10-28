@@ -25,6 +25,7 @@ local hero = require "main.level2.l2_hero"
 local R, L2, V, OB = cfg.RULES, cfg.LEVEL2, cfg.VIEW, cfg.OBST
 local SEC, PACE, SP = R.SECTIONS, R.PACE, L2.SPRINT
 local SC = cfg.SHOWCASE and cfg.SHOWCASE.ON and cfg.SHOWCASE    -- the fixed opening with every obstacle (or nil)
+if _G.L2_TEST and _G.L2_TEST.sc == "tunnel" then SC = cfg.SHOWCASE_TUNNEL end    -- dev: html5 ?l2&sc=tunnel (a long run-up into a full-length tunnel)
 local H = V.PATH_HALF
 local M = {}
 
