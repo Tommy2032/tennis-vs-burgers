@@ -45,6 +45,8 @@ function M.is_tutorial_done() return get_field("tutorial_done") end
 function M.set_tutorial_done() set_field("tutorial_done", true) end
 function M.is_onboarding_done() return get_field("onboarding_done") end
 function M.set_onboarding_done() set_field("onboarding_done", true) end
+function M.is_level2_cabin_done() return get_field("level2_cabin_done") end
+function M.set_level2_cabin_done() set_field("level2_cabin_done", true) end
 function M.best_distance() return get_field("free_best_m") end
 
 -- Record needed for a skin in metres, nil for skins that are open from the start

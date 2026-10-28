@@ -8,3 +8,7 @@ instances {
   id: "ground"
   prototype: "/main/level2/l2_ground.go"
 }
+instances {
+  id: "cabin_trail"
+  prototype: "/main/cutscenes/level2_cabin/cabin_trail.go"
+}

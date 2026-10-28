@@ -8,9 +8,10 @@ M.SAVE_APP, M.SAVE_NAME = "scroll_to_fit", "save"
 -- A missing table / field (old saves) gets the value from DEFAULTS, see progression.lua.
 M.KEY_PROGRESS = "progress"
 M.DEFAULTS = {
-    tutorial_done   = false,   -- Story (the tutorial) was finished -> Free Play is open
-    onboarding_done = false,   -- the first-launch hints in the main menu were shown (or skipped)
-    free_best_m     = 0,       -- best distance of ONE Free Play run, metres (Story is not counted)
+    tutorial_done     = false,   -- Story (the tutorial) was finished -> Free Play is open
+    onboarding_done   = false,   -- the first-launch hints in the main menu were shown (or skipped)
+    free_best_m       = 0,       -- best distance of ONE Free Play run, metres (Story is not counted)
+    level2_cabin_done = false,   -- Level 2 forester's cabin cutscene finished
 }
 
 -- Other save keys (not inside `progress`) that the test menu's "Reset progress" wipes. The language is kept.

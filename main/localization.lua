@@ -112,6 +112,13 @@ local STRINGS = {
         win_title        = "LEVEL PASSED!",
         win_distance     = "DISTANCE REACHED",
         win_value        = "{distance} M",
+        -- Level 2 Cabin Cutscene (main/cutscenes/level2_cabin/)
+        l2cabin_speaker  = "TOM",
+        l2cabin_line_1   = "...I think I lost them.",
+        l2cabin_tbc_title = "TO BE CONTINUED",
+        l2cabin_tbc_sub   = "Chapter 3 coming soon",
+        l2cabin_btn_menu  = "MAIN MENU",
+        l2cabin_skip      = "Tap to skip",
     },
     ru = {
         menu_subtitle    = "УБЕГИ ОТ ГОЛОДНЫХ БУРГЕРОВ!",
@@ -197,6 +204,13 @@ local STRINGS = {
         win_title        = "ПОБЕДА!",
         win_distance     = "ПРОЙДЕНО",
         win_value        = "{distance} М",
+        -- Level 2 Cabin Cutscene (main/cutscenes/level2_cabin/)
+        l2cabin_speaker  = "ТОМ",
+        l2cabin_line_1   = "...Кажется, оторвался.",
+        l2cabin_tbc_title = "ПРОДОЛЖЕНИЕ СЛЕДУЕТ",
+        l2cabin_tbc_sub   = "Глава 3 скоро появится",
+        l2cabin_btn_menu  = "В МЕНЮ",
+        l2cabin_skip      = "Нажмите, чтобы пропустить",
     },
 }
 

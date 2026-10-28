@@ -113,6 +113,9 @@ function init(self)
         require("main.game_mode").set("level2", 2)
         msg.post("#", "show_level2")
         return
+    elseif q:find("l2cabin") then       -- TMPTEST: ?l2cabin starts the Level 2 cabin cutscene directly
+        msg.post("#", "show_level2_cabin")
+        return
     end
     msg.post("#", "show_menu")
 end
@@ -150,6 +153,10 @@ function on_message(self, message_id, message, sender)
         game_mode.set(game_mode.LEVEL2, 2)
         msg.post("#level2_proxy", "load")
         self.current_proxy = "#level2_proxy"
+    elseif message_id == hash("show_level2_cabin") then
+        unload_proxy(self)
+        msg.post("#level2_cabin_proxy", "load")
+        self.current_proxy = "#level2_cabin_proxy"
     elseif message_id == hash("show_intro") then
         unload_proxy(self)
         -- story = true (cutscene 1 of the Story flow) is only a label now: both end in the game proxy, whose mode

@@ -1,0 +1,22 @@
+Sound Attribution and Licenses for Level 2 Cabin Cutscene
+=============================================================
+
+1. Heavy Breathing / Panting (l2cabin_breathing.wav)
+   - Source: Freesound sound #514224 ("Heavy Breathing")
+   - Author: skyfarmer (https://freesound.org/people/skyfarmer/)
+   - URL: https://freesound.org/s/514224/
+   - Full URL: https://freesound.org/people/skyfarmer/sounds/514224/
+   - License: Creative Commons 0 (CC0 1.0 Universal - Public Domain Dedication)
+     http://creativecommons.org/publicdomain/zero/1.0/
+
+2. Fireplace Crackles (l2cabin_fireplace.wav)
+   - Source: Freesound sound #512685 ("Fireplace Crackles")
+   - Author: WavJunction.com (https://freesound.org/people/WavJunction.com/)
+   - URL: https://freesound.org/s/512685/
+   - Full URL: https://freesound.org/people/WavJunction.com/sounds/512685/
+   - License: Creative Commons 0 (CC0 1.0 Universal - Public Domain Dedication)
+     http://creativecommons.org/publicdomain/zero/1.0/
+
+3. Door Slam, Bolt Clack, Wood Creak, Thumps, Growl, Racket Drop
+   - Derived / adapted from existing project sound effects (Level 1 and Level 2)
+   - Processed with acoustic lowpass muffling and timing for cabin door occlusion.
