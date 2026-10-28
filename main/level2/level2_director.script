@@ -26,6 +26,7 @@ local pool_m = require "main.level2.l2_pool"
 local hud = require "main.level2.l2_hud"
 local tunnel_m = require "main.level2.l2_tunnel"
 local skins = require "main.skins"
+local cabin_trail = require "main.cutscenes.level2_cabin.l2cabin_trail"
 
 -- the atlases of l2_art.lua (ART.ATLASES order); billboards switch between them (l2_pool)
 go.property("atlas_1", resource.atlas("/main/level2/level2.atlas"))
@@ -1801,7 +1802,7 @@ function update(self, dt)
                 pcall(html5.run, "window.__shot=" .. (self.shot_i - 1) .. ";Module.pauseMainLoop()")
             end
         end
-        if run.state == "run" and run.d >= L2.GOAL_M then finish_run(self) end
+        if run.state == "run" and run.d >= L2.GOAL_M then cabin_trail.start_entry(self) end
         do
             local hh = run.hero
             if hh.slide_t and not self.was_sliding and run.state == "run" then
@@ -1901,6 +1902,7 @@ function update(self, dt)
     end
     draw_items(self)
     draw_dust(self)
+    cabin_trail.update(self, dt)
     if self.hero_bb.on then draw_hero(self) end
     if not self.hud.paused then
         update_chaser(self, dt)

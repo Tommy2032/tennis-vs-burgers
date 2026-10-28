@@ -425,11 +425,15 @@ function M.next(g, d0)
     if not quick then
         local s_lo = (g.k == 1) and (SC and 0 or R.FIRST_M) or M.s_after(g, d0, 0, R.FIRST_OBST_AFTER_TURN_S)
         local s_hi = win - v_at(spec.len) * R.CLEAR_BEFORE_WINDOW_S - 0.5
+        -- clear zone before the goal (Level 2 cabin at GOAL_M)
+        local clear_goal_from = (cfg.LEVEL2.GOAL_M or 200) - (cfg.LEVEL2.CLEAR_GOAL_M or 50)
+        local s_goal_clear = clear_goal_from - d0
+        if s_goal_clear < s_hi then s_hi = math.max(0, s_goal_clear) end
         local cursor = s_lo
         -- head pattern (turn -> action soon after); the showcase segments only carry their own set-pieces
         if g.k > 1 and not scj then
             local hs = M.s_after(g, d0, 0, R.HEAD_S)
-            if sec_kind_ok(M.section_at(g, d0 + hs)) and g.r() < PACE.HEAD_CHANCE * I then
+            if (d0 + hs) < clear_goal_from and sec_kind_ok(M.section_at(g, d0 + hs)) and g.r() < PACE.HEAD_CHANCE * I then
                 local pat = pick_pattern(g, "head", d0 + hs)
                 if pat then
                     local xs = layout(pat, hs, v_at)
@@ -474,10 +478,12 @@ function M.next(g, d0)
                 local made = {}
                 if sec.stampede and not spec.tight then spec.tight = { s0 = sec.d0 - d0, s1 = sec.d1 - d0 } end
                 for _, it in ipairs(pc.items) do
-                    local o = { kind = it.kind, s = sec.d0 + it.off - d0, img = it.img, pat = "sp_" .. pc.type, c = it.c, B = it.B,
-                                phi = it.phi, Pm = it.Pm, blocked = it.blocked, side = it.side }
-                    spec.obst[#spec.obst + 1] = o
-                    made[it] = o
+                    if (sec.d0 + it.off) < clear_goal_from then
+                        local o = { kind = it.kind, s = sec.d0 + it.off - d0, img = it.img, pat = "sp_" .. pc.type, c = it.c, B = it.B,
+                                    phi = it.phi, Pm = it.Pm, blocked = it.blocked, side = it.side }
+                        spec.obst[#spec.obst + 1] = o
+                        made[it] = o
+                    end
                 end
                 spec.deco = spec.deco or {}
                 for _, dc in ipairs(pc.deco) do

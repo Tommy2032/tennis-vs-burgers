@@ -14,5 +14,7 @@ end
 function on_message(self, message_id, message, sender)
     if message_id == hash("fade_in") then
         gui.animate(self.fade, "color.w", 0, gui.EASING_INOUTQUAD, message.t or 0)
+    elseif message_id == hash("fade_out") then
+        gui.animate(self.fade, "color.w", 1, gui.EASING_INOUTQUAD, message.t or message.duration or 0.5)
     end
 end

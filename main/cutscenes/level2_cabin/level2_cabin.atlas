@@ -1,0 +1,60 @@
+images {
+  image: "/assets/cutscenes/level2_cabin/cabin_exterior.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/cabin_exterior_open.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/cabin_smoke_0.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/cabin_smoke_1.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/cabin_smoke_2.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/cabin_lantern_glow.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/cabin_room.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/cabin_door_open.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/cabin_door_closed.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/cabin_burger_silhouette.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/cabin_tom_slam.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/cabin_tom_exhausted_0.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/cabin_tom_exhausted_1.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/cabin_tom_flinch.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/cabin_racket_floor.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/cabin_breath_puff.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/cabin_fire_0.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/cabin_fire_1.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/cabin_fire_2.png"
+}
+margin: 0
+extrude_borders: 2
+inner_padding: 0

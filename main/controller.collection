@@ -38,6 +38,10 @@ embedded_instances {
   "  id: \"level2_proxy\"\n"
   "  component: \"/main/level2/level2.collectionproxy\"\n"
   "}\n"
+  "components {\n"
+  "  id: \"level2_cabin_proxy\"\n"
+  "  component: \"/main/cutscenes/level2_cabin/level2_cabin.collectionproxy\"\n"
+  "}\n"
   ""
   position {
     x: 0.0
