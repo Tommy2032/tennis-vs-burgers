@@ -6,16 +6,14 @@ components {
   id: "l2_fade"
   component: "/main/level2/l2_fade.gui"
 }
+components {
+  id: "l2_hud"
+  component: "/main/level2/l2_hud.gui"
+}
 embedded_components {
   id: "bb_factory"
   type: "factory"
   data: "prototype: \"/main/level2/l2_billboard.go\"\n"
-  ""
-}
-embedded_components {
-  id: "hud_factory"
-  type: "factory"
-  data: "prototype: \"/main/level2/l2_hud_billboard.go\"\n"
   ""
 }
 embedded_components {
@@ -582,6 +580,66 @@ embedded_components {
   data: "sound: \"/assets/audio/l2_music_hi_loop.ogg\"\n"
   "looping: 1\n"
   "group: \"l2_music\"\n"
+  "gain: 0.0\n"
+  "pan: 0.0\n"
+  "speed: 1.0\n"
+  "loopcount: 0\n"
+  ""
+}
+embedded_components {
+  id: "snd_tstep_1"
+  type: "sound"
+  data: "sound: \"/assets/audio/l2_tstep_1.wav\"\n"
+  "looping: 0\n"
+  "group: \"l2_sfx\"\n"
+  "gain: 1.0\n"
+  "pan: 0.0\n"
+  "speed: 1.0\n"
+  "loopcount: 0\n"
+  ""
+}
+embedded_components {
+  id: "snd_tstep_2"
+  type: "sound"
+  data: "sound: \"/assets/audio/l2_tstep_2.wav\"\n"
+  "looping: 0\n"
+  "group: \"l2_sfx\"\n"
+  "gain: 1.0\n"
+  "pan: 0.0\n"
+  "speed: 1.0\n"
+  "loopcount: 0\n"
+  ""
+}
+embedded_components {
+  id: "snd_tstep_3"
+  type: "sound"
+  data: "sound: \"/assets/audio/l2_tstep_3.wav\"\n"
+  "looping: 0\n"
+  "group: \"l2_sfx\"\n"
+  "gain: 1.0\n"
+  "pan: 0.0\n"
+  "speed: 1.0\n"
+  "loopcount: 0\n"
+  ""
+}
+embedded_components {
+  id: "snd_tstep_4"
+  type: "sound"
+  data: "sound: \"/assets/audio/l2_tstep_4.wav\"\n"
+  "looping: 0\n"
+  "group: \"l2_sfx\"\n"
+  "gain: 1.0\n"
+  "pan: 0.0\n"
+  "speed: 1.0\n"
+  "loopcount: 0\n"
+  ""
+}
+embedded_components {
+  id: "snd_tn_wind"
+  type: "sound"
+  data: "sound: \"/assets/audio/l2_tn_wind.wav\"\n"
+  "looping: 1\n"
+  "group: \"l2_amb\"\n"
   "gain: 0.0\n"
   "pan: 0.0\n"
   "speed: 1.0\n"

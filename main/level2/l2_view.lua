@@ -1,5 +1,6 @@
--- l2_view.lua: the low-res frame of Level 2 and the pseudo-3D projection (pure Lua, shared by the director and the
--- render script). The frame is VIEW.RT_W px wide; its height follows the window's aspect, so tall phones see more sky.
+-- l2_view.lua: the frame of Level 2 and the pseudo-3D projection (pure Lua, shared by the director and the render
+-- script). The frame is VIEW.RT_W design px wide; its height follows the window's aspect, so tall phones see more sky.
+-- It is drawn at the window's native resolution: K = window px per design px.
 --
 -- Camera: a position on the ground plane (world metres) and a heading (it turns 90 degrees at junctions). A point
 -- z m in front of the camera and x m to its right lands at
@@ -14,34 +15,19 @@ local M = { ox = 0, oy = 0 }
 
 function M.rt_size(win_w, win_h)
     local w = V.RT_W
-    local h = math.max(64, math.floor(w * win_h / math.max(1, win_w) + 0.5))
+    local h = math.max(64, w * win_h / math.max(1, win_w))
     return w, h
 end
 
--- GFX: the render target is K times finer than the design frame (everything else still counts in design pixels)
-M.K = cfg.GFX.cur.RT_W / V.RT_W
+M.K = 4
 
-function M.target_size(win_w, win_h)
-    local w, h = M.rt_size(win_w, win_h)
-    return math.floor(w * M.K + 0.5), math.floor(h * M.K + 0.5)
-end
-
--- HUD at native resolution (GFX.HUD_NATIVE): its own pass at window size; one HUD pixel = HS window pixels (an integer)
-function M.hud_scale(win_w)
-    return math.max(1, math.floor(win_w / (cfg.GFX.cur.HUD_DESIGN_W or V.RT_W)))
-end
-
-function M.hud_size(win_w, win_h)
-    local hs = M.hud_scale(win_w)
-    return win_w / hs, win_h / hs
-end
-
--- snaps a design-pixel position to the target's pixel grid
+-- snaps a design-pixel position to the window's pixel grid
 function M.snap(v) return math.floor(v * M.K + 0.5) / M.K end
 
 -- (re)computes the frame for a window size; returns true when it changed
 function M.setup(win_w, win_h)
     local w, h = M.rt_size(win_w, win_h)
+    M.K = win_w / w
     if w == M.w and h == M.h then return false end
     M.w, M.h = w, h
     M.cx0 = w * 0.5
@@ -58,17 +44,17 @@ end
 -- the path tilts down (sprint): the horizon rises by px, the hero's feet stay put (fy follows). zoom < 1 = a wider field of
 -- view (the FOV kick): the whole picture shrinks about the hero's feet; billboards scale with it (project's third result)
 function M.set_pitch(px, zoom)
-    px = math.floor(px + 0.5)
-    zoom = math.floor(zoom * 100 + 0.5) / 100
+    px = math.floor(px * M.K + 0.5) / M.K
+    zoom = math.floor(zoom * 1000 + 0.5) / 1000
     if px == M.tilt_px and zoom == M.zoom then return end
     M.tilt_px, M.zoom = px, zoom
-    M.horizon0 = math.floor(V.HERO_Y + zoom * (M.horizon_base + px - V.HERO_Y) + 0.5)
+    M.horizon0 = V.HERO_Y + zoom * (M.horizon_base + px - V.HERO_Y)
     M.fx = V.PX_PER_M * V.CAM_D * zoom
     M.fy = (M.horizon0 - V.HERO_Y) * V.CAM_D
     M.shake(M.ox, M.oy)
 end
 
--- screen shake: the whole picture (ground and billboards) moves by whole pixels; bob = the camera's tiny run bob (design px)
+-- screen shake: the whole picture (ground and billboards) moves; bob = the camera's tiny run bob (design px)
 M.bob = 0
 function M.shake(dx, dy)
     M.ox, M.oy = dx, dy

@@ -1,0 +1,89 @@
+images {
+  image: "/assets/level2/chaser_chew_0.png"
+}
+images {
+  image: "/assets/level2/chaser_chew_1.png"
+}
+images {
+  image: "/assets/level2/chaser_chew_2.png"
+}
+images {
+  image: "/assets/level2/chaser_chomp_0.png"
+}
+images {
+  image: "/assets/level2/chaser_chomp_1.png"
+}
+images {
+  image: "/assets/level2/chaser_frun_0.png"
+}
+images {
+  image: "/assets/level2/chaser_frun_1.png"
+}
+images {
+  image: "/assets/level2/chaser_frun_2.png"
+}
+images {
+  image: "/assets/level2/chaser_frun_3.png"
+}
+images {
+  image: "/assets/level2/chaser_gulp.png"
+}
+images {
+  image: "/assets/level2/chaser_happy.png"
+}
+images {
+  image: "/assets/level2/chaser_look_0.png"
+}
+images {
+  image: "/assets/level2/chaser_look_1.png"
+}
+images {
+  image: "/assets/level2/chaser_lunge_0.png"
+}
+images {
+  image: "/assets/level2/chaser_lunge_1.png"
+}
+images {
+  image: "/assets/level2/chaser_open_0.png"
+}
+images {
+  image: "/assets/level2/chaser_open_1.png"
+}
+images {
+  image: "/assets/level2/chaser_open_2.png"
+}
+images {
+  image: "/assets/level2/chaser_run_0.png"
+}
+images {
+  image: "/assets/level2/chaser_run_1.png"
+}
+images {
+  image: "/assets/level2/chaser_run_2.png"
+}
+images {
+  image: "/assets/level2/chaser_run_3.png"
+}
+images {
+  image: "/assets/level2/chaser_run_4.png"
+}
+images {
+  image: "/assets/level2/chaser_run_5.png"
+}
+images {
+  image: "/assets/level2/chaser_run_6.png"
+}
+images {
+  image: "/assets/level2/chaser_run_7.png"
+}
+images {
+  image: "/assets/level2/chaser_shrug_0.png"
+}
+images {
+  image: "/assets/level2/chaser_shrug_1.png"
+}
+margin: 2
+extrude_borders: 2
+inner_padding: 0
+max_page_width: 0
+max_page_height: 0

@@ -1,0 +1,12 @@
+images {
+  image: "/assets/level2/hud/hud_ball.png"
+}
+images {
+  image: "/assets/level2/hud/hud_pause.png"
+}
+images {
+  image: "/assets/level2/hud/btn_round.png"
+}
+margin: 2
+extrude_borders: 2
+inner_padding: 0

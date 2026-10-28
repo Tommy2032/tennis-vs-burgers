@@ -9,12 +9,8 @@ instances {
   prototype: "/main/render/post_quad.go"
 }
 instances {
-  id: "pixel_quad"
-  prototype: "/main/render/pixel_quad.go"
-}
-instances {
-  id: "bloom_quad"
-  prototype: "/main/render/bloom_quad.go"
+  id: "l2_post_quad"
+  prototype: "/main/render/l2_post_quad.go"
 }
 embedded_instances {
   id: "loader"

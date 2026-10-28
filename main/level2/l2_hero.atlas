@@ -1,0 +1,158 @@
+images {
+  image: "/assets/level2/vec/bob7_jump_0.png"
+}
+images {
+  image: "/assets/level2/vec/bob7_jump_1.png"
+}
+images {
+  image: "/assets/level2/vec/bob7_jump_2.png"
+}
+images {
+  image: "/assets/level2/vec/bob7_run_0.png"
+}
+images {
+  image: "/assets/level2/vec/bob7_run_1.png"
+}
+images {
+  image: "/assets/level2/vec/bob7_run_10.png"
+}
+images {
+  image: "/assets/level2/vec/bob7_run_11.png"
+}
+images {
+  image: "/assets/level2/vec/bob7_run_2.png"
+}
+images {
+  image: "/assets/level2/vec/bob7_run_3.png"
+}
+images {
+  image: "/assets/level2/vec/bob7_run_4.png"
+}
+images {
+  image: "/assets/level2/vec/bob7_run_5.png"
+}
+images {
+  image: "/assets/level2/vec/bob7_run_6.png"
+}
+images {
+  image: "/assets/level2/vec/bob7_run_7.png"
+}
+images {
+  image: "/assets/level2/vec/bob7_run_8.png"
+}
+images {
+  image: "/assets/level2/vec/bob7_run_9.png"
+}
+images {
+  image: "/assets/level2/vec/bob7_slide_0.png"
+}
+images {
+  image: "/assets/level2/vec/bob7_slide_1.png"
+}
+images {
+  image: "/assets/level2/vec/stacey_jump_0.png"
+}
+images {
+  image: "/assets/level2/vec/stacey_jump_1.png"
+}
+images {
+  image: "/assets/level2/vec/stacey_jump_2.png"
+}
+images {
+  image: "/assets/level2/vec/stacey_run_0.png"
+}
+images {
+  image: "/assets/level2/vec/stacey_run_1.png"
+}
+images {
+  image: "/assets/level2/vec/stacey_run_10.png"
+}
+images {
+  image: "/assets/level2/vec/stacey_run_11.png"
+}
+images {
+  image: "/assets/level2/vec/stacey_run_2.png"
+}
+images {
+  image: "/assets/level2/vec/stacey_run_3.png"
+}
+images {
+  image: "/assets/level2/vec/stacey_run_4.png"
+}
+images {
+  image: "/assets/level2/vec/stacey_run_5.png"
+}
+images {
+  image: "/assets/level2/vec/stacey_run_6.png"
+}
+images {
+  image: "/assets/level2/vec/stacey_run_7.png"
+}
+images {
+  image: "/assets/level2/vec/stacey_run_8.png"
+}
+images {
+  image: "/assets/level2/vec/stacey_run_9.png"
+}
+images {
+  image: "/assets/level2/vec/stacey_slide_0.png"
+}
+images {
+  image: "/assets/level2/vec/stacey_slide_1.png"
+}
+images {
+  image: "/assets/level2/vec/tom_jump_0.png"
+}
+images {
+  image: "/assets/level2/vec/tom_jump_1.png"
+}
+images {
+  image: "/assets/level2/vec/tom_jump_2.png"
+}
+images {
+  image: "/assets/level2/vec/tom_run_0.png"
+}
+images {
+  image: "/assets/level2/vec/tom_run_1.png"
+}
+images {
+  image: "/assets/level2/vec/tom_run_10.png"
+}
+images {
+  image: "/assets/level2/vec/tom_run_11.png"
+}
+images {
+  image: "/assets/level2/vec/tom_run_2.png"
+}
+images {
+  image: "/assets/level2/vec/tom_run_3.png"
+}
+images {
+  image: "/assets/level2/vec/tom_run_4.png"
+}
+images {
+  image: "/assets/level2/vec/tom_run_5.png"
+}
+images {
+  image: "/assets/level2/vec/tom_run_6.png"
+}
+images {
+  image: "/assets/level2/vec/tom_run_7.png"
+}
+images {
+  image: "/assets/level2/vec/tom_run_8.png"
+}
+images {
+  image: "/assets/level2/vec/tom_run_9.png"
+}
+images {
+  image: "/assets/level2/vec/tom_slide_0.png"
+}
+images {
+  image: "/assets/level2/vec/tom_slide_1.png"
+}
+margin: 2
+extrude_borders: 2
+inner_padding: 0
+max_page_width: 0
+max_page_height: 0

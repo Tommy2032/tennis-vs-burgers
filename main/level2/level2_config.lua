@@ -103,6 +103,31 @@ M.LEVEL2 = {
 -- the water runs into the grass before it fades into the dark, SPLASH_M = a landing this close to the water splashes.
 M.STREAM = { CHANCE = 0.3, BANK_M = 0.35, REACH_M = 3.2, SPLASH_M = 1.0, SLOTS = 3 }
 
+
+-- The hollow-tree tunnel set-piece (art: tools/l2gfx/tunnel.js, layout: main/level2/l2_tunnel.lua, drawing: level2_director.script).
+-- Built in depth: a gate (tn_gate), arch rings every RING_STEP_M along the trunk, an exit ring; each is projected by its own depth.
+-- The gameplay (the hanging roots: place, timing, hitbox) is OBST.roots / RULES.SETPIECES.tunnel and is not touched by any of this.
+M.TUNNEL = {
+    RING_STEP_M  = 1.75,
+    RING_IMGS    = { "tn_ring_a", "tn_ring_b", "tn_ring_c" },
+    RING_FADE_Z  = { 3.4, 4.3 },
+    GATE_FADE_Z  = { 4.2, 6.0 },     -- the gate is huge: it is gone within ~1.8 m of the hero passing it     -- a ring nearer than this to the camera fades out (alpha 0 at [1], opaque at [2])
+    RING_FAR_Z   = 68,               -- m: rings farther than this are not drawn (the fog has taken them by then)
+    MAX_RINGS    = 30,               -- sprites at once (the nearest ones win)
+    FOG_IN       = 0.5,              -- interior fog = this * the open forest's, up to FOG_RAMP_Z, then the full fog
+    FOG_RAMP_Z   = { 26, 66 },
+    BORN_S       = 0.35,             -- a ring that appears (new segment) fades in this long
+    TREE_CLEAR_M = 6.6,              -- no trees / plants nearer than this to the path axis along the trunk
+    -- camera: after the gate it lowers a little and the field of view narrows; out of the exit it eases back
+    CAM = { ENTER_S = 0.4, EXIT_S = 0.5, TILT_PX = -12, ZOOM = 0.07, BOB_PX = 0.8, BOB_HZ = 2.2, VIGNETTE = 0.2 },
+    FLASH = { S = 0.55, MAX = 0.45 },                       -- the bloom as he runs out
+    BLOOM = { FROM_M = 26, MIN = 0.3, MAX = 0.8, LIFT = 1.6, SCALE = 2.2, BEHIND_M = 1.0 },   -- the exit's glow behind the last ring
+    SHROOM_STEP_M = { 2.2, 3.4 }, SHROOM_LAT = { 2.3, 2.75 },
+    SHAFT_STEP_M = 8, SHAFT_LAT = 1.7, SHAFT_Z = { 7.5, 46 },
+    DUST = 10, DUST_S = { 8, 30 },
+    SWIRL = { BURST = 14, TRAIL_S = 0.6 },                  -- leaves at the exit
+}
+
 -- Falls: the failing outcomes at a stream (the log variant) and at a bridge gap (visuals and sounds only; the rules and the
 -- timings are untouched). A stumble in the water fits inside L2.STUMBLE_S (FALL + SINK + CLIMB + SHAKE = 0.5 s); afterwards he
 -- runs on soaked for WET_S. A lose in the water: topple, sink, sit dazed, then the usual eat sequence with a splash on the chomp.
@@ -263,28 +288,20 @@ M.SCENERY = {
     FIREFLIES  = 8,                      -- per open branch, at its mouth (drawn at least 0.8 of their size: lights)
 }
 
--- GFX: the one switch for how Level 2 looks. All game numbers below stay in "design pixels" (VIEW.RT_W = 180 wide); the
--- render target is RT_W / 180 times finer (K) and the art is drawn ART px per design px. After changing MODE run
--- `node tools/render_level2.js` (it reads MODE and ART from here, re-renders the sprites and patches the sprite filter).
---   A = "HD pixel":  360 px target, nearest, art x2, ordered-dither ground (crisp, fine pixels)
---   B = "Smooth":    540 px target, linear,  art x3, smooth shaded ground / sky, vignette
---   H = "Hybrid":    360 px target, nearest, art x2 REDRAWN (vector -> pixel art, tools/l2art), smooth lit ground and sky,
---                    post (bloom, grade, light shafts, vignette, grain) and the HUD drawn at native resolution
--- Post settings of H (all 0..1; 0 = off): BLOOM glow of bright pixels, SHAFTS moonlight beams, GRADE teal shadows / warm
--- highlights, VIGNETTE, GRAIN film grain. HUD_NATIVE draws the HUD in its own pass at window resolution (integer scale).
+-- GFX: how Level 2 is drawn. The world is drawn straight to the window at its native resolution with linear filtering and
+-- mipmaps (no low-res target); every game number still counts in "design pixels" (VIEW.RT_W = 180 across the screen),
+-- l2_view.K = window px per design px. The art is vector (tools/l2gfx/, docs/art_style.md): after changing it run
+-- `node tools/l2gfx/build.js`. VIGNETTE = darkening of the corners (0 = off), drawn by main/render/l2_post.fp.
 M.GFX = {
-    MODE = "H",
     DEBUG_GROUND = false,   -- when true, renders world grid lines, contact crosses and obstacle height lines
-    A = { RT_W = 360, FILTER = "nearest", ART = 2, SMOOTH = false, VIGNETTE = 0.0,  FOG_STEPS = 8  },
-    B = { RT_W = 540, FILTER = "linear",  ART = 3, SMOOTH = true,  VIGNETTE = 0.38, FOG_STEPS = 32 },
-    H = { RT_W = 360, FILTER = "nearest", ART = 2, SMOOTH = true,  VIGNETTE = 0.26, FOG_STEPS = 24,
-          BLOOM = 0.38, BLOOM_THRESHOLD = 0.9, SHAFTS = 0.10, GRADE = 0.75, GRAIN = 0.022, HUD_NATIVE = true, HUD_DESIGN_W = 180,
-          BOB = 0.7, SWAY = 1, AMBIENT_LEAVES = 10 },   -- run bob (design px), tree sway / bush rustle (0 = off), drifting leaves
+    VIGNETTE = 0.28,
+    FOG_STEPS = 32,         -- fog on sprites is rounded to this many steps (sprites at similar depths batch)
+    BOB = 0.7, SWAY = 1, AMBIENT_LEAVES = 8,   -- run bob (design px), tree sway / bush rustle (0 = off), drifting leaves
 }
-M.GFX.cur = M.GFX[M.GFX.MODE]
+M.GFX.cur = M.GFX
 
--- The low-res frame and the camera. Everything is drawn into a render target GFX.cur.RT_W px wide (height follows the
--- window), in design units VIEW.RT_W wide, then stretched over the window (main/render/tvb.render_script, "pixel_mode").
+-- The frame and the camera. Everything is drawn in design units VIEW.RT_W wide (the height follows the window's aspect),
+-- projected straight onto the window (main/render/tvb.render_script, "l2_mode").
 M.VIEW = {
     RT_W       = 180,
     HERO_Y     = 44,        -- px from the bottom: the hero's feet
@@ -296,7 +313,6 @@ M.VIEW = {
     FAR        = 80,        -- m: farthest billboard
     FOG_NEAR   = 18,        -- m: fog starts
     FOG_FAR    = 72,        -- m: fully fogged (= the horizon colour)
-    FOG_STEPS  = 8,         -- fog on sprites is quantised (pixel-art bands, fewer draw batches)
     PATH_HALF  = 2.6,       -- m: half width of the dirt path
     EDGE_W     = 0.45,      -- m: stony edge beyond it
     LOD_HALF   = 0.55,      -- sprite scale below which the 1/2 size art is used
@@ -324,6 +340,7 @@ M.SOUND = {
         start = 0.55, caught = 0.6, click = 0.6,
         rumble = 0.5, growl = 0.55, vine = 0.45, plank = 0.5, stamp = 0.6, stinger_up = 0.45, stinger_calm = 0.4,
         close = 0.6, combo = 0.5, combo_lost = 0.4, sprint = 0.45,
+        tstep = 0.42, tn_wind = 0.34,
         music = 0.38, music_hi = 0.34, forest = 0.55, stream = 0.5, splash = 0.45, splash_big = 0.7, splash_far = 0.6, fall_whoosh = 0.6, plank_creak = 0.5, drips = 0.35,
     },
     STREAM_HEAR_M = 30,       -- the brook's loop fades in as the nearest stream comes within this distance (m)
@@ -359,6 +376,18 @@ M.SHOWCASE = {
         { "setpiece", "ambush",   sec_len = 12, kinds = { "leap_low" },          offs = { 11 } },             -- 126 jump
         { "setpiece", "stampede", sec_len = 21, kinds = { "branch", "log" },     offs = { 9.5, 20 } },        -- 136.5 slide, 147 jump
     },                                                                                                    -- FORK at 166
+}
+
+-- SHOWCASE_TUNNEL (dev, html5 ?l2&sc=tunnel): a 51 m run-up straight into a full-length hollow-tree tunnel (3 roots), to look at the
+-- tunnel from far away and all the way through. Same format as SHOWCASE.
+M.SHOWCASE_TUNNEL = {
+    ON = true,
+    JUNCTIONS = { { at = 150, kind = "L" }, { at = 210, kind = "T" }, { at = 270, kind = "FORK" } },
+    SECTIONS = {
+        { "breather", 48 },
+        { "setpiece", "tunnel", sec_len = 56, kinds = { "roots", "roots", "roots" }, offs = { 14, 31, 46 }, flies = 14 },   -- gate at 51 m, roots at 62 / 79 / 94 m
+        { "breather", 46 },
+    },
 }
 
 return M

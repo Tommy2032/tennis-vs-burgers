@@ -21,9 +21,9 @@ fragment_constants {
   name: "fog"
   type: CONSTANT_TYPE_USER
   value {
-    x: 0.169
-    y: 0.227
-    z: 0.322
+    x: 0.215
+    y: 0.3
+    z: 0.43
     w: 1.0
   }
 }
@@ -31,6 +31,6 @@ samplers {
   name: "texture_sampler"
   wrap_u: WRAP_MODE_CLAMP_TO_EDGE
   wrap_v: WRAP_MODE_CLAMP_TO_EDGE
-  filter_min: FILTER_MODE_MIN_NEAREST
-  filter_mag: FILTER_MODE_MAG_NEAREST
+  filter_min: FILTER_MODE_MIN_LINEAR_MIPMAP_LINEAR
+  filter_mag: FILTER_MODE_MAG_LINEAR
 }

@@ -93,6 +93,8 @@ local STRINGS = {
         hud_balls        = "x{count} BALLS",
         hud_combo        = "x{count} PERFECT!",
         hud_distance     = "{distance} / {total} m",
+        l2_resume        = "CONTINUE",
+        l2_close         = "CLOSE!",
         float_water      = "-0.5 KG",
         -- game over / victory
         over_title       = "GAME OVER",
@@ -177,6 +179,8 @@ local STRINGS = {
         hud_balls        = "МЯЧИ x{count}",
         hud_combo        = "x{count} ИДЕАЛЬНО!",
         hud_distance     = "{distance} / {total} м",
+        l2_resume        = "ПРОДОЛЖИТЬ",
+        l2_close         = "ЧУТЬ-ЧУТЬ!",
         float_water      = "-0,5 КГ",
         over_title       = "КОНЕЦ ИГРЫ",
         go_title_car     = "СБИЛ ГРУЗОВИК!",

@@ -109,6 +109,7 @@ function init(self)
             fail = q:match("fail=(%w+)"),        -- stumble | lose | gap: the hero fails at the next stream / gap (see level2_director)
             shots = q:find("shots") ~= nil,
             freeze = q:match("freeze=(%w+)"),    -- see level2_director: pause on a shot
+            sc = q:match("sc=(%w+)"),            -- tunnel: the tunnel showcase (level2_config SHOWCASE_TUNNEL)
         }
         require("main.game_mode").set("level2", 2)
         msg.post("#", "show_level2")
