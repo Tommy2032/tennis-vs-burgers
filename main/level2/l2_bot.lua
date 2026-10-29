@@ -68,10 +68,8 @@ function M.step(bot, run)
                 local lead = jump and (v * L2.JUMP_S * 0.5) or (v * L2.SLIDE_S * 0.5)
                 if ahead <= lead + bot.err[o] * v then
                     bot.acted[o] = true
-                    -- a pendulum that will be off to the side as he arrives needs nothing (the bot reads the swing from the screen)
-                    local needs = true
-                    if cfg.OBST[o.kind].swing then needs = math.abs(select(2, rules.swing(o, o.s))) < cfg.OBST.SWING.BLOCK_HALF_M end
-                    if needs and not bot.no_actions then run_m.input(run, jump and "up" or "down") end   -- no_actions: TMPTEST ?fail (turns only)
+                    local needs = true            -- (the vine and the log always block: no phase needs nothing)
+                    if needs and not bot.no_actions and bot.skip_kind ~= o.kind then run_m.input(run, jump and "up" or "down") end   -- no_actions: TMPTEST ?fail (turns only)
                 end
             end
             break

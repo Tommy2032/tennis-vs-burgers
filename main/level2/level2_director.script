@@ -439,13 +439,7 @@ local function dress_segment(self, seg, s_from, ball_from)
             local bx, by = run_m.point(seg, o.s, -side * (H + 0.5))
             add(self, { x = bx, y = by, img = "rock_a", flip = side > 0, light = 0.8, kind = "tree" })
         end
-        -- vine / swinger: trees on both sides from which the overhead beam hangs
-        if def.swing then
-            for _, side in ipairs({ -1, 1 }) do
-                local tx, ty = run_m.point(seg, o.s, side * (H + 1.2))
-                add(self, { x = tx, y = ty, img = "pine_b", flip = side < 0, light = 0.82, kind = "tree" })
-            end
-        end
+        -- (vine / swinger: the trees or posts, the bough or beam and everything that hangs from it are drawn by draw_pend)
     end
     -- set-piece dressing (posts of the bridge, the hollow tree, fireflies in the dark, the ambush bushes)
     for _, dc in ipairs(spec.deco or {}) do
@@ -481,6 +475,9 @@ local function hero_frame(self)
     end
     if self.fall and self.fall.frame then return a .. "_" .. self.fall.frame end                                    -- the falls (see fall_tick)
     if self.run.state == "finish" then return a .. "_run_0" end
+    if self.run.state ~= "run" and self.run.cause == "caught" and (self.run.cause_kind == "vine" or self.run.cause_kind == "swinger") then
+        return a .. (self.run.cause_kind == "vine" and "_clothes_" or "_swept_") .. ((self.run.crash_t or 0) < 0.16 and 0 or 1)      -- see pend_fail
+    end
     if self.run.state ~= "run" then return a .. "_stumble_" .. (math.floor((self.run.crash_t or 0) / 0.15) % ART.STUMBLE_FRAMES) end
     if h.stumble_t then return a .. "_stumble_" .. (math.floor(h.stumble_t / 0.12) % ART.STUMBLE_FRAMES) end
     local u = hero_m.jump_u(h)
@@ -494,10 +491,25 @@ local function draw_hero(self)
     local back = 0
     local fa = self.fall
     if self.run.state ~= "run" and self.run.state ~= "finish" and not fa then back = -math.min(0.6, (self.run.crash_t or 0) * 3) * 0.5 end   -- bounces back off the trees
+    -- the hits of the hanging obstacles: the vine bar clotheslines him (thrown back, then flat on his back); the log sweeps his
+    -- feet away (up and over, turning, then down): he sees what hit him and why
+    local pend_lift, pend_rot = 0, 0
+    if self.run.state ~= "run" and self.run.state ~= "finish" and not fa and self.run.cause == "caught" then
+        local ct, ck = self.run.crash_t or 0, self.run.cause_kind
+        if ck == "vine" then
+            back = -math.min(1.3, ct * 4.5)
+            pend_lift = 0.3 * math.sin(math.pi * math.min(1, ct / 0.5))
+            pend_rot = math.rad(8) * math.min(1, ct / 0.3)
+        elseif ck == "swinger" then
+            back = math.min(0.8, ct * 2.6)
+            pend_lift = 0.85 * math.sin(math.pi * math.min(1, ct / 0.55))
+            pend_rot = -math.rad(38) * math.min(1, ct / 0.45)
+        end
+    end
     local zb = hero_bias(self)
     local frame = hero_frame(self)
     PW_DY = -(view.bob or 0)                                   -- the camera bobs, the hero does not
-    local lift, sc, dark = h.y, nil, 1
+    local lift, sc, dark = h.y + pend_lift, nil, 1
     if fa and fa.kind == "gap" and fa.u then                    -- the drop into the ravine: down, smaller, darker
         local FG = cfg.FALL.GAP
         lift, sc, dark = -FG.DEPTH_M * fa.u * fa.u, 1 - (1 - FG.END_SCALE) * fa.u, 1 - 0.6 * fa.u
@@ -524,7 +536,7 @@ local function draw_hero(self)
         local k = math.min(1, self.lean.t / 0.35)
         rot = self.lean.dir * math.rad(14) * math.sin(math.pi * k)
     end
-    pool_m.rotate(self.hero_bb, rot)
+    pool_m.rotate(self.hero_bb, rot + pend_rot)
     if h.stumble_t and not (fa and fa.water) and math.floor(h.stumble_t / 0.06) % 2 == 0 then pool_m.tint(self.hero_bb, 1.0, 0.55, 0.5, 0) end
     local sh = 1 - 0.45 * math.min(1, h.y / L2.JUMP_H)
     if fa and fa.kind == "gap" and fa.u then pool_m.hide(self.hero_sh)
@@ -1193,71 +1205,165 @@ local function draw_appr(self, it)
     return true
 end
 
--- a vine / swinging log: a pendulum, pivot high above the path, the sprite hangs from it and turns about the pivot
+-- ── the two hanging obstacles ──────────────────────────────────────────────────────────────────────────────────────────
+-- VINE CURTAIN (slide): two trees, a bough between them, vines hanging from it into a level bar at head height (the danger
+-- band BAR_BOTTOM_M .. BAR_TOP_M), a bright empty gap below it. LOW PENDULUM LOG (jump): two posts, a beam, two ropes and a log
+-- swinging along the path, low. Everything is placed from l2_rules.pend (the same numbers the hit test uses), so what is drawn
+-- is what is tested; ?hitbox (GFX.DEBUG_HITBOX) draws the tested zone over the art.
+local PD = OB.SWING
+
+-- a sprite hanging from an anchor point (world y = y_world above the ground): turned by th about that point
+local function pivot_place(bb, base, x, z, y_world, th, zbias, light)
+    local a = ART.img[base]
+    if not a then return end
+    local sx, sy, s = view.project(x, y_world, z)
+    local cxo, cyo = a.w * 0.5 - a.ax, a.h * 0.5 - a.ay
+    local c, sn = math.cos(th), math.sin(th)
+    pool_m.image(bb, base)
+    pool_m.flip(bb, false)
+    pool_m.place(bb, view.snap(sx + s * (cxo * c - cyo * sn)), view.snap(sy + s * (cxo * sn + cyo * c)), depth_order(z) + (zbias or 0), s, s)
+    pool_m.rotate(bb, th)
+    local l = light or 0.92
+    pool_m.tint(bb, l, l * 1.02, l * 1.08, fog_at(z))
+end
+
+-- a debug rectangle (outline) in the vertical plane at depth z: x0..x1 across, y0..y1 above the ground
+local function debug_rect(self, it, key, x0, x1, y0, y1, z, r, g, b)
+    local st = it.strips
+    local n = 0
+    local function edge(ax, ay, bx, by)
+        n = n + 1
+        local k = key .. n
+        if not st[k] then st[k] = pool_m.get(self.pool) end
+        local bb = st[k]
+        if bb then
+            if draw_line_3d(self, bb, ax, ay, z, bx, by, z, 0.05, "px_rim", r, g, b, 0.02) then pool_m.show(bb) else pool_m.hide(bb) end
+        end
+    end
+    edge(x0, y0, x1, y0); edge(x1, y0, x1, y1); edge(x1, y1, x0, y1); edge(x0, y1, x0, y0)
+end
+
+-- warning sounds from PD.WARN_M before it, louder as he comes closer: one per quarter of the swing (the bottom / the ends)
+local function pend_sounds(self, it, o, run_s, ahead, th)
+    if ahead > PD.WARN_M or ahead < -1.5 then return end
+    local k = math.floor(rules.phase(o, run_s) / (math.pi * 0.5))
+    if it.snd_k == k then return end
+    it.snd_k = k
+    local g = 0.35 + 0.65 * (1 - math.max(0, ahead) / PD.WARN_M)
+    local pan = math.max(-0.5, math.min(0.5, math.sin(th) * 2.5))
+    if o.kind == "vine" then play("vine_rustle", { gain = g, pan = pan, speed = 0.92 + 0.16 * math.random() })
+    elseif k % 2 == 0 then play("log_whoosh", { gain = g, speed = 0.95 + 0.1 * math.random() })      -- the bottom: fastest
+    else play("rope_creak", { gain = g * 0.9, speed = 0.9 + 0.2 * math.random() }) end                -- the end of a swing
+end
+
+-- the one-time hint arrow (down for the vine, up for the log) of the first encounter, gone before the action window
+local function pend_hint(self, it, o, ahead, x, z, lift)
+    local k = o.kind
+    self.seen_hint = self.seen_hint or {}
+    local P = (k == "vine") and PD.VINE or PD.LOG
+    if self.seen_hint[k] then return end
+    if not it.hint_owner and ahead <= P.HINT_AHEAD_M and ahead > P.HINT_END_M then it.hint_owner = true end
+    if not it.hint_owner then return end
+    if ahead <= P.HINT_END_M - 1.2 then
+        self.seen_hint[k] = true
+        it.hint_owner = nil
+        if it.strips.hint then pool_m.rotate(it.strips.hint, 0); pool_m.put(self.pool, it.strips.hint); it.strips.hint = nil end
+        return
+    end
+    local alpha = math.max(0, math.min(1, (P.HINT_AHEAD_M - ahead) / 1.5, (ahead - P.HINT_END_M + 1.2) / 1.6))
+    if alpha > 0.02 then
+        if not it.strips.hint then it.strips.hint = pool_m.get(self.pool) end
+        local bb = it.strips.hint
+        if bb then
+            place_world(bb, k == "vine" and "hint_arrow_down" or "hint_arrow_up", x, z, lift + math.sin(self.time * 12) * 0.05, false, 1.1, 1.15, 1.15, 0.05)
+            pool_m.tint(bb, 1, 1, 1, alpha * (1 - fog_at(z)))
+        end
+    elseif it.strips.hint then
+        pool_m.rotate(it.strips.hint, 0); pool_m.put(self.pool, it.strips.hint); it.strips.hint = nil
+    end
+end
+
 local function draw_pend(self, it)
     local o, run = it.ref, self.run
     local live = it.seg == run.seg
-    local th = rules.swing(o, live and run.s or o.s)
+    local after = live and run.state ~= "run" and run.state ~= "finish"
+    local extra = after and (run.crash_t or 0) * (run.v or 10) or 0                     -- after a hit it carries on swinging
+    local rs = live and run.s or o.s
+    local th, lat, dx, lo, hi
+    if _G.L2_TEST and _G.L2_TEST.pph then th, lat, dx, lo, hi = rules.pend_phase(o, _G.L2_TEST.pph * math.pi / 6)
+    else th, lat, dx, lo, hi = rules.pend(o, rs, extra) end
     local x, z = view.to_cam(it.x, it.y)
     if z < -12 then return false end
     if z < V.CAM_D - 1.5 then free(self, it); return true end          -- behind him: it would fill the screen
-    if live and not it.swished and o.s - run.s < 0.5 then
-        it.swished = true
-        play("vine", { pan = math.max(-0.5, math.min(0.5, math.sin(th) * 1.5)) })
+    if not visible(it.img, x, z) then free(self, it); return true end
+    local ahead = o.s - run.s
+    if live and not after then pend_sounds(self, it, o, rs, ahead, th) end
+    local st = it.strips or {}; it.strips = st
+    local function slot(k)
+        if not st[k] then st[k] = pool_m.get(self.pool) end
+        return st[k]
     end
-    if visible(it.img, x, z) then
-        local is_vine = o.kind == "vine"
-        local ph = is_vine and SW.VINE_PIVOT_M or SW.SWINGER_PIVOT_M
-        local len = is_vine and SW.VINE_LEN_M or SW.SWINGER_LEN_M
-        local bob_x = x + math.sin(th) * len
-        local bob_y = ph - math.cos(th) * len
-        local st = it.strips or {}; it.strips = st
-
-        -- 1. Overhead beam/bough spanning the path between trees on both sides
-        if not st[1] then st[1] = pool_m.get(self.pool) end
-        if st[1] then
-            place_world(st[1], "log_a", x, z, ph, false, 0.82, 1.7, 1.0, 0.001)
+    local flash = after and run.cause_kind == o.kind and math.floor((run.crash_t or 0) / 0.09) % 2 == 0 and (run.crash_t or 0) < 0.6 and 1.35 or 1
+    local f = fog_at(z)
+    local bb
+    if o.kind == "vine" then
+        local V_ = PD.VINE
+        local TX = V_.TREE_X_M
+        bb = slot("trunk_l"); if bb then place_world(bb, "pd_trunk_a", x - TX, z, 0, false, 0.86, nil, nil, -0.006) end
+        bb = slot("trunk_r"); if bb then place_world(bb, "pd_trunk_b", x + TX, z, 0, false, 0.86, nil, nil, -0.006) end
+        for i, sx in ipairs({ -TX, TX }) do
+            bb = slot("tsh" .. i); if bb then place_world(bb, "shadow_tree", x + sx + 0.5, z + 0.2, 0, false, 1, 2.6, 1.8, -0.004); pool_m.tint(bb, 1, 1, 1, f) end
         end
-
-        -- 2. Ropes drawn in world space from overhead anchor to the bob
-        if is_vine then
-            if not st[2] then st[2] = pool_m.get(self.pool) end
-            if st[2] then
-                draw_line_3d(self, st[2], x, ph, z, bob_x, bob_y + 0.35, z, 0.08, "px_rim", 0.55, 0.45, 0.28, 0.002)
-            end
-        else
-            -- Swinger: two ropes (V-shape) from anchor beam to two ends of the swinging log
-            if not st[2] then st[2] = pool_m.get(self.pool) end
-            if not st[3] then st[3] = pool_m.get(self.pool) end
-            if st[2] then
-                draw_line_3d(self, st[2], x - 0.7, ph, z, bob_x - 0.65, bob_y + 0.15, z, 0.06, "px_rim", 0.65, 0.55, 0.38, 0.002)
-            end
-            if st[3] then
-                draw_line_3d(self, st[3], x + 0.7, ph, z, bob_x + 0.65, bob_y + 0.15, z, 0.06, "px_rim", 0.65, 0.55, 0.38, 0.002)
-            end
+        bb = slot("moon"); if bb then place_world(bb, "pd_moonlight", x + lat, z, 0.62, false, 1, nil, nil, -0.003); pool_m.tint(bb, 0.9, 1.0, 1.1, f) end
+        bb = slot("bough"); if bb then place_world(bb, "pd_bough", x, z, V_.BOUGH_M, false, 0.9, nil, nil, -0.001) end
+        bb = slot("vines"); if bb then pivot_place(bb, "pd_vines", x, z, V_.BOUGH_M, th, 0.0005, 0.9) end
+        bb = slot("bar"); if bb then place_world(bb, "pd_bar", x + lat, z, V_.BAR_BOTTOM_M, false, 0.96 * flash, nil, nil, 0.002) end
+        bb = slot("shadow"); if bb then place_world(bb, "shadow", x + lat + 0.35, z + 0.4, 0, false, 1, 6.6 * V.PX_PER_M / 24, 0.9, -0.004); pool_m.tint(bb, 1, 1, 1, f) end
+        if live and not after and z < 38 and self.time - (it.leaf_at or 0) > 0.42 then       -- a few leaves drop from the curtain
+            it.leaf_at = self.time + rand(0, 0.25)
+            local sx, sy = view.project(x + lat + rand(-3, 3), rand(V_.BAR_BOTTOM_M, V_.BAR_TOP_M + 0.5), z)
+            spawn_part(self, math.random() < 0.5 and "leaf_a" or "leaf_b", sx, sy, rand(-7, 7), rand(-6, -1), -4, 9, 1.4)
         end
-
-        -- 3. The swinging bob sprite
-        if not it.bb then it.bb = pool_m.get(self.pool) end
-        if it.bb then
-            local bsx, bsy, s = view.project(bob_x, bob_y, z)
-            pool_m.image(it.bb, it.img)
-            pool_m.flip(it.bb, false)
-            pool_m.place(it.bb, math.floor(bsx) + 0.5, math.floor(bsy) + 0.5, depth_order(z), s, s)
-            pool_m.rotate(it.bb, th)
-            pool_m.tint(it.bb, 0.95, 0.97, 1.03, fog_at(z))
-        end
-
-        -- 4. Contact shadow on the ground under the bob's current swing position
-        if not it.sh then it.sh = pool_m.get(self.pool) end
-        if it.sh then
-            local sh_w = is_vine and 2.4 or 4.0
-            local sh_h = is_vine and 0.8 or 1.1
-            place_world(it.sh, "shadow", bob_x, z - 0.04, 0, false, 1, sh_w * V.PX_PER_M / 24, sh_h, -0.002)
-            pool_m.tint(it.sh, 1, 1, 1, fog_at(z))
-        end
+        if cfg.GFX.DEBUG_HITBOX then debug_rect(self, it, "dbg", x + lat - 3.3, x + lat + 3.3, lo, hi, z, 1, 0.15, 0.15) end
+        if live and not after then pend_hint(self, it, o, ahead, x, z, V_.BAR_TOP_M + 0.9) end
     else
-        free(self, it)
+        local G = PD.LOG
+        local TX = G.POST_X_M
+        local zb = z + dx                                                                  -- the log's depth: it swings along the path
+        bb = slot("post_l"); if bb then place_world(bb, "pd_post_a", x - TX, z, 0, false, 0.86, nil, nil, -0.006) end
+        bb = slot("post_r"); if bb then place_world(bb, "pd_post_b", x + TX, z, 0, false, 0.86, nil, nil, -0.006) end
+        for i, sx in ipairs({ -TX, TX }) do
+            bb = slot("tsh" .. i); if bb then place_world(bb, "shadow_tree", x + sx + 0.4, z + 0.2, 0, false, 1, 1.9, 1.4, -0.004); pool_m.tint(bb, 1, 1, 1, f) end
+        end
+        bb = slot("beam"); if bb then place_world(bb, "pd_beam", x, z, G.PIVOT_M, false, 0.9, nil, nil, -0.002) end
+        local c = (lo + hi) * 0.5
+        for i, sx in ipairs({ -G.EYE_X_M, G.EYE_X_M }) do        -- two taut ropes, beam eye -> log eye (a dark under-stroke, then the rope)
+            local y1, y2 = G.PIVOT_M - 0.2, hi + 0.1
+            bb = slot("ropei" .. i); if bb then if draw_line_3d(self, bb, x + sx, y1, z, x + sx, y2, zb, 0.13, "px_rim", 0.11, 0.12, 0.18, 0.0004) then pool_m.show(bb) else pool_m.hide(bb) end end
+            bb = slot("rope" .. i); if bb then if draw_line_3d(self, bb, x + sx, y1, z, x + sx, y2, zb, 0.07, "px_rim", 0.78, 0.63, 0.4, 0.0006) then pool_m.show(bb) else pool_m.hide(bb) end end
+        end
+        bb = slot("log"); if bb then pivot_place(bb, "pd_log", x, zb, c, -th * 0.2, 0.003, 0.95 * flash) end
+        -- its shadow sweeps the ground: it is the clearest cue of where and when it passes (smaller and fainter while it is up)
+        local k = 1 - 0.35 * math.min(1, (c - 0.4) / 0.5)
+        bb = slot("shadow"); if bb then place_world(bb, "shadow", x, zb + 0.1, 0, false, 1, 4.1 * k * V.PX_PER_M / 24, 2.1, -0.004); pool_m.tint(bb, 1, 1, 1, f) end
+        bb = slot("shadow2"); if bb then place_world(bb, "shadow", x, zb + 0.1, 0, false, 1, 3.2 * k * V.PX_PER_M / 24, 1.1, -0.0035); pool_m.tint(bb, 1, 1, 1, f) end
+        if live and not after and ahead < 22 and zb < 34 and self.time - (it.dust_at or 0) > 0.14 then   -- dust and leaves blown along its path
+            local ph = rules.phase(o, rs)
+            local sp = math.abs(math.cos(ph))
+            if sp > 0.35 then
+                it.dust_at = self.time
+                local dir = math.cos(ph) > 0 and 1 or -1
+                local sx, sy = view.project(x + rand(-G.HALF_W_M, G.HALF_W_M), 0, zb)
+                spawn_part(self, "fx_dust", sx, sy + 1, rand(-6, 6), dir * rand(4, 14) * sp, -26, 0, 0.45)
+                if math.random() < 0.4 then spawn_part(self, math.random() < 0.5 and "leaf_a" or "leaf_b", sx + rand(-6, 6), sy + 2, rand(-14, 14), dir * rand(6, 20) * sp, -30, 3, 0.55) end
+            end
+        end
+        if cfg.GFX.DEBUG_HITBOX then debug_rect(self, it, "dbg", x - G.HALF_W_M, x + G.HALF_W_M, lo, hi, zb, 1, 0.15, 0.15) end
+        if live and not after then pend_hint(self, it, o, ahead, x, z, 2.6) end
+    end
+    if cfg.GFX.DEBUG_HITBOX and live then          -- the hero's own box (green), to see him fit under the bar / above the log
+        local h = run.hero
+        debug_rect(self, it, "hero", -0.25, 0.25, h.y, h.y + hero_m.height(h), V.CAM_D, 0.2, 1, 0.3)
     end
     return true
 end
@@ -1440,7 +1546,7 @@ local function draw_debug_ground(self)
             local x, z = view.to_cam(it.x, it.y)
             if z > V.NEAR and z < 36 then
                 local h_world = (it.ref.h or (it.lift or 0))
-                if it.kind == "pend" then h_world = (it.ref.kind == "vine" and SW.VINE_PIVOT_M or SW.SWINGER_PIVOT_M) end
+                if it.kind == "pend" then h_world = (it.ref.kind == "vine" and OB.SWING.VINE.BOUGH_M or OB.SWING.LOG.PIVOT_M) end
                 -- Ground contact cross (X and Z arms)
                 local bb_x = get_bb()
                 if bb_x then draw_line_3d(self, bb_x, x - 0.4, 0, z, x + 0.4, 0, z, 0.06, "px_rim", 1.0, 0.3, 0.3, 0.06) end
@@ -1764,11 +1870,14 @@ function init(self)
         if _G.L2_TEST.bot then
             local bot_m = require "main.level2.l2_bot"
             self.bot = bot_m.new(_G.L2_TEST.seed or 1, { react = 0.5, turn_spread = 0.05, jitter = 0.02 })
-            self.bot.no_actions = _G.L2_TEST.fail ~= nil
+            local fk = _G.L2_TEST.fail
+            self.bot.skip_kind = (fk == "vine" or fk == "swinger") and fk or nil          -- ?fail=vine|swinger: no input at that obstacle only
+            self.bot.no_actions = fk ~= nil and self.bot.skip_kind == nil
         end
         if _G.L2_TEST.debug_ground then
             cfg.GFX.DEBUG_GROUND = true
         end
+        if _G.L2_TEST.hitbox then cfg.GFX.DEBUG_HITBOX = true end
     end
 end
 
@@ -1844,6 +1953,17 @@ function update(self, dt)
                 print(string.format("TMPTEST L2 d=%.1f s=%.1f v=%.1f sp=%.2f sw=%s st=%s hst=%s", run.d, run.s, run.v, run.sprint, self.swing and "1" or "0", run.state, hst))
             end
         end
+        if _G.L2_TEST and _G.L2_TEST.pd then       -- PDTEST: one line per frame (tools/capture_pendulums.js): where the next vine / log is
+            local av, al
+            for _, o in ipairs(run.seg.spec.obst) do
+                if not o.done or o.s - run.s > -1.5 then
+                    if o.kind == "vine" and not av and o.s - run.s > -3 then av = o.s - run.s end
+                    if o.kind == "swinger" and not al and o.s - run.s > -3 then al = o.s - run.s end
+                end
+            end
+            local hst = run.hero.jump_t and "jump" or (run.hero.slide_t and "slide" or "run")
+            print(string.format("PDTEST d=%.2f st=%s hst=%s y=%.2f ct=%.2f av=%s al=%s cause=%s", run.d, run.state, hst, run.hero.y, run.crash_t or 0, av and string.format("%.2f", av) or "-", al and string.format("%.2f", al) or "-", tostring(run.cause_kind)))
+        end
         if _G.L2_TEST and _G.L2_TEST.freeze and not self.frozen and run.state == "run" then   -- TMPTEST: ?freeze=mid|close|jump|bridge pauses the page on a stream / ravine shot
             local f, sz, gz = _G.L2_TEST.freeze, (self.stream_only_z or 99) - V.CAM_D, (self.gap_z or 99) - V.CAM_D
             if (f == "mid" and sz > 13 and sz < 15) or (f == "close" and sz > 3 and sz < 4) or (f == "jump" and math.abs(sz) < 0.4 and run.hero.y > 0.3)
@@ -1861,7 +1981,7 @@ function update(self, dt)
         on_events(self, run_m.update(run, gdt))
         hero_sounds(self)
         fall_tick(self, dt)
-        if _G.L2_TEST and _G.L2_TEST.fail and run.state == "run" and not self.fail_sent then      -- TMPTEST: ?fail=stumble|lose|gap (no bot: a late jump / no input)
+        if _G.L2_TEST and (_G.L2_TEST.fail == "stumble" or _G.L2_TEST.fail == "lose" or _G.L2_TEST.fail == "gap") and run.state == "run" and not self.fail_sent then      -- TMPTEST: ?fail=stumble|lose|gap (no bot: a late jump / no input)
             local k = _G.L2_TEST.fail
             local zs = ((k == "gap") and self.gap_z or self.stream_only_z) - V.CAM_D
             if k == "stumble" and zs > 0 and zs < 0.95 then self.fail_sent = true; run_m.input(run, "up") end

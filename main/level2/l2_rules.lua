@@ -115,9 +115,8 @@ local function build_piece(g, id, d0, over)
             if g.r() < def.mixed_branch and i > 1 then it = { kind = "branch" } end
         elseif id == "vine" then
             it = { kind = g.r() < def.swinger_chance and "swinger" or "vine" }
-            local free = g.r() < def.free_chance
-            it.blocked = not free
-            it.phi = free and (g.r() < 0.5 and math.pi * 0.5 or -math.pi * 0.5) or (g.r() < 0.5 and 0 or math.pi)
+            it.blocked = true                         -- there is no "free" phase: it always blocks (grammar by height band)
+            it.phi = g.r() < 0.5 and 0 or math.pi     -- swinging toward / away from him as he arrives (always at the low point)
             it.Pm = v * SW.T_S
         elseif id == "bridge" then it = { kind = "gap" }
         elseif id == "tunnel" then it = { kind = "roots" }
@@ -260,15 +259,36 @@ function M.dark_env(g, d)
     return 0
 end
 
--- a pendulum's swing: the angle (rad, + = tip to the right) and the tip's lateral position (m) when the hero is at run_s.
--- The phase runs with the hero's distance (o.Pm m per swing), so what he sees on arrival is fixed by the plan: o.phi.
-function M.swing(o, run_s)
-    local len = SW.VINE_LEN_M
-    local th_max = math.asin(SW.MAX_X_M / len)
-    local phase = o.phi - 2 * math.pi * (o.s - run_s) / o.Pm
-    local th = th_max * math.sin(phase)
-    return th, len * math.sin(th)
+-- A pendulum's state when the hero is at run_s (extra_m: more distance the phase has run, the swing carries on after a crash).
+-- The phase runs with his distance (o.Pm m per swing), so what he sees on arrival is fixed by the plan: o.phi.
+-- Both obstacles ALWAYS block (the answer never depends on the phase): the vine's bar is level at head height whatever the
+-- sway, the log crosses his lane low whatever the swing. Returns
+--   th    angle (rad, + = to the right for the vine, forward along the path for the log)
+--   lat   the bar's lateral shift (m, vine) - always inside the band, the bar spans the whole path
+--   dx    how far the log is from o.s along the path (m): the hitbox moves with it
+--   lo, hi  the danger band above the ground at the centre line (m): vine bar body / log bottom and top
+function M.phase(o, run_s, extra_m) return o.phi - 2 * math.pi * (o.s - run_s - (extra_m or 0)) / o.Pm end
+
+function M.pend(o, run_s, extra_m) return M.pend_phase(o, M.phase(o, run_s, extra_m)) end
+
+-- the same for a given phase (rad): the director's test hook shows a fixed phase, the contact sheet reads all six
+function M.pend_phase(o, phase)
+    local s = math.sin(phase)
+    if o.kind == "vine" then
+        local V = SW.VINE
+        local th = V.SWAY_RAD * s
+        local arm = V.BOUGH_M - 1.35
+        return th, arm * math.sin(th), 0, V.BAR_BOTTOM_M, V.BAR_TOP_M
+    end
+    local G = SW.LOG
+    local th = math.asin(G.AMP_M / G.ROPE_M) * s
+    local rise = G.ROPE_M * (1 - math.cos(th))
+    local c = G.PIVOT_M - G.ROPE_M + rise
+    return th, 0, G.ROPE_M * math.sin(th), c - G.RADIUS_M, c + G.RADIUS_M
 end
+
+-- the top of the danger band of a swinging log (the hero clears it with his feet above this)
+function M.pend_top(o, run_s) local _, _, _, _, hi = M.pend(o, run_s); return hi end
 
 -- the largest speed that can occur near d (fairness distances use this)
 local function vmax(d) return hero.speed_at(d) * (1 + SP.MULT) end

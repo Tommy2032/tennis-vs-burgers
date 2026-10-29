@@ -114,6 +114,9 @@ function init(self)
             seed = tonumber(q:match("seed=(%d+)")),
             sprint = q:find("sprint") ~= nil,
             debug_ground = q:find("debug") ~= nil,
+            hitbox = q:find("hitbox") ~= nil,    -- Level 2: the danger zone of the vine bar / swinging log drawn over the art (GFX.DEBUG_HITBOX)
+            pph = tonumber(q:match("pph=(%d+)")), -- Level 2: show the vine / log at phase pph * 30 degrees (contact sheet), display only
+            pd = q:find("pdlog") ~= nil,         -- Level 2: print PDTEST lines every frame (tools/capture_pendulums.js)
             stream = q:find("stream") ~= nil,    -- every log is a stream
             fail = q:match("fail=(%w+)"),        -- stumble | lose | gap: the hero fails at the next stream / gap (see level2_director)
             shots = q:find("shots") ~= nil,

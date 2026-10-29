@@ -152,8 +152,11 @@ M.OBST = {
     roll     = { img = { "roll_0" },  h = 0.5, depth = 0.7, action = "jump", appr = true },    -- the rolling log comes AT him
     leap_low = { img = { "tumble_burger_0" }, h = 0.5, depth = 0.8, action = "jump", appr = true },   -- the burger tumbles at him: jump
     leap_high = { img = { "hover_burger_0" }, depth = 0.8, action = "slide", appr = true },        -- the burger flies on a hoverboard at head height: slide
-    vine     = { img = { "vine_a" },  depth = 0.5, action = "slide", swing = true },          -- pendulums: blocking only when the tip is
-    swinger  = { img = { "swinger_a" }, h = 0.55, depth = 0.6, action = "jump", swing = true },  -- near the centre line as he arrives
+    -- the two hanging obstacles obey one grammar by HEIGHT BAND: anything across the path at HEAD height = slide, anything at
+    -- SHIN height = jump. Both always block (they sway / swing, but what they require never changes): the vine curtain's bar
+    -- hangs at head height whatever its phase (jumping into it is a hit), the log swings low whatever its phase (see SWING).
+    vine     = { img = { "pd_bar" },  depth = 0.5, action = "slide", swing = true },
+    swinger  = { img = { "pd_log" },  depth = 0.6, action = "jump", swing = true },
     -- things that approach: the object stands still (hidden / in its bush) until he is B m from it, then it comes at him with
     -- a closing factor c (its visual position s_vis = s + c * (s - hero s)); it meets the hero exactly at its s
     APPROACH = {
@@ -163,11 +166,17 @@ M.OBST = {
         READ_AHEAD_M = 36,       -- (1 + c) * B never exceeds this: the thing is on screen when it starts to move
     },
     SWING = {
-        T_S = 2.2,               -- s per swing at the speed there
-        VINE_PIVOT_M = 4.0, VINE_LEN_M = 3.0, SWINGER_PIVOT_M = 3.2, SWINGER_LEN_M = 3.0,
-        MAX_X_M = 2.3,           -- how far the tip swings to each side
-        BLOCK_HALF_M = 0.9,      -- blocking while |tip x| < this
-        FREE_X_M = 1.7,          -- a "free" phase has the tip at least this far off the centre while he passes
+        T_S = 2.2,               -- s per swing at the speed there (the phase runs with his distance: Pm = v * T_S)
+        -- VINE CURTAIN: a bough between two trees (BOUGH_M high), vines hang from it into a bar. The bar's body covers
+        -- BAR_BOTTOM_M .. BAR_TOP_M (head height: he runs 1.6 m high, slides 0.7 m, so 0.28 m = 7 px to spare under it);
+        -- the whole curtain sways across the path (+- SWAY_RAD about the bough: the bar stays level, like a swing on
+        -- parallel ropes, so it is in the band at the centre line for the whole swing)
+        VINE = { BOUGH_M = 4.7, BAR_BOTTOM_M = 0.98, BAR_TOP_M = 1.72, SWAY_RAD = 0.06, TREE_X_M = 3.5, HINT_AHEAD_M = 17, HINT_END_M = 9 },
+        -- LOW PENDULUM LOG: a beam PIVOT_M high on two posts, two ropes ROPE_M long, the log (radius RADIUS_M, HALF_W_M long
+        -- either side of the centre line) swings along the path by +- AMP_M. Its lowest point skims the ground (bottom 0.16 m),
+        -- its top is 0.64 m at the bottom of the swing and never above 0.82 m (it rises as it swings): always a jump.
+        LOG = { PIVOT_M = 5.0, ROPE_M = 4.6, AMP_M = 1.2, RADIUS_M = 0.24, HALF_W_M = 1.85, EYE_X_M = 1.5, POST_X_M = 3.5, HINT_AHEAD_M = 17, HINT_END_M = 9 },
+        WARN_M = 20,             -- the sound starts this far (m) before it, a second or so, and grows as he comes closer
     },
     HERO_DEPTH = 0.5,
     CLIPPED_JUMP_Y = 0.05,   -- hit a log while higher than this (he did jump) = stumble, lower = caught
@@ -229,7 +238,7 @@ M.RULES = {
     -- that was never used comes first (one new idea at a time). len = section length (m), n = items, gap = s between items
     SETPIECES = {
         roll     = { from = 140, len = { 46, 56 }, n = { 3, 3 }, gap = { 1.5, 1.9 }, mixed_branch = 0.25 },
-        vine     = { from = 200, len = { 46, 56 }, n = { 3, 3 }, gap = { 1.4, 1.8 }, free_chance = 0.4, swinger_chance = 0.35 },
+        vine     = { from = 200, len = { 46, 56 }, n = { 3, 3 }, gap = { 1.4, 1.8 }, free_chance = 0, swinger_chance = 0.35 },
         bridge   = { from = 260, len = { 50, 60 }, n = { 2, 3 }, gap = { 1.6, 2.0 }, post_step_m = 3.0, pre_m = 14, post_m = 12 },
         tunnel   = { from = 380, len = { 52, 60 }, n = { 3, 3 }, gap = { 1.4, 1.8 }, fade_m = 9, flies = 14 },
         ambush   = { from = 320, len = { 46, 54 }, n = { 2, 3 }, gap = { 2.0, 2.5 }, high_chance = 0.5 },
@@ -293,6 +302,7 @@ M.SCENERY = {
 -- l2_view.K = window px per design px. The art is vector (tools/l2gfx/, docs/art_style.md): after changing it run
 -- `node tools/l2gfx/build.js`. VIGNETTE = darkening of the corners (0 = off), drawn by main/render/l2_post.fp.
 M.GFX = {
+    DEBUG_HITBOX = false,   -- when true (?hitbox in the URL), the danger zone of the vine bar / the swinging log is drawn over the art
     DEBUG_GROUND = false,   -- when true, renders world grid lines, contact crosses and obstacle height lines
     VIGNETTE = 0.28,
     FOG_STEPS = 32,         -- fog on sprites is rounded to this many steps (sprites at similar depths batch)
@@ -338,7 +348,7 @@ M.SOUND = {
         ball = 0.45, peek = 0.55, lunge = 0.7,
         swing = 0.5, open = 0.7, bite = 0.85, gulp = 0.75, chew = 0.6, burp = 0.65, racket = 0.5,
         start = 0.55, caught = 0.6, click = 0.6,
-        rumble = 0.5, growl = 0.55, vine = 0.45, plank = 0.5, stamp = 0.6, stinger_up = 0.45, stinger_calm = 0.4,
+        rumble = 0.5, growl = 0.55, vine = 0.45, vine_rustle = 0.5, rope_creak = 0.5, log_whoosh = 0.6, plank = 0.5, stamp = 0.6, stinger_up = 0.45, stinger_calm = 0.4,
         close = 0.6, combo = 0.5, combo_lost = 0.4, sprint = 0.45,
         tstep = 0.42, tn_wind = 0.34,
         music = 0.38, music_hi = 0.34, forest = 0.55, stream = 0.5, splash = 0.45, splash_big = 0.7, splash_far = 0.6, fall_whoosh = 0.6, plank_creak = 0.5, drips = 0.35,
@@ -361,21 +371,22 @@ M.SOUND = {
 M.SHOWCASE = {
     ON = true,
     -- junction centres, m from the start (segment 1, 2, 3)
-    JUNCTIONS = { { at = 54, kind = "L" }, { at = 110, kind = "T" }, { at = 166, kind = "FORK" } },
+    JUNCTIONS = { { at = 60, kind = "L" }, { at = 116, kind = "T" }, { at = 172, kind = "FORK" } },
     -- sections from 0 m in order: { kind, len } or { "setpiece", id, sec_len = m, kinds = { ... }, offs = { m from the
     -- section start } } (other fields override RULES.SETPIECES[id]). Set-pieces here have no calm before them.
     SECTIONS = {
         { "breather", 6 },
         { "setpiece", "roll",     sec_len = 12, kinds = { "roll" },              offs = { 8 } },             -- 14 m jump
-        { "setpiece", "vine",     sec_len = 18, kinds = { "vine", "swinger" },   offs = { 6.5, 17 }, free_chance = 0 },   -- 24.5 slide, 35 jump
-        { "breather", 23 },                                                                                -- L at 54
-        { "setpiece", "tunnel",   sec_len = 18, kinds = { "roots" },             offs = { 10 }, flies = 6 },  -- 69 slide
-        { "setpiece", "bridge",   sec_len = 10, kinds = { "gap" },               offs = { 2.5 }, pre_m = 2, post_m = 6 },   -- 79.5 jump
-        { "setpiece", "ambush",   sec_len = 5,  kinds = { "leap_high" },         offs = { 3 } },              -- 90 slide
-        { "breather", 23 },                                                                                -- T at 110
-        { "setpiece", "ambush",   sec_len = 12, kinds = { "leap_low" },          offs = { 11 } },             -- 126 jump
-        { "setpiece", "stampede", sec_len = 21, kinds = { "branch", "log" },     offs = { 9.5, 20 } },        -- 136.5 slide, 147 jump
-    },                                                                                                    -- FORK at 166
+        { "breather", 6 },                                                                                 -- a longer, empty approach to the vine (its first appearance + hint)
+        { "setpiece", "vine",     sec_len = 18, kinds = { "vine", "swinger" },   offs = { 6.5, 17 }, free_chance = 0 },   -- 30.5 slide, 41 jump
+        { "breather", 23 },                                                                                -- L at 60
+        { "setpiece", "tunnel",   sec_len = 18, kinds = { "roots" },             offs = { 10 }, flies = 6 },  -- 75 slide
+        { "setpiece", "bridge",   sec_len = 10, kinds = { "gap" },               offs = { 2.5 }, pre_m = 2, post_m = 6 },   -- 85.5 jump
+        { "setpiece", "ambush",   sec_len = 5,  kinds = { "leap_high" },         offs = { 3 } },              -- 96 slide
+        { "breather", 23 },                                                                                -- T at 116
+        { "setpiece", "ambush",   sec_len = 12, kinds = { "leap_low" },          offs = { 11 } },             -- 132 jump
+        { "setpiece", "stampede", sec_len = 21, kinds = { "branch", "log" },     offs = { 9.5, 20 } },        -- 142.5 slide, 153 jump
+    },                                                                                                    -- FORK at 172
 }
 
 -- SHOWCASE_TUNNEL (dev, html5 ?l2&sc=tunnel): a 51 m run-up straight into a full-length hollow-tree tunnel (3 roots), to look at the

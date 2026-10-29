@@ -144,16 +144,14 @@ local function do_turn(run)
     run.turn_slack = nil
 end
 
--- nil = he is clear of it (second result true: it was not even in his way, a pendulum off to the side), or "stumble" / "caught"
+-- nil = he is clear of it, or "stumble" / "caught". A vine bar blocks everything but a slide (a jump runs into it: his feet would
+-- be inside its band); a swinging log blocks until his feet are above ITS TOP right now (it rises as it swings).
 local function hit(run, o)
     local h = run.hero
     local def = OB[o.kind]
-    if def.swing then
-        local _, x = rules.swing(o, run.s)
-        if math.abs(x) >= OB.SWING.BLOCK_HALF_M then return nil, true end
-    end
     if def.action == "jump" then
-        if h.y >= def.h then return nil end
+        local top = def.swing and rules.pend_top(o, run.s) or def.h
+        if h.y >= top then return nil end
         return (h.y > OB.CLIPPED_JUMP_Y or h.jump_t) and "stumble" or "caught"
     else
         if h.slide_t then return nil end
@@ -171,7 +169,8 @@ local function slack_of(run, o)
     local def = OB[o.kind]
     if def.action == "jump" then
         if not h.jump_t then return 0 end
-        local u1 = (1 - math.sqrt(1 - def.h / L2.JUMP_H)) / 2        -- jump phase at which the arc rises above the thing
+        local ht = def.swing and rules.pend_top(o, run.s) or def.h
+        local u1 = (1 - math.sqrt(1 - ht / L2.JUMP_H)) / 2          -- jump phase at which the arc rises above the thing
         local u = h.jump_t / L2.JUMP_S
         return math.max(0, math.min(u - u1, 1 - u1 - u) * L2.JUMP_S)
     end
@@ -242,10 +241,11 @@ local function update_inner(run, dt)
     for _, o in ipairs(spec.obst) do
         if not o.done then
             local dz = o.s - run.s
+            if o.kind == "swinger" then dz = dz + select(3, rules.pend(o, run.s)) end      -- the log's hitbox swings with it
             local half = OB[o.kind].depth * 0.5 + reach
             if dz < -1 then o.done = true
             elseif math.abs(dz) <= half then
-                local grade, free = hit(run, o)
+                local grade = hit(run, o)
                 if grade then
                     o.done = true
                     local c = run.chase
@@ -261,7 +261,7 @@ local function update_inner(run, dt)
                         crash(run, "caught")
                         return run.events
                     end
-                elseif not free then
+                else
                     local sl = slack_of(run, o)
                     if not o.slack or sl < o.slack then o.slack = sl end
                 end

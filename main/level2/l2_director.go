@@ -467,6 +467,42 @@ embedded_components {
   ""
 }
 embedded_components {
+  id: "snd_vine_rustle"
+  type: "sound"
+  data: "sound: \"/assets/audio/l2_vine_rustle.wav\"\n"
+  "looping: 0\n"
+  "group: \"l2_sfx\"\n"
+  "gain: 1.0\n"
+  "pan: 0.0\n"
+  "speed: 1.0\n"
+  "loopcount: 0\n"
+  ""
+}
+embedded_components {
+  id: "snd_rope_creak"
+  type: "sound"
+  data: "sound: \"/assets/audio/l2_rope_creak.wav\"\n"
+  "looping: 0\n"
+  "group: \"l2_sfx\"\n"
+  "gain: 1.0\n"
+  "pan: 0.0\n"
+  "speed: 1.0\n"
+  "loopcount: 0\n"
+  ""
+}
+embedded_components {
+  id: "snd_log_whoosh"
+  type: "sound"
+  data: "sound: \"/assets/audio/l2_log_whoosh.wav\"\n"
+  "looping: 0\n"
+  "group: \"l2_sfx\"\n"
+  "gain: 1.0\n"
+  "pan: 0.0\n"
+  "speed: 1.0\n"
+  "loopcount: 0\n"
+  ""
+}
+embedded_components {
   id: "snd_vine"
   type: "sound"
   data: "sound: \"/assets/audio/l2_vine.wav\"\n"
