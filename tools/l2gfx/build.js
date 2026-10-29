@@ -9,7 +9,7 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const L = require('./lib');
-const hero = require('./hero'), forest = require('./forest'), tunnel = require('./tunnel'), ambush = require('./ambush');
+const hero = require('./hero'), forest = require('./forest'), tunnel = require('./tunnel'), ambush = require('./ambush'), pendulums = require('./pendulums');
 
 const ROOT = L.ROOT;
 const OUT = path.join(ROOT, 'assets', 'level2', 'vec');
@@ -25,7 +25,7 @@ for (const f of fs.readdirSync(OUT)) if (f.endsWith('.png')) fs.unlinkSync(path.
 
 // ---------------------------------------------------------------- render the vector sprites
 const t0 = Date.now();
-const specs = [...hero.sprites(HERO_S).map(s => Object.assign(s, { S: HERO_S })), ...forest.sprites(), ...tunnel.sprites(), ...ambush.sprites()];
+const specs = [...hero.sprites(HERO_S).map(s => Object.assign(s, { S: HERO_S })), ...forest.sprites(), ...tunnel.sprites(), ...ambush.sprites(), ...pendulums.sprites()];
 const META = {}, IMAGES = {}, FILES = {};
 for (const sp of specs) {
   let img = L.raster(sp.svg), [ax, ay] = sp.anchor;
@@ -63,7 +63,7 @@ const names = Object.keys(META).sort((a, b) => area(b) - area(a));
 for (const n of ['px_white', 'glow_soft', 'glow_pool']) if (META[n]) put('level2', n);   // the ground / glow sprites' default atlas
 for (const n of names) {
   if (META[n].a) continue;
-  const pref = /^tn_|^roots_a$/.test(n) ? ['l2_tunnel'] : /^chaser_/.test(n) ? ['l2_chaser', 'l2_world_b'] : (/^(tom|bob7|stacey)_/.test(n) ? (META[n].legacy ? ['l2_world_b', 'l2_chaser', 'level2'] : ['l2_hero', 'l2_world_b']) : ['level2', 'l2_world_b', 'l2_chaser']);
+  const pref = /^pd_/.test(n) ? ['l2_world_b', 'level2'] : /^tn_|^roots_a$/.test(n) ? ['l2_tunnel'] : /^chaser_/.test(n) ? ['l2_chaser', 'l2_world_b'] : (/^(tom|bob7|stacey)_/.test(n) ? (META[n].legacy ? ['l2_world_b', 'l2_chaser', 'level2'] : ['l2_hero', 'l2_world_b']) : ['level2', 'l2_world_b', 'l2_chaser']);
   const a = pref.find(x => used[x] + area(n) <= BUDGET);
   if (!a) throw new Error(`no atlas has room for ${n}: ${JSON.stringify(used)}`);
   put(a, n);

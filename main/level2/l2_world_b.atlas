@@ -98,6 +98,36 @@ images {
   image: "/assets/level2/bob7_stumble_1.png"
 }
 images {
+  image: "/assets/level2/vec/pd_bar.png"
+}
+images {
+  image: "/assets/level2/vec/pd_beam.png"
+}
+images {
+  image: "/assets/level2/vec/pd_bough.png"
+}
+images {
+  image: "/assets/level2/vec/pd_log.png"
+}
+images {
+  image: "/assets/level2/vec/pd_moonlight.png"
+}
+images {
+  image: "/assets/level2/vec/pd_post_a.png"
+}
+images {
+  image: "/assets/level2/vec/pd_post_b.png"
+}
+images {
+  image: "/assets/level2/vec/pd_trunk_a.png"
+}
+images {
+  image: "/assets/level2/vec/pd_trunk_b.png"
+}
+images {
+  image: "/assets/level2/vec/pd_vines.png"
+}
+images {
   image: "/assets/level2/stacey_climb_0.png"
 }
 images {

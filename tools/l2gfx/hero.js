@@ -38,7 +38,21 @@ function poses(M) {
     armL: { up: [-0.55, -0.5, -0.65], fore: [-0.35, -0.7, -0.5] },
     armR: { up: [0.75, 0.1, 0.55], fore: [0.3, 0.55, 0.75], racket: [0.15, 0.6, 0.8], face: 40 },
   }));
-  return { run, jump, slide };
+  // the two hits of the hanging obstacles (see level2_director: pend_fail): the vine bar clotheslines him (thrown backwards,
+  // legs flying forward and up, arms out), the log sweeps his feet away (pitched forward, legs thrown up behind him)
+  const clothes = [
+    merge(P_BASE, { pitch: 38, bob: -0.04, headTilt: -22, legL: { a: 48, k: 52 }, legR: { a: 62, k: 40 },
+      armL: { up: [-1.0, 0.25, 0.55], fore: [-0.7, 0.5, 0.9] }, armR: { up: [1.0, 0.25, 0.55], fore: [0.7, 0.5, 0.9], racket: [0.9, 0.4, 0.7], face: 50 } }),
+    merge(P_BASE, { pitch: 82, bob: 0.14, headTilt: -30, legL: { a: 74, k: 20 }, legR: { a: 84, k: 12 },
+      armL: { up: [-1.0, 0.4, 0.1], fore: [-0.9, 0.5, 0.2] }, armR: { up: [1.0, 0.4, 0.1], fore: [0.9, 0.5, 0.2], racket: [1.0, 0.2, 0.2], face: 50 } }),
+  ];
+  const swept = [
+    merge(P_BASE, { pitch: -42, bob: 0.02, legL: { a: -50, k: 70 }, legR: { a: -30, k: 88 },
+      armL: { up: [-0.6, 0.3, 0.9], fore: [-0.4, 0.5, 1.0] }, armR: { up: [0.6, 0.3, 0.9], fore: [0.4, 0.5, 1.0], racket: [0.4, 0.5, 0.9], face: 50 } }),
+    merge(P_BASE, { pitch: -72, bob: 0.0, headTilt: 12, legL: { a: -78, k: 40 }, legR: { a: -62, k: 70 },
+      armL: { up: [-0.8, 0.5, 1.0], fore: [-0.6, 0.6, 1.0] }, armR: { up: [0.8, 0.5, 1.0], fore: [0.6, 0.6, 1.0], racket: [0.6, 0.7, 1.0], face: 50 } }),
+  ];
+  return { run, jump, slide, clothes, swept };
 }
 
 // S = atlas px per design px
@@ -61,6 +75,8 @@ function sprites(S) {
     for (let f = 0; f < RUN; f++) add(`run_${f}`, P.run(f));
     P.jump.forEach((p, i) => add(`jump_${i}`, p));
     P.slide.forEach((p, i) => add(`slide_${i}`, p));
+    P.clothes.forEach((p, i) => add(`clothes_${i}`, p));
+    P.swept.forEach((p, i) => add(`swept_${i}`, p));
   }
   return out;
 }
