@@ -334,11 +334,7 @@ end
 -- Screens wider than 9:16 fit height instead: the water layer fills the left side, city columns the right.
 M.zoom_mul = 1.0   -- temporary extra zoom (Level 1 screen flip punches in); shared state, background.script reapplies it each frame
 function M.camera_zoom()
-    local w, h = window.get_size()
-    if not w or w <= 0 or not h or h <= 0 then return M.WORLD_ZOOM * M.zoom_mul end
-    local l1_test = rawget(_G, "L1_TEST")
-    local tz = l1_test and l1_test.z or 1   -- TMPTEST: html5 pane has devicePixelRatio 2
-    return M.WORLD_ZOOM * math.min(w / M.DESIGN_W, h / M.DESIGN_H) * M.zoom_mul * tz
+    return M.WORLD_ZOOM * M.zoom_mul
 end
 
 function M.apply_camera()

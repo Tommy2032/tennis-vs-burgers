@@ -2,7 +2,7 @@
 -- Not localized.
 local M = {}
 
-M.CODENAME = "continental silver"
+M.CODENAME = "Turnaround"
 
 function M.number()
     return sys.get_config_string("project.version", "0.5")
