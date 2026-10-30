@@ -343,9 +343,8 @@ end
 
 -- action.x / action.dx (0..DESIGN_W across the window) -> world x
 local function visible_w()
-    local w = window.get_size()
-    if not w or w <= 0 then return M.VIEW_W end
-    return w / M.camera_zoom()
+    local real_w = math.max(M.DESIGN_W, M.DESIGN_H / window_aspect()) / M.WORLD_ZOOM
+    return real_w / M.zoom_mul
 end
 function M.screen_to_world_x(sx) return M.CAM_X + (sx / M.DESIGN_W - 0.5) * visible_w() end
 function M.screen_dx_to_world(dx) return dx / M.DESIGN_W * visible_w() end

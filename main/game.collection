@@ -664,7 +664,7 @@ embedded_instances {
   "near_z: -10.0\\n"
   "far_z: 10.0\\n"
   "orthographic_projection: 1\\n"
-  "orthographic_mode: ORTHO_MODE_FIXED\\n"
+  "orthographic_mode: ORTHO_MODE_AUTO_FIT\\n"
   "orthographic_zoom: 1.0\\n"
   "\"\n"
   "}\n"
