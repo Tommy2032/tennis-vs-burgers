@@ -1,4 +1,7 @@
 images {
+  image: "/assets/level1/car/l1_car_wheel_flat.png"
+}
+images {
   image: "/assets/level1/car/l1_car_body.png"
 }
 images {
@@ -99,6 +102,16 @@ animations {
   id: "l1_car_wheel_still"
   images {
     image: "/assets/level1/car/l1_car_wheel_0.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "l1_car_wheel_flat"
+  images {
+    image: "/assets/level1/car/l1_car_wheel_flat.png"
   }
   playback: PLAYBACK_NONE
   fps: 1

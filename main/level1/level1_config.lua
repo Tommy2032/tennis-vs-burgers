@@ -148,6 +148,8 @@ M.CAM = {
 M.T = {
     -- stage 1
     accel         = 0.6,    -- s, the road speeds up to DRIVE.SPEED at the start
+    -- stage 2.5 (blowout)
+    blowout       = 4.6,    -- tire blowout, sparks, braking, and pulling over onto the shoulder
     -- stage 3
     fade_out      = 0.6,    -- screen -> black after the inset has gone
     black_hold    = 0.35,   -- black: the scene is swapped
@@ -249,6 +251,23 @@ M.INSET = {
     EDGE_COLOR  = c(0.95, 0.66, 0.23, 0.9),   -- the thin bright line along the cut
     EDGE_W      = 5,
     BG          = c(0.015, 0.025, 0.07, 1),
+}
+
+-- ── Stage 2.5: Tire Blowout & Shoulder Pull-over ───────────────────────────
+-- Immediately after the dialogue inset, the car hits sharp steel road spikes/debris.
+-- Explosive blowout, sparks, shredded rubber smoke, hard braking, hazard blinkers,
+-- tire thumping, and pulling over smoothly onto the gravel shoulder.
+M.BLOWOUT = {
+    TOTAL_DUR        = 4.6,     -- total duration of blowout sequence
+    HIT_T            = 0.50,    -- time from blowout start when tire hits debris
+    DECEL_DUR        = 3.2,     -- time over which speed decelerates to 0
+    SAG_PX           = 14,      -- px suspension drops on front-left wheel
+    ROLL_DEG         = -4.2,    -- deg chassis rolls/leans toward front-left
+    JERK_LEFT_PX     = -36,     -- px car violently pulls left on tire burst
+    SHOULDER_START_T = 1.05,    -- time when driver counter-steers and pulls toward right shoulder
+    HOLD_STOPPED_T   = 0.65,    -- pause at standstill before fade_out
+    THUMP_INTERVAL   = 0.22,    -- s between rim slapping pavement sounds
+    HAZARD_INTERVAL  = 0.45,    -- s between hazard blinker ticks
 }
 
 -- ── Stage 3/4: the stopped car ──────────────────────────────────────────────

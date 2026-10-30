@@ -42,7 +42,7 @@ local sfx = require "main.sfx"
 local balance = require "main.balance"
 local rules = require "main.level1.l1_rules"
 
-local CAMC, T, DR, ESC, CARC, REP, INS, CLC = cfg.CAM, cfg.T, cfg.DRIVE, cfg.ESCAPE, cfg.BURGER_CAR, cfg.REPAIR, cfg.INSET, cfg.CLIMB
+local CAMC, T, DR, ESC, CARC, REP, INS, CLC, BLO = cfg.CAM, cfg.T, cfg.DRIVE, cfg.ESCAPE, cfg.BURGER_CAR, cfg.REPAIR, cfg.INSET, cfg.CLIMB, cfg.BLOWOUT
 local CA, CLA, RPA = art.car, art.climb, art.repair
 local LT = CARC.LIGHTS
 
@@ -425,6 +425,72 @@ local function spawn_skid_dust(self, side, intensity)
     go.animate(url, "tint.w", go.PLAYBACK_ONCE_FORWARD, 0, go.EASING_INQUAD, life, 0, function() pcall(go.delete, id) end)
 end
 
+local function spawn_blowout_sparks(self, count)
+    if not self.car then return end
+    local wx, wy = wheel_world(self, -84, 156)
+    count = count or 12
+    for i = 1, count do
+        local id = factory.create(FFX_FACTORY, v3(wx, wy, 0.15))
+        local url = msg.url(nil, id, "sprite")
+        pcall(sprite.play_flipbook, url, hash("l1f_spark"))
+        local angle = math.random() * math.pi * 2
+        local dist = 50 + math.random() * 110
+        local vx = math.cos(angle) * dist
+        local vy = math.sin(angle) * dist
+        local life = 0.22 + math.random() * 0.22
+        local s = 0.6 + math.random() * 0.7
+        go.set_scale(v3(s, s, 1), id)
+        go.set(url, "tint", vmath.vector4(1.0, 0.85 + math.random() * 0.15, 0.28, 1.0))
+        go.animate(id, "position", go.PLAYBACK_ONCE_FORWARD, v3(wx + vx, wy + vy, 0.15), go.EASING_OUTQUAD, life)
+        go.animate(url, "tint.w", go.PLAYBACK_ONCE_FORWARD, 0, go.EASING_INQUAD, life, 0, function() pcall(go.delete, id) end)
+    end
+end
+
+local function spawn_blowout_smoke(self, count, dark)
+    if not self.car then return end
+    local wx, wy = wheel_world(self, -84, 156)
+    count = count or 3
+    for i = 1, count do
+        local id = factory.create(FFX_FACTORY, v3(wx, wy, 0.14))
+        local url = msg.url(nil, id, "sprite")
+        pcall(sprite.play_flipbook, url, hash("l1f_dust"))
+        local s0 = 0.65 + math.random() * 0.45
+        local s1 = s0 * (2.2 + math.random() * 0.8)
+        local life = 0.40 + math.random() * 0.30
+        local spread = 65
+        local vx = (math.random() - 0.5) * spread
+        local vy = (math.random() * 0.6 + 0.4) * 85  -- drift back with road motion
+        local tint = dark and vmath.vector4(0.20, 0.20, 0.22, 0.90) or vmath.vector4(0.85, 0.85, 0.90, 0.80)
+        go.set(url, "tint", tint)
+        go.set_scale(v3(s0, s0, 1), id)
+        go.animate(id, "position", go.PLAYBACK_ONCE_FORWARD, v3(wx + vx, wy + vy, 0.14), go.EASING_OUTQUAD, life)
+        go.animate(id, "scale", go.PLAYBACK_ONCE_FORWARD, v3(s1, s1, 1), go.EASING_OUTQUAD, life)
+        go.animate(url, "tint.w", go.PLAYBACK_ONCE_FORWARD, 0, go.EASING_OUTQUAD, life, 0, function() pcall(go.delete, id) end)
+    end
+end
+
+local function spawn_gravel_dust(self)
+    if not self.car then return end
+    for _, w in ipairs({ { -84, 156 }, { 84, 156 }, { -84, -148 }, { 84, -148 } }) do
+        local wx, wy = wheel_world(self, w[1], w[2])
+        for i = 1, 2 do
+            local id = factory.create(FFX_FACTORY, v3(wx, wy, 0.11))
+            local url = msg.url(nil, id, "sprite")
+            pcall(sprite.play_flipbook, url, hash("l1f_dust"))
+            local s0 = 0.50 + math.random() * 0.40
+            local s1 = s0 * 2.0
+            local life = 0.35 + math.random() * 0.25
+            local vx = (math.random() - 0.5) * 45
+            local vy = (math.random() - 0.5) * 45
+            go.set(url, "tint", vmath.vector4(0.68, 0.62, 0.52, 0.75)) -- brownish gravel road dust
+            go.set_scale(v3(s0, s0, 1), id)
+            go.animate(id, "position", go.PLAYBACK_ONCE_FORWARD, v3(wx + vx, wy + vy, 0.11), go.EASING_OUTQUAD, life)
+            go.animate(id, "scale", go.PLAYBACK_ONCE_FORWARD, v3(s1, s1, 1), go.EASING_OUTQUAD, life)
+            go.animate(url, "tint.w", go.PLAYBACK_ONCE_FORWARD, 0, go.EASING_OUTQUAD, life, 0, function() pcall(go.delete, id) end)
+        end
+    end
+end
+
 local function update_stunt(self, dt)
     local OV = DR.OVERTAKE
     if not OV then return end
@@ -586,14 +652,188 @@ local function inset_leave(self)
     end
 end
 
--- Stage 3: the car brakes, the screen goes black
+-- Stage 2.5: Tire blowout, road sparks, chassis wobble, braking, and pulling over to the shoulder
+local function blowout_enter(self)
+    self.car_phase = "blowout"
+    self.blowout_done = false
+    self.blowout_hit = false
+    self.blowout_t = 0
+    self.thump_t = 0
+    self.haz_t = 0
+    self.shoulder_entered = false
+    self.car_sag_rot = 0
+    self.start_car_x = self.car_x
+    self.start_car_y = self.car_y
+
+    -- In Stages 1-3 coordinates (camera turned 180 degrees):
+    -- Headlights point up on screen (-Y in world coordinates).
+    -- Front-left wheel world X is approx wheel_world(self, -84, 156).
+    local wx, wy = wheel_world(self, -84, 156)
+    local dist_ahead = DR.SPEED * BLO.HIT_T
+    self.spikes_x = wx
+    self.spikes_y = wy - dist_ahead
+    local id = factory.create(FFX_FACTORY, v3(self.spikes_x, self.spikes_y, 0.05))
+    self.spikes_id = id
+    pcall(sprite.play_flipbook, msg.url(nil, id, "sprite"), hash("l1f_road_spikes"))
+    go.set_scale(v3(1.25, 1.25, 1), id)
+    go.set(msg.url(nil, id, "sprite"), "tint", vmath.vector4(0.85, 0.88, 0.95, 0.95))
+end
+
+local function blowout_tick(self, k, dt)
+    self.blowout_t = self.blowout_t + dt
+    local t = self.blowout_t
+
+    if not self.blowout_hit then
+        -- Road scrolls at full speed
+        set_scroll(self, -DR.SPEED)
+        -- Spikes prop moves with road scroll (+Y world)
+        if self.spikes_id then
+            self.spikes_y = self.spikes_y + DR.SPEED * dt
+            go.set_position(v3(self.spikes_x, self.spikes_y, 0.05), self.spikes_id)
+        end
+
+        -- Check impact with spikes
+        if t >= BLO.HIT_T then
+            self.blowout_hit = true
+            sfx.play("l1_blowout", { gain = 1.0 })
+            if self.spikes_id then
+                pcall(go.delete, self.spikes_id)
+                self.spikes_id = nil
+            end
+
+            -- Puncture front-left wheel
+            flip(self, "wheel_fl", "l1_car_wheel_flat")
+
+            -- Heavy camera shake
+            local cam_shake = 9.0
+            go.set(CAM, "position.x", visual.CAM_X + (math.random() - 0.5) * cam_shake)
+            go.set(CAM, "position.y", visual.CAM_Y + (math.random() - 0.5) * cam_shake)
+            go.animate(CAM, "position.x", go.PLAYBACK_ONCE_FORWARD, visual.CAM_X, go.EASING_OUTQUAD, 0.28)
+            go.animate(CAM, "position.y", go.PLAYBACK_ONCE_FORWARD, visual.CAM_Y, go.EASING_OUTQUAD, 0.28)
+
+            -- Violent fiery sparks and dark rubber smoke
+            spawn_blowout_sparks(self, 16)
+            spawn_blowout_smoke(self, 8, true)
+
+            -- Violent pull toward blown tire (left in driving perspective)
+            self.car_sway_x = BLO.JERK_LEFT_PX
+            self.car_sway_rot = -5.0
+            set_lid(self, 16)
+            sfx.play("l1_knock", { gain = 0.85, jitter = 0.05 })
+        end
+    else
+        -- Post-impact behavior:
+        local post_hit_t = t - BLO.HIT_T
+
+        -- Suspension sag & chassis tilt:
+        local sag_k = clamp01(post_hit_t / 0.35)
+        self.car_sag_rot = BLO.ROLL_DEG * sag_k
+
+        -- Deceleration profile:
+        local decel_progress = clamp01(post_hit_t / BLO.DECEL_DUR)
+        local speed_k = 1.0 - ease_out(decel_progress)
+        set_scroll(self, -DR.SPEED * speed_k)
+
+        -- Brakes & hazards:
+        if post_hit_t >= 0.25 and speed_k > 0.02 then
+            lights(self, { "brake_l", "brake_r" }, LT.brake)
+            for _, n in ipairs({ "haz_1", "haz_2", "haz_3", "haz_4" }) do show(self, n, true) end
+        elseif speed_k <= 0.02 then
+            lights(self, { "brake_l", "brake_r" }, 0)
+        end
+
+        -- Hazard flasher tick sound:
+        self.haz_t = self.haz_t + dt
+        if self.haz_t >= BLO.HAZARD_INTERVAL then
+            self.haz_t = 0
+            sfx.play("l1_hazard_tick", { gain = 0.65 })
+        end
+
+        -- Rhythmic tire thump & smoke puffs while moving:
+        if speed_k > 0.05 then
+            self.thump_t = self.thump_t + dt
+            local cur_interval = BLO.THUMP_INTERVAL / math.max(0.35, speed_k)
+            if self.thump_t >= cur_interval then
+                self.thump_t = 0
+                sfx.play("l1_tire_thump", { gain = 0.85 * math.max(0.4, speed_k), jitter = 0.06 })
+                spawn_blowout_smoke(self, 2, true)
+                self.car_sway_y = -3.5 * speed_k
+            else
+                self.car_sway_y = (self.car_sway_y or 0) * 0.85
+            end
+        else
+            self.car_sway_y = 0
+        end
+
+        -- Steering onto the shoulder:
+        if t >= BLO.SHOULDER_START_T then
+            local steer_dur = BLO.DECEL_DUR - (BLO.SHOULDER_START_T - BLO.HIT_T)
+            local steer_t = clamp01((t - BLO.SHOULDER_START_T) / steer_dur)
+            local steer_e = ease_inout(steer_t)
+
+            -- Steer from current lane to shoulder stop_x
+            self.car_x = lerp(self.start_car_x, self.stop_x, steer_e)
+            -- Settle car_y to stop_y
+            self.car_y = lerp(self.start_car_y, self.stop_y, steer_e)
+
+            -- Camera smoothly tracks down to self.cam_y3 framing the stopped car
+            go.set_position(v3(visual.CAM_X, lerp(visual.CAM_Y, self.cam_y3, steer_e), 0), CAM)
+
+            -- Dynamic steering yaw during lane change:
+            local steer_yaw = math.sin(steer_t * math.pi) * 4.2
+            self.car_sway_rot = self.car_sag_rot + steer_yaw
+            self.car_sway_x = 0
+
+            -- Check crossing onto shoulder (world X drops below 200):
+            if self.car_x <= 200 and not self.shoulder_entered then
+                self.shoulder_entered = true
+                sfx.play("l1_shoulder_crunch", { gain = 0.90 })
+                spawn_gravel_dust(self)
+            end
+        else
+            -- Recover from initial violent jerk:
+            local rec = clamp01(post_hit_t / 0.50)
+            self.car_sway_x = BLO.JERK_LEFT_PX * (1.0 - ease_out(rec))
+            self.car_sway_rot = self.car_sag_rot - 2.5 * (1.0 - ease_out(rec))
+        end
+
+        -- Complete standstill:
+        if decel_progress >= 1.0 then
+            set_scroll(self, 0)
+            self.car_x = self.stop_x
+            self.car_y = self.stop_y
+            self.car_sway_x = 0
+            self.car_sway_y = 0
+            self.car_sway_rot = self.car_sag_rot
+            set_lid(self, 0)
+        end
+
+        -- Sequence finish:
+        if t >= BLO.TOTAL_DUR then
+            self.blowout_done = true
+        end
+    end
+end
+
+local function blowout_leave(self)
+    if self.spikes_id then
+        pcall(go.delete, self.spikes_id)
+        self.spikes_id = nil
+    end
+    set_scroll(self, 0)
+    self.car_x = self.stop_x
+    self.car_y = self.stop_y
+    self.car_sway_x = 0
+    self.car_sway_y = 0
+    self.car_sway_rot = 0
+end
+
+-- Stage 3: the screen goes black
 local function fade_out_enter(self)
     msg.post(FADE, "fade", { alpha = 1, t = T.fade_out })
-    lights(self, { "brake_l", "brake_r" }, LT.brake)
 end
 
 local function fade_out_tick(self, k, dt)
-    if self.st_t > T.brake then lights(self, { "brake_l", "brake_r" }, 0) end
 end
 
 -- In the black: the road scenery goes, the car is parked on the shoulder, jacked up, the hazards blink, a burger is at
@@ -1027,6 +1267,7 @@ local STATES = {
     { id = "drive",       wait = function(self) return (self.bus_passed or self.travel >= 5200) and (self.stunt_done == true) end, enter = drive_enter, tick = drive_tick },
     { id = "inset",       wait = function(self) return self.inset_done or self.st_t >= INS.TIMEOUT end, enter = inset_enter,
                           leave = inset_leave },
+    { id = "blowout",     t = BLO.TOTAL_DUR, enter = blowout_enter, tick = blowout_tick, leave = blowout_leave },
     { id = "fade_out",    t = T.fade_out,    enter = fade_out_enter, tick = fade_out_tick },
     { id = "black",       t = T.black_hold,  enter = swap_enter },
     { id = "fade_in",     t = T.fade_in,     enter = fade_in_enter },
@@ -1048,8 +1289,17 @@ local STATES = {
 -- Retry after a defeat (game_mode.l1_restart, start_from "trunk"): stages 1-3 and the inset are skipped. The game proxy is
 -- reloaded by the loader, so every object, timer and script state of the failed attempt is gone; the scene is built in the
 -- black (swap_enter = stage 3's stopped car), faded in, a short hold, then the climb out of the trunk (stage 4) as usual.
-local RESTART_SKIP = { drive = true, inset = true, fade_out = true, repair = true }
-local function build_states(restart)
+local RESTART_SKIP = { drive = true, inset = true, blowout = true, fade_out = true, repair = true }
+local function build_states(restart, from_blowout)
+    if from_blowout then
+        local out = {}
+        for _, st in ipairs(STATES) do
+            if st.id ~= "drive" and st.id ~= "inset" then
+                out[#out + 1] = st
+            end
+        end
+        return out
+    end
     if not restart then return STATES end
     local out = {}
     for _, st in ipairs(STATES) do
@@ -1066,6 +1316,7 @@ local function enter_state(self, i)
     self.si, self.st_t = i, 0
     local st = self.states[i]
     if st then
+        print(string.format("[level1_director] ENTER STATE: %s (si=%d)", st.id, i))
         local t = st.t
         self.st_len = type(t) == "function" and t(self) or t
         if st.enter then st.enter(self) end
@@ -1199,9 +1450,10 @@ function init(self)
 
     -- retry after a defeat: start from the trunk (see build_states)
     self.restart = game_mode.l1_restart or (rawget(_G, "L1_TEST") ~= nil and rawget(_G, "L1_TEST").from == "trunk")   -- TMPTEST: ?from=trunk
+    self.from_blowout = (rawget(_G, "L1_TEST") ~= nil and rawget(_G, "L1_TEST").from == "blowout")
     self.attempt = game_mode.l1_attempt
     game_mode.l1_restart = false
-    self.states = build_states(self.restart)
+    self.states = build_states(self.restart, self.from_blowout)
     visual.zoom_mul = 1
     pcall(visual.apply_camera)
 
