@@ -60,6 +60,7 @@ local DOOR_FACTORY = "#door_factory"
 local HAZARD_CAR_FACTORY = "#hazard_car_factory"
 local FRIES_HAZARD_FACTORY = "#fries_hazard_factory"
 local PIZZA_FACTORY = "#pizza_factory"
+local FFX_FACTORY = "#ffx_factory"
 local CAR_PARTS = { "shadow", "wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr", "body", "trunk_glow", "lid", "racket",
                     "repair_shadow", "repair", "head_l", "head_r", "tail_l", "tail_r", "brake_l", "brake_r",
                     "haz_1", "haz_2", "haz_3", "haz_4" }
@@ -129,7 +130,7 @@ local function flip(self, name, anim) if self.cu then pcall(sprite.play_flipbook
 
 local function place_car(self)
     if not self.car then return end
-    local bx, by = screen_to_world(self, self.car_sway_x or 0, self.car_bob or 0)
+    local bx, by = screen_to_world(self, self.car_sway_x or 0, (self.car_bob or 0) + (self.car_sway_y or 0))
     go.set_position(v3(self.car_x + bx, self.car_y + by, 0.1), self.car)
     go.set(self.car, "euler.z", self.car_angle + (self.car_sway_rot or 0))
 end
@@ -233,7 +234,7 @@ local function spawn_car(self, item, bus)
     if bus then tint = mul_tint(tint, vmath.vector4(1.18, 1.18, 1.18, 1)) end
     go.set(body, "tint", tint)
 
-    local p = new_prop(self, id, x, "car", { rel = bus and cfg.DRIVE.BUS_SPEED or 0, is_bus = bus })
+    local p = new_prop(self, id, x, "car", { rel = item.rel or (bus and cfg.DRIVE.BUS_SPEED or 0), is_bus = bus })
     local bb, br = msg.url(nil, id, "beacon_b"), msg.url(nil, id, "beacon_r")
     if item.police then
         -- blue/red beacons on the roof (additive, blinking) and the driver's door standing open
@@ -254,6 +255,17 @@ local function spawn_car(self, item, bus)
         local du = msg.url(nil, door, "sprite")
         go.set(du, "scale", v3(5 / 16, len / 16, 1))
         go.set(du, "tint", mul_tint(cfg.PROP_TINT, vmath.vector4(0.85, 0.9, 1.0, 1)))
+    elseif bus then
+        -- Minibus headlights facing oncoming; flash when honking
+        go.set_position(v3(-26, -72, 0.04), bb)
+        go.set_position(v3(26, -72, 0.04), br)
+        go.set(bb, "scale", v3(1.1, 1.1, 1))
+        go.set(br, "scale", v3(1.1, 1.1, 1))
+        local hl_tint = vmath.vector4(1.0, 1.0, 0.85, 0.65)
+        go.set(bb, "tint", hl_tint)
+        go.set(br, "tint", hl_tint)
+        p.beacon_b, p.beacon_r = bb, br
+        p.bus_headlights = true
     else
         msg.post(bb, "disable")
         msg.post(br, "disable")
@@ -383,15 +395,180 @@ local function load_leave(self)
     end
 end
 
+-- ── Stage 1: Dynamic overtake, near-miss horn, and fishtail skid ───────────
+local function wheel_world(self, lx, ly)
+    local p = go.get_position(self.car)
+    local rot = go.get(self.car, "euler.z")
+    local rx, ry = rot2(lx * self.car_s, ly * self.car_s, rot)
+    return p.x + rx, p.y + ry
+end
+
+local function spawn_skid_dust(self, side, intensity)
+    if not self.car then return end
+    local lx = (side == "left") and -84 or 84
+    local ly = -148
+    local wx, wy = wheel_world(self, lx, ly)
+    local id = factory.create(FFX_FACTORY, v3(wx, wy, 0.12))
+    local url = msg.url(nil, id, "sprite")
+    pcall(sprite.play_flipbook, url, hash("l1f_dust"))
+    local k = intensity or 1.0
+    local s0 = (0.55 + math.random() * 0.35) * math.max(0.6, k)
+    local s1 = s0 * 2.2
+    local life = 0.40 + math.random() * 0.20
+    local spread = 50
+    local vx = (math.random() - 0.5) * spread
+    local vy = (math.random() - 0.5) * spread
+    go.set(url, "tint", vmath.vector4(0.92, 0.92, 0.95, 0.85))
+    go.set_scale(v3(s0, s0, 1), id)
+    go.animate(id, "position", go.PLAYBACK_ONCE_FORWARD, v3(wx + vx, wy + vy, 0.12), go.EASING_OUTQUAD, life)
+    go.animate(id, "scale", go.PLAYBACK_ONCE_FORWARD, v3(s1, s1, 1), go.EASING_OUTQUAD, life)
+    go.animate(url, "tint.w", go.PLAYBACK_ONCE_FORWARD, 0, go.EASING_INQUAD, life, 0, function() pcall(go.delete, id) end)
+end
+
+local function update_stunt(self, dt)
+    local OV = DR.OVERTAKE
+    if not OV then return end
+    local lane_w = lanes.LEVEL1.LANE_W
+
+    -- Distance to oncoming bus
+    local bus = self.bus
+    local bus_dist = bus and (self.car_y - bus.y) or 9999
+
+    -- Headlight flash & horn logic
+    if bus and bus.bus_headlights and not self.horn_played and bus_dist <= OV.HORN_DIST and bus_dist > 0 then
+        self.horn_played = true
+        self.bus_honk_t = 0.85
+        sfx.play("l1_horn", { gain = 0.95 })
+    end
+
+    if self.bus_honk_t and self.bus_honk_t > 0 then
+        self.bus_honk_t = self.bus_honk_t - dt
+        if bus and bus.bus_headlights then
+            local flash = (math.sin(self.time * 45) > 0) and 1.4 or 0.35
+            local c = vmath.vector4(1.2 * flash, 1.2 * flash, 1.0 * flash, 0.95 * flash)
+            pcall(go.set, bus.beacon_b, "tint", c)
+            pcall(go.set, bus.beacon_r, "tint", c)
+        end
+    elseif bus and bus.bus_headlights and self.horn_played then
+        local c = vmath.vector4(1.0, 1.0, 0.85, 0.65)
+        pcall(go.set, bus.beacon_b, "tint", c)
+        pcall(go.set, bus.beacon_r, "tint", c)
+    end
+
+    -- Stunt phase progression
+    local phase = self.stunt_phase
+    if phase == "approach" then
+        if self.travel >= OV.START_AT then
+            self.stunt_phase = "pull_out"
+            self.stunt_t = 0
+        end
+    elseif phase == "pull_out" then
+        self.stunt_t = self.stunt_t + dt
+        local u = clamp01(self.stunt_t / OV.PULL_DUR)
+        local eu = ease_inout(u)
+        -- Swerve into oncoming lane (screen left = -lane_w) and surge forward (+SURGE_DY)
+        self.car_sway_x = -lane_w * eu
+        self.car_sway_y = OV.SURGE_DY * eu
+        -- Dynamic bank angle (+13 deg counter-clockwise towards oncoming lane)
+        self.car_sway_rot = math.sin(u * math.pi) * 13.0
+        if u >= 1 then
+            self.stunt_phase = "oncoming"
+            self.stunt_t = 0
+            self.car_sway_x = -lane_w
+            self.car_sway_y = OV.SURGE_DY
+            self.car_sway_rot = 0
+        end
+    elseif phase == "oncoming" then
+        self.stunt_t = self.stunt_t + dt
+        self.car_sway_x = -lane_w
+        self.car_sway_y = OV.SURGE_DY
+        self.car_sway_rot = math.sin(self.stunt_t * 6.0) * 1.5
+        if self.travel >= OV.SWERVE_AT then
+            self.stunt_phase = "swerve_in"
+            self.stunt_t = 0
+        end
+    elseif phase == "swerve_in" then
+        self.stunt_t = self.stunt_t + dt
+        local u = clamp01(self.stunt_t / OV.SWERVE_DUR)
+        local eu = ease_inout(u)
+        -- Violent cut back to right lane with overshoot (+24 px)
+        local target_x = eu < 0.8 and (lerp(-lane_w, 24, eu / 0.8)) or (lerp(24, 0, (eu - 0.8) / 0.2))
+        self.car_sway_x = target_x
+        self.car_sway_y = lerp(OV.SURGE_DY, 0, eu)
+        -- Hard clockwise yaw (-22 deg) cutting in front of slow car
+        self.car_sway_rot = -math.sin(u * math.pi) * 22.0
+        if u >= 1 then
+            self.stunt_phase = "skid"
+            self.stunt_t = 0
+            self.car_sway_y = 0
+            -- Squeal tires and knock trunk
+            sfx.play("l1_skid", { gain = 0.9 })
+            sfx.play("l1_knock", { gain = 0.75, jitter = 0.08 })
+            set_lid(self, 18)
+            self.lid_pop_t = 0.22
+        end
+    elseif phase == "skid" then
+        self.stunt_t = self.stunt_t + dt
+        local u = clamp01(self.stunt_t / OV.SKID_DUR)
+        local decay = math.exp(-2.5 * u)
+        local omega = 2.8 * 2 * math.pi
+        -- Fishtail yaw oscillation and lateral slide
+        self.car_sway_rot = 26.0 * decay * math.sin(omega * u)
+        self.car_sway_x = 22.0 * decay * math.sin(omega * u - 0.35)
+
+        -- Trunk lid rattle settling shut
+        if self.lid_pop_t and self.lid_pop_t > 0 then
+            self.lid_pop_t = self.lid_pop_t - dt
+            if self.lid_pop_t <= 0 then
+                set_lid(self, 0)
+                sfx.play("l1_knock", { gain = 0.5, jitter = 0.05 })
+            end
+        end
+
+        -- Emit tire smoke puffs from sliding rear wheels
+        self.dust_timer = (self.dust_timer or 0) + dt
+        if self.dust_timer >= 0.04 and u < 0.85 then
+            self.dust_timer = 0
+            local intensity = math.abs(self.car_sway_rot) / 26.0
+            if self.car_sway_rot > 3 then
+                spawn_skid_dust(self, "left", intensity)
+            elseif self.car_sway_rot < -3 then
+                spawn_skid_dust(self, "right", intensity)
+            else
+                spawn_skid_dust(self, "left", intensity * 0.7)
+                spawn_skid_dust(self, "right", intensity * 0.7)
+            end
+        end
+
+        if u >= 1 then
+            self.stunt_phase = "done"
+            self.stunt_done = true
+            self.car_sway_x = 0
+            self.car_sway_y = 0
+            self.car_sway_rot = 0
+            set_lid(self, 0)
+        end
+    end
+end
+
 -- Stage 1
 local function drive_enter(self)
     place_hero(self, self.car_x, HIDDEN_Y)            -- in the trunk
     self.car_phase = "drive"
+    self.stunt_phase = "approach"
+    self.stunt_t = 0
+    self.stunt_done = false
+    self.car_sway_x = 0
+    self.car_sway_y = 0
+    self.car_sway_rot = 0
+    self.horn_played = false
+    self.bus_honk_t = 0
 end
 
 local function drive_tick(self, k, dt)
     -- the road speeds up to full speed
     set_scroll(self, -DR.SPEED * ease_inout(clamp01(self.st_t / T.accel)))
+    update_stunt(self, dt)
 end
 
 -- Stage 2
@@ -427,6 +604,7 @@ local function swap_enter(self)
     self.car_x, self.car_y = self.stop_x, self.stop_y
     self.car_angle = self.cam_rot + CARC.TILT
     self.car_bob = 0
+    self.car_sway_x, self.car_sway_y, self.car_sway_rot = 0, 0, 0
     go.set_position(v3(visual.CAM_X, self.cam_y3, 0), CAM)       -- look at the stopped car (see CAM.STOP_VIEW_FRAC)
     self.car_phase = "stopped"
 
@@ -846,7 +1024,7 @@ end
 -- tick(self, k 0..1, dt) runs every frame; leave(self) runs once when the state ends.
 local STATES = {
     { id = "load",        wait = function(self) return self.loading <= 0 end, leave = load_leave },
-    { id = "drive",       wait = function(self) return self.bus_passed end, enter = drive_enter, tick = drive_tick },
+    { id = "drive",       wait = function(self) return (self.bus_passed or self.travel >= 5200) and (self.stunt_done == true) end, enter = drive_enter, tick = drive_tick },
     { id = "inset",       wait = function(self) return self.inset_done or self.st_t >= INS.TIMEOUT end, enter = inset_enter,
                           leave = inset_leave },
     { id = "fade_out",    t = T.fade_out,    enter = fade_out_enter, tick = fade_out_tick },
@@ -1068,6 +1246,10 @@ function init(self)
     self.car_y = t - DR.CAR_SCREEN_FRAC * (t - b)
     self.car_phase = "drive"
     self.car_bob = 0
+    self.car_sway_x = 0
+    self.car_sway_y = 0
+    self.car_sway_rot = 0
+    self.stunt_done = false
 
     -- stages 3-4: the hero ends up standing at PLAYER_Y; his frames put the bumper rim right in front of his feet,
     -- and the car is placed around that rim (turned by the camera and its own tilt)

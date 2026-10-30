@@ -172,8 +172,17 @@ M.DRIVE = {
     HEADLIGHT_A   = 0.55,
     SPAWN_MARGIN  = 220,    -- px beyond the top of the screen where objects appear
     DESPAWN_MARGIN = 260,   -- px beyond the bottom of the screen where they are deleted
-    BUS_SPEED     = 480,    -- px/s, the bus's own speed relative to the road (oncoming)
+    BUS_SPEED     = 560,    -- px/s, the bus's own speed relative to the road (oncoming)
     BUS_PASSED_DY = 260,    -- the bus counts as "passed" this far beyond our car
+    OVERTAKE = {
+        START_AT     = 3600,   -- travel px when pulling out to oncoming lane
+        PULL_DUR     = 0.48,   -- s to swerve into oncoming lane
+        SWERVE_AT    = 3920,   -- travel px when emergency swerving right to cut in
+        SWERVE_DUR   = 0.30,   -- s to cut back into right lane
+        SKID_DUR     = 1.35,   -- s fishtail drift / recovery
+        SURGE_DY     = 45,     -- px surge forward during overtake
+        HORN_DIST    = 520,    -- px distance to oncoming bus when horn triggers
+    },
 }
 
 -- Night tone for sprites of the road scene (cold, a bit darker); lights are drawn on top (additive)
@@ -200,9 +209,12 @@ M.ROAD_ITEMS = {
     { at = 2640, kind = "cage",  x = M.LANES.OUR_SHOULDER_X - 12, person = 3 },
     { at = 2810, kind = "cage",  x = M.LANES.OUR_SHOULDER_X - 12, person = 2 },
     { at = 2980, kind = "cage",  x = M.LANES.OUR_SHOULDER_X - 12, person = 1 },
+
+    -- Commuter car in our lane to be overtaken
+    { at = 2200, kind = "car", x = M.LANES.OURS_X, anim = "ignis_brown_normal", tint = "dark", rel = -280, id = "slow_car" },
 }
 -- Oncoming bus rushes towards our car in the left (oncoming) lane
-M.BUS = { at = 3450, x = M.LANES.ONCOMING_X, anim = "gazelle_oncoming" }
+M.BUS = { at = 3480, x = M.LANES.ONCOMING_X, anim = "gazelle_oncoming" }
 
 -- Sizes (px)
 M.CAGE   = { W = 92, H = 122, BAR = 4, PERSON_SCALE = 0.40, PERSON_TINT = c(0.72, 0.74, 0.82) }
