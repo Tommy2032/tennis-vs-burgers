@@ -353,9 +353,14 @@ function on_input(self, action_id, action)
                     if self.tutorial then
                         game_mode.set(game_mode.FREE)   -- "Free Play" of the tutorial-complete screen
                     elseif game_mode.is_level1() and self.mode == "over" then
-                        game_mode.l1_restart = true
+                        if self.cause == "car" then
+                            game_mode.l1_restart = "getaway"
+                            game_mode.l1_crashes = (game_mode.l1_crashes or 0) + 1
+                        else
+                            game_mode.l1_restart = true
+                            game_mode.l1_crashes = 0            -- a loss on foot: the drive's crashes in a row start over
+                        end
                         game_mode.l1_attempt = game_mode.l1_attempt + 1
-                        game_mode.l1_crashes = 0            -- a loss on foot: the drive's crashes in a row start over
                     end
                     local ok = pcall(function() msg.post("controller:/loader#loader", "show_game") end)
                     if not ok then pcall(function() msg.post("main:/loader", "show_game") end) end

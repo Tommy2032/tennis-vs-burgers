@@ -20,21 +20,21 @@ local ctx = traffic.context()
 local hp, hwp = traffic.player_half()
 
 local function lane_index(x)
-  local best, bi = 1e9, 2
+  local best, bi = 1e9, 3
   for i, lx in ipairs(CC.LANES) do if math.abs(lx - x) < best then best, bi = math.abs(lx - x), i end end
   return bi
 end
 
 -- в”Ђв”Ђ the human bot в”Ђв”Ђ
 local function new_human(rng)
-  return { cur = 2, since_threat = nil, last_change = -10, t_exec = nil, want = nil, rng = rng, margin_min = 1e9 }
+  return { cur = 3, since_threat = nil, last_change = -10, t_exec = nil, want = nil, rng = rng, margin_min = 1e9 }
 end
 
 -- is lane `li` (1..3) free for the sedan over [t0, t1] s from now? (visible cars only, constant speeds). Returns true or the
 -- time of the first conflict
 local function lane_conflict(w, d, li, t0, t1, extra)
   local x = CC.LANES[li]
-  local vp = (li == 3) and V * CC.SHOULDER_SPEED_MULT or V
+  local vp = (li == 1 or li == 4) and V * CC.SHOULDER_SPEED_MULT or V
   local first
   for _, c in ipairs(w.cars) do
     local ahead = c.rs - d.s
@@ -66,14 +66,18 @@ local function human_target(bot, w, d, t)
     local from = bot.cur
     -- decide NOW (fresh information): the lane that is free while crossing and for a while after
     local best, bestc = nil, -1
-    local cand = {}
-    if from == 2 then cand = { 1, 3 } elseif from == 1 then cand = { 2 } else cand = { 2 } end
-    -- a threat in the lane we are in: leave it; prefer our lane (2), then the shoulder, then the oncoming lane
     local order = {}
     local stay_t = lane_conflict(w, d, from, 0, 3.0, 0)
     if stay_t == true then stay_t = 99 end
-    if from == 2 then order = { 3, 1 } else order = { 2 } end
-    if from == 2 and bot.rng() < 0.5 then order = { 1, 3 } end
+    if from == 3 then
+      order = (bot.rng() < 0.5) and { 4, 2 } or { 2, 4 }
+    elseif from == 2 then
+      order = { 3, 1 }
+    elseif from == 1 then
+      order = { 2 }
+    elseif from == 4 then
+      order = { 3 }
+    end
     for _, to in ipairs(order) do
       local lo, hi = math.min(from, to), math.max(from, to)
       local ok = true
@@ -110,12 +114,16 @@ local function human_target(bot, w, d, t)
     bot.margin_min = math.min(bot.margin_min, thr - (bot.t_exec - t) - CH)
   else
     bot.since_threat = nil
-    -- no threat: go back to our lane when it is free (with a little hesitation)
-    if li ~= 2 and t - bot.last_change > 1.0 then
-      local lo, hi = math.min(li, 2), math.max(li, 2)
+    -- no threat: go back to our lane (3) when it is free (with a little hesitation)
+    if li ~= 3 and t - bot.last_change > 1.0 then
+      local lo, hi = math.min(li, 3), math.max(li, 3)
       local ok = true
       for l = lo, hi do if lane_conflict(w, d, l, 0, CH + 3.0, 10) ~= true then ok = false end end
-      if ok then bot.cur, bot.last_change = 2, t return CC.LANES[2], true end
+      if ok then
+        local to = (li < 3) and (li + 1) or (li - 1)
+        bot.cur, bot.last_change = to, t
+        return CC.LANES[to], true
+      end
     end
   end
   return CC.LANES[bot.cur], false
@@ -123,13 +131,13 @@ end
 
 local function run_one(items, route, kind, rng)
   local w = traffic.new_world(items, { on_net = function(it, d) if TRACE_SEED then print(string.format('  [NET] %s t_item=%.2f player s=%.0f x=%.0f tx=%.0f v=%.0f', kind, it.at / V, d.s, d.x, d.tx, d.v)) end end })
-  local d = traffic.new_player(CC.LANES[3], 120)
+  local d = traffic.new_player(CC.LANES[CC.START_LANE], 120)
   local bot = new_human(rng)
   local res = { done = false, crashed = false, stuck = false, overtakes = 0, groups = 0, min_warn = 1e9 }
   local counted = {}
   local ring = {}
   local t = 0
-  local fx = CC.LANES[2]
+  local fx = CC.LANES[3]
   local moves = route.moves
   while d.s < goal do
     t = t + DT
@@ -139,7 +147,7 @@ local function run_one(items, route, kind, rng)
         local step = math.floor(d.s / V / rules.DT) + 1
         local lane = 3
         for _, m in ipairs(moves) do if step >= m.s0 then lane = m.b end end
-        fx = CC.LANES[lane - 1]
+        fx = CC.LANES[lane]
       else
         fx = human_target(bot, w, d, t)
       end

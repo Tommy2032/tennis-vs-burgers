@@ -34,7 +34,7 @@ local M = {}
 local CC, TC, SA = cfg.CAR, cfg.CAR.TRAFFIC, art.sedan
 local SAME_ANIMS = { "sedan_normal", "lancer_normal", "hatchback_normal" }
 local ONC_ANIMS = { "sedan_oncoming", "lancer_oncoming", "hatchback_oncoming", "ignis_brown_oncoming" }
-local LANE_A, LANE_B, LANE_C = CC.LANES[1], CC.LANES[2], CC.LANES[3]
+local LANE_LSH, LANE_A, LANE_B, LANE_C = CC.LANES[1], CC.LANES[2], CC.LANES[3], CC.LANES[4]
 
 local function lerp(a, b, k) return a + (b - a) * k end
 local function clamp(x, a, b) return x < a and a or (x > b and b or x) end
@@ -53,11 +53,12 @@ function M.player_half()
     return SA.front * s * 0.92, SA.half_w * s * 0.9
 end
 
--- sim lane (2 = A oncoming, 3 = B ours, 4 = C shoulder; 1 = left of A, never free) of a world x
+-- sim lane (1 = LSH left shoulder, 2 = A oncoming, 3 = B ours, 4 = C right shoulder) of a world x
 function M.sim_lane(x)
     local best, bl = 1e9, 3
     for i, lx in ipairs(CC.LANES) do
-        if math.abs(lx - x) < best then best, bl = math.abs(lx - x), i + 1 end
+        local d = math.abs(lx - x)
+        if d < best then best, bl = d, i end
     end
     return bl
 end
@@ -160,7 +161,6 @@ function M.net_ok(w, d, cand)
     if d.lane_since then dwell = clamp(math.floor((d.t - d.lane_since) / DT), 0, ctx.R) end
     local function alive(with_cand)
         local blocked = rules.new_blocked(n)
-        for s = 1, n + 1 do blocked[s][1] = 1 end
         for _, c in ipairs(w.cars) do net_mark(blocked, n, c, d, vp) end
         if with_cand then for _, c in ipairs(cand) do net_mark(blocked, n, c, d, vp) end end
         local sets = { [1] = { [rules.state_key(lane, dwell)] = true } }
@@ -174,10 +174,9 @@ function M.net_ok(w, d, cand)
         for _, c in ipairs(w.cars) do print(string.format('   car kind=%s lane=%d rs-s=%.0f v=%.0f hh=%.0f', c.kind, M.sim_lane(c.x), c.rs - d.s, c.v, c.hh)) end
         for _, c in ipairs(cand) do print(string.format('   CAND lane=%d rs-s=%.0f v=%.0f', M.sim_lane(c.x), c.rs - d.s, c.v)) end
         local bl = rules.new_blocked(n)
-        for s = 1, n + 1 do bl[s][1] = 1 end
         for _, c in ipairs(w.cars) do net_mark(bl, n, c, d, vp) end
         for _, c in ipairs(cand) do net_mark(bl, n, c, d, vp) end
-        for l = 2, 4 do local seg, o = '', nil for s = 1, n do local b = bl[s][l] > 0 if b and not o then seg = seg .. string.format(' [%.2f', (s - 1) * DT) elseif o and not b then seg = seg .. string.format(',%.2f]', (s - 1) * DT) end o = b end print('   lane ' .. l .. seg) end
+        for l = 1, 4 do local seg, o = '', nil for s = 1, n do local b = bl[s][l] > 0 if b and not o then seg = seg .. string.format(' [%.2f', (s - 1) * DT) elseif o and not b then seg = seg .. string.format(',%.2f]', (s - 1) * DT) end o = b end print('   lane ' .. l .. seg) end
     end
     return not was
 end
@@ -404,8 +403,10 @@ function M.step_player(w, d, dt, inp)
     local lane_now = M.sim_lane(d.x)
     if lane_now ~= d.cur_lane then d.cur_lane, d.lane_since = lane_now, d.t end
 
-    -- the shoulder: how much of the body is past the B / C border
-    d.shoulder_k = clamp((d.x - (CC.LANE_EDGE_BC - d.hw)) / (2 * d.hw), 0, 1)
+    -- the shoulders: left shoulder (< LANE_EDGE_LEFT) or right shoulder (> LANE_EDGE_BC)
+    local sh_r = clamp((d.x - (CC.LANE_EDGE_BC - d.hw)) / (2 * d.hw), 0, 1)
+    local sh_l = clamp(((CC.LANE_EDGE_LEFT + d.hw) - d.x) / (2 * d.hw), 0, 1)
+    d.shoulder_k = math.max(sh_l, sh_r)
     d.shake = CC.SHOULDER_SHAKE_PX * d.shoulder_k * (d.v / CC.CRUISE)
 
     -- speed
@@ -489,10 +490,8 @@ function M.generate_traffic(seed, l1_cfg)
     local last_t = (goal - CC.FINISH_CLEAR_M * ppm - ahead) / V
     local n = math.ceil(goal / V / DT) + math.ceil(14 / DT)
     local blocked = rules.new_blocked(n)
-    for s = 1, n + 1 do blocked[s][1] = 1 end
     local blocked_ext = rules.new_blocked(n)       -- the same with lane B shut until the shoulder-passing player is clear too (t1)
-    for s = 1, n + 1 do blocked_ext[s][1] = 1 end
-    local items, wins, lane_cars = {}, {}, { [2] = {}, [3] = {}, [4] = {} }
+    local items, wins, lane_cars = {}, {}, { [1] = {}, [2] = {}, [3] = {}, [4] = {} }
     local st = { cars = 0, slow = 0, group = 0, jam = 0, parked = 0, oncoming = 0, min_visible = 1e9, rejected = 0, detours = 0, why = {} }
     local grp = 0
     local function pick(list) return list[math.floor(rng() * #list) + 1] end
@@ -523,7 +522,7 @@ function M.generate_traffic(seed, l1_cfg)
     -- when the windows readable at the moment of the decision leave the crossed lanes and the target free; a player cannot
     -- avoid what he cannot see. If such an admissible change meets a window that is not readable yet, that is a violation
     -- (a crash the level causes, not the player). Stays and the rest are as in rules.closure.
-    local LW = { [2] = {}, [3] = {}, [4] = {} }
+    local LW = { [1] = {}, [2] = {}, [3] = {}, [4] = {} }
     -- lane B is shut until a player passing in A (full speed) is clear; the longer t1 counts only for the way back from the shoulder
     local function fastwin(w)
         if w.lane == 3 and w.t1f then return { lane = 3, t0 = w.t0, t1 = w.t1f, warn = w.warn } end
@@ -548,7 +547,7 @@ function M.generate_traffic(seed, l1_cfg)
         return false
     end
     local function known_free(l, s, x0, x1)
-        if l == 1 then return false end
+        if l < 1 or l > 4 then return false end
         for _, q in ipairs(LW[l]) do
             if q.k <= s and q.a <= x1 and q.b >= x0 then return false end
         end
@@ -694,7 +693,7 @@ function M.generate_traffic(seed, l1_cfg)
                         return false
                     end
                 end
-                -- the same for the shoulder: no parked car becomes readable while a slow car is being passed there (the way back
+                -- the same for the right shoulder: no parked car becomes readable while a slow car is being passed there (the way back
                 -- into B is shut and the shoulder is a dead end); the shoulder is slower, so the times shrink to its tau-scale
                 if (w.lane == 4 and o.lane == 3) or (w.lane == 3 and o.lane == 4) then
                     local par, slow = (w.lane == 4) and w or o, (w.lane == 3) and w or o
@@ -704,6 +703,30 @@ function M.generate_traffic(seed, l1_cfg)
                         st.why.pair_c = (st.why.pair_c or 0) + 1
                         return false
                     end
+                end
+                -- the same for the left shoulder: no parked car becomes readable while oncoming is being passed/dodged
+                if (w.lane == 1 and o.lane == 2) or (w.lane == 2 and o.lane == 1) then
+                    local par, onc = (w.lane == 1) and w or o, (w.lane == 2) and w or o
+                    local kc = CC.SHOULDER_SPEED_MULT * 0.92
+                    local backc = (ctx.lane_s + H.REACTION_S) * kc
+                    if par.warn >= onc.t0 - H.COMMIT_S * kc and par.warn <= onc.t1 - backc + H.CLEAR_AFTER_S then
+                        st.why.pair_lsh = (st.why.pair_lsh or 0) + 1
+                        return false
+                    end
+                end
+            end
+        end
+        -- Solvability guarantee: never all 4 lanes blocked simultaneously at the same step
+        for _, w in ipairs(new_wins) do
+            local s0, s1 = rules.step_range(w, H.MARGIN_S, n)
+            for s = s0, s1 do
+                local b1 = blocked[s][1] + (w.lane == 1 and 1 or 0)
+                local b2 = blocked[s][2] + (w.lane == 2 and 1 or 0)
+                local b3 = blocked[s][3] + (w.lane == 3 and 1 or 0)
+                local b4 = blocked[s][4] + (w.lane == 4 and 1 or 0)
+                if b1 > 0 and b2 > 0 and b3 > 0 and b4 > 0 then
+                    st.why.all_blocked = (st.why.all_blocked or 0) + 1
+                    return false
                 end
             end
         end
@@ -741,7 +764,6 @@ function M.generate_traffic(seed, l1_cfg)
         local DW = ctx.R
         local N = math.ceil(goal / V / DT) + 4
         local padb = rules.new_blocked(N + st1x)
-        for s = 1, N + st1x + 1 do padb[s][1] = 1 end
         for _, w in ipairs(wins) do rules.mark(padb, N + st1x, w, pad_s, 1) end
         local cost, from = {}, {}
         for s = 1, N do cost[s], from[s] = {}, {} end
@@ -757,7 +779,7 @@ function M.generate_traffic(seed, l1_cfg)
                 if d >= DW then
                     for _, b in ipairs({ a - 1, a + 1 }) do
                         local s2 = s + st1x
-                        if b >= 2 and b <= 4 and s2 <= N then
+                        if b >= 1 and b <= 4 and s2 <= N then
                             local free = true
                             for q = s, s2 do if padb[q][a] > 0 or padb[q][b] > 0 then free = false break end end
                             if free then relax(s2, key(b, 0), c + 1, s, k) end
@@ -767,7 +789,7 @@ function M.generate_traffic(seed, l1_cfg)
             end
         end
         local best, bk = 1e18, nil
-        for _, l in ipairs({ 3, 2, 4 }) do
+        for _, l in ipairs({ 3, 2, 4, 1 }) do
             for d = 0, DW do
                 local c = cost[N][key(l, d)]
                 if c and c < best then best, bk = c, key(l, d) end
@@ -835,7 +857,7 @@ function M.generate_traffic(seed, l1_cfg)
           end
         end
         end
-        -- parked cars on the shoulder (a pair sometimes)
+        -- parked cars on either shoulder (left or right, a pair sometimes)
         local function place_parked()
         for rep = 1, 2 do
          if rng() < chance(CC.PARKED_CHANCE) * (rep == 1 and 1 or 0.6) then
@@ -847,18 +869,22 @@ function M.generate_traffic(seed, l1_cfg)
                 local members, recs, off, prev_hh, g = {}, {}, 0, nil, nil
                 if count > 1 then grp = grp + 1; g = grp end
                 local wins_p, good = {}, true
+                local p_lane = (rng() < 0.4) and 1 or 4
+                local p_x = (p_lane == 1) and LANE_LSH or LANE_C
                 for i = 1, count do
-                    local anim = pick(SAME_ANIMS)
+                    local anim = (p_lane == 1) and pick(ONC_ANIMS) or pick(SAME_ANIMS)
                     local hh = car_half(anim)
                     if prev_hh then off = off + prev_hh + hh + 60 + rng() * 70 end
-                    members[i] = { kind = "parked", x = LANE_C, at = at, off = off, speed = 0, anim = anim, grp = g }
-                    recs[i] = { lane = 4, rs0 = at + ahead + off, t_sp = t_sp, vel = 0, hh = hh }
-                    if not spacing_ok(4, at + ahead + off, t_sp, 0, hh, CC.PARKED_GAP) then good = false end
-                    wins_p[i] = car_window(4, at, t_sp, off, 0, hh, 0)
+                    -- Finish clearance: no parked cars on either shoulder in the last 90 meters (prevents clipping)
+                    if at + ahead + off > goal - 90 * ppm then good = false end
+                    members[i] = { kind = "parked", x = p_x, at = at, off = off, speed = 0, anim = anim, grp = g }
+                    recs[i] = { lane = p_lane, rs0 = at + ahead + off, t_sp = t_sp, vel = 0, hh = hh }
+                    if not spacing_ok(p_lane, at + ahead + off, t_sp, 0, hh, CC.PARKED_GAP) then good = false end
+                    wins_p[i] = car_window(p_lane, at, t_sp, off, 0, hh, 0)
                     prev_hh = hh
                 end
                 if good then
-                    local w = { lane = 4, t0 = wins_p[1].t0, t1 = wins_p[count].t1, warn = wins_p[1].warn }
+                    local w = { lane = p_lane, t0 = wins_p[1].t0, t1 = wins_p[count].t1, warn = wins_p[1].warn }
                     if accept({ w }, members, recs) then st.parked = st.parked + count break end
                 end
             end
@@ -942,7 +968,7 @@ function M.generate_traffic(seed, l1_cfg)
     st.moves = #moves
     -- the route as strips of road for the debug overlay (lane x, road px from, road px to)
     local segs, lane_s, from_s = {}, 3, 1
-    local function lx(l) return CC.LANES[l - 1] end
+    local function lx(l) return CC.LANES[l] end
     for _, m in ipairs(moves) do
         segs[#segs + 1] = { lx(m.a), (from_s - 1) * DT * V, (m.s0 - 1) * DT * V }
         from_s, lane_s = m.s1, m.b

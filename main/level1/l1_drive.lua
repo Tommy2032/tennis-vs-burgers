@@ -265,7 +265,18 @@ function M.tick(self, k, dt)
     self.sedan_shake = math.max(d.bump_shake, p.shake)
     finish.place_sedan(self)
     finish.lights(self, 1.0, p.braking and 1.0 or 0.45, 0.85)
-    if not p.crashed and not d.done then sfx.loop("l1_engine_loop", "drive", 0.35 + 0.4 * p.v / CC.CRUISE) end
+    if not p.crashed and not d.done then
+        sfx.loop("l1_engine_loop", "drive", 0.35 + 0.4 * p.v / CC.CRUISE)
+        if p.shoulder_k > 0.35 and p.v > 80 then
+            d.crunch_t = (d.crunch_t or 0) + raw
+            if d.crunch_t > 0.28 then
+                d.crunch_t = 0
+                sfx.play("l1_shoulder_crunch", { gain = 0.35 * p.shoulder_k, jitter = 0.08 })
+            end
+        else
+            d.crunch_t = 0
+        end
+    end
 
     M.place_traffic(self)
     ending.forest_tick(self)
@@ -284,6 +295,13 @@ function M.tick(self, k, dt)
 
     -- ── distance / goal ──
     local m = p.s / cfg.PX_PER_M
+    if m >= 360 then
+        for _, c in ipairs(w.cars) do
+            if c.dir == 1 and c.rs > p.s then
+                c.v_wish = CC.CRUISE * 1.5
+            end
+        end
+    end
     if not d.done then msg.post(WEIGHT, "set_distance", { distance = math.min(m, CC.GOAL_M), total = CC.GOAL_M }) end
     if not d.done and not p.crashed and m >= CC.GOAL_M then finish_level(self) end
 end

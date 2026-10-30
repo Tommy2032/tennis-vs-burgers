@@ -94,6 +94,22 @@ function M.start(self)
         pcall(sprite.play_flipbook, msg.url(nil, id, "sprite"), hash(fr[3]))
         e.firs[i] = { id = id, x = fr[1], rs = e.s1 + (e.row_y + fr[2] - e.y1) }
     end
+    -- Clean up any traffic cars around the sedan pull-over area or hero's exit to the forest
+    local cars = d.w.cars
+    local i = 1
+    while i <= #cars do
+        local c = cars[i]
+        -- If the car is on the right shoulder, or within the finish arrival zone
+        if (c.x > CC.LANE_EDGE_BC - 30) or (c.rs >= p.s - 200 and c.rs <= p.s + 800) then
+            if d.w.on_remove then d.w.on_remove(c) end
+            if c.go then pcall(go.delete, c.go) end
+            if c.beam then pcall(go.delete, c.beam) end
+            table.remove(cars, i)
+        else
+            i = i + 1
+        end
+    end
+
     -- no burgers in the cutscene
     for i = 1, 4 do self.set_burger(self, i, self.blist[i].x, HIDDEN_Y) end
     self.send_burgers(self)

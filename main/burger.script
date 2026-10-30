@@ -707,9 +707,9 @@ function on_message(self, message_id, message, sender)
         return
     end
 
-    -- Level 1 chase: repair burger holds wrench while running
+    -- Level 1 chase: repair burger wrench disabled per user request
     if message_id == hash("set_wrench") then
-        self.has_wrench = message.has ~= false
+        self.has_wrench = (message.has == true)
         if self.jump_state == "run" and not self.eat then
             play_run(self)
         end

@@ -81,6 +81,7 @@ local function spawn_sedan(self)
     self.zone = factory.create(ZONE_FACTORY, v3(0, HIDDEN_Y, F.ZONE_Z))
     self.zone_on = true
 end
+M.spawn_sedan = spawn_sedan
 
 function M.place_sedan(self)
     if not self.sedan then return end

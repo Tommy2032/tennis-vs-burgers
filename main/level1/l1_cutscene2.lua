@@ -28,7 +28,7 @@ local function ease_inout(k) k = clamp01(k) return -(math.cos(math.pi * k) - 1) 
 
 -- spots around the car in sedan-local art px; act = what the burger does there; z = over the sedan's z
 local SPOTS = {
-    [1] = { x = -SA.half_w - 26, y = SA.roof[2] + 10,  act = "wrench", z = 0.034 },   -- driver's window, beats the roof
+    [1] = { x = -SA.half_w - 26, y = SA.roof[2] + 10,  act = "hit",    z = 0.034 },   -- driver's window, bangs on the roof/window
     [2] = { x = SA.half_w + 26,  y = 30,               act = "pull",   z = 0.034 },   -- front-right door handle
     [3] = { x = 0,               y = SA.front + 36,    act = "hood",   z = 0.034 },   -- in front, then onto the hood
     [4] = { x = -SA.half_w - 28, y = -84,              act = "knock",  z = 0.034 },   -- rear-left glass
@@ -56,6 +56,25 @@ end
 function M.enter(self)
     self.cs2_t, self.cs2_done, self.inset2_done, self.engine_on, self.getaway_t = 0, false, false, false, nil
     self.cs2_shown = false
+
+    if self.from_getaway then
+        self.engine_on = true
+        self.inset2_done = true
+        self.cs2_shown = true
+        self.getaway_t = 0
+        self.cb = {}
+        for i = 1, 4 do
+            local sp = SPOTS[i]
+            local tx, ty = finish.to_world(self, sp.x, sp.y)
+            self.cb[i] = { from = v3(tx, ty, 0), to = v3(tx, ty, 0), sp = sp, next_act = 0, phase = 0, last_x = tx, last_y = ty }
+            self.set_burger(self, i, tx, ty)
+        end
+        self.send_burgers(self)
+        finish.lights(self, 1.0, 0.55, 0.85)
+        sfx.play("l1_engine_start", { gain = 0.9 })
+        return
+    end
+
     self.inset2 = factory.create(INSET2_FACTORY, v3(0, 0, 0))
     self.inset2_url = msg.url(nil, self.inset2, "l1_inset2")
     self.cb = {}
@@ -76,16 +95,14 @@ local function act(self, i, c, u, dt)
     local x, y = c.to.x, c.to.y
     local z = finish.sedan_z(self) + sp.z
     local sx, sy, rot = 1, 1, 0
-    if sp.act == "wrench" then
-        -- wind-up and blow on the roof every WRENCH_EVERY
+    if sp.act == "hit" or sp.act == "wrench" then
+        -- wind-up and strike on the roof/window with fists every WRENCH_EVERY
         local ph = (u % C2.WRENCH_EVERY) / C2.WRENCH_EVERY
         rot = ph < 0.7 and lerp(0, 28, ph / 0.7) or lerp(28, -22, (ph - 0.7) / 0.3)      -- leans back, then strikes
         local n = math.floor(u / C2.WRENCH_EVERY)
         if n ~= c.last_hit and ph > 0.95 then
             c.last_hit = n
-            local hx, hy = finish.to_world(self, -SA.half_w + 6, SA.roof[2] + 10)
-            sparks(self, hx, hy)
-            sfx.play("l1_wrench_hit", { gain = 0.7, jitter = 0.08 })
+            sfx.play("l1_knock", { gain = 0.85, jitter = 0.08 })
             rock(self, C2.CAR_SHAKE_PX)
         end
         x = x + rot * 0.25

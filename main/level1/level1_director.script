@@ -385,6 +385,19 @@ end
 -- ── Stages ──────────────────────────────────────────────────────────────────
 -- Stage 0: wait for the factories, then build the car and the inset
 local function load_leave(self)
+    if self.from_getaway then
+        go.set(CAM, "euler.z", 0)
+        go.set_position(v3(visual.CAM_X, visual.CAM_Y, 0), CAM)
+        set_scroll(self, 0)
+        self.sedan_x = cfg.FINISH.SEDAN_X
+        self.sedan_y = visual.PLAYER_Y - self.zone_dy
+        self.sedan_rot = 0
+        finish.spawn_sedan(self)
+        finish.place_sedan(self)
+        place_hero(self, self.sedan_x, HIDDEN_Y)
+        msg.post(FADE, "fade", { alpha = 0, t = 0.15 })
+        return
+    end
     setup_car(self)
     if not self.restart then setup_inset(self) end
     -- the hero's racket-less frames: kept for the whole level (he may never get the racket)
@@ -978,8 +991,8 @@ local function burgers_out_enter(self)
     show(self, "wheel_fl", true)
     flip(self, "wheel_fl", "l1_car_wheel_still")
 
-    -- Burger 1 with wrench: drops tire work and stands up holding wrench
-    msg.post(BURGERS, "set_wrench", { index = 1, has = true })
+    -- Burger 1: wrench removed per user request (normal running / jumping)
+    msg.post(BURGERS, "set_wrench", { index = 1, has = false })
     local base_x = REP.WHEEL_OFFSET and REP.WHEEL_OFFSET.x or RPA.pos[1]
     local base_y = REP.WHEEL_OFFSET and REP.WHEEL_OFFSET.y or RPA.pos[2]
     local off_x = REP.BURGER_OFFSET and REP.BURGER_OFFSET.x or (RPA.burger_px[1] * RPA.scale)
@@ -1290,7 +1303,16 @@ local STATES = {
 -- reloaded by the loader, so every object, timer and script state of the failed attempt is gone; the scene is built in the
 -- black (swap_enter = stage 3's stopped car), faded in, a short hold, then the climb out of the trunk (stage 4) as usual.
 local RESTART_SKIP = { drive = true, inset = true, blowout = true, fade_out = true, repair = true }
-local function build_states(restart, from_blowout)
+local function build_states(restart, from_blowout, from_getaway)
+    if from_getaway then
+        return {
+            { id = "load",        wait = function(self) return self.loading <= 0 end, leave = load_leave },
+            { id = "cutscene2",   wait = function(self) return self.cs2_done or self.st_t >= cfg.CUTSCENE2.TIMEOUT end,
+                                  enter = cs2.enter, tick = cs2.tick, leave = cs2.leave },
+            { id = "car",         wait = function(self) return self.drive_done end, enter = drive.enter, tick = drive.tick, leave = drive.leave },
+            { id = "level_end",   t = 1e9 },
+        }
+    end
     if from_blowout then
         local out = {}
         for _, st in ipairs(STATES) do
@@ -1448,12 +1470,14 @@ function init(self)
     -- hazards (fries, manhole pizza) only attack while it is true; player.script clears it when the hero goes down
     balance.active = true
 
-    -- retry after a defeat: start from the trunk (see build_states)
-    self.restart = game_mode.l1_restart or (rawget(_G, "L1_TEST") ~= nil and rawget(_G, "L1_TEST").from == "trunk")   -- TMPTEST: ?from=trunk
-    self.from_blowout = (rawget(_G, "L1_TEST") ~= nil and rawget(_G, "L1_TEST").from == "blowout")
+    -- retry after a defeat: start from getaway if car crash, or from trunk
+    local l1_test = rawget(_G, "L1_TEST")
+    self.from_getaway = (game_mode.l1_restart == "getaway") or (l1_test ~= nil and l1_test.from == "getaway")
+    self.restart = (game_mode.l1_restart == true) or (l1_test ~= nil and l1_test.from == "trunk")
+    self.from_blowout = (l1_test ~= nil and l1_test.from == "blowout")
     self.attempt = game_mode.l1_attempt
     game_mode.l1_restart = false
-    self.states = build_states(self.restart, self.from_blowout)
+    self.states = build_states(self.restart, self.from_blowout, self.from_getaway)
     visual.zoom_mul = 1
     pcall(visual.apply_camera)
 
@@ -1476,8 +1500,8 @@ function init(self)
     local ca = visual.SPRITES_3D and skin and skin.climb_art
     self.climb_factory = ca and ("#" .. (CLC.WITH_RACKET and ca.racket or ca.noracket)) or nil
     self.loading = 0
-    load_factory(self, CAR_FACTORY)
-    if not self.restart then load_factory(self, INSET_FACTORY) end
+    if not self.from_getaway then load_factory(self, CAR_FACTORY) end
+    if not self.restart and not self.from_getaway then load_factory(self, INSET_FACTORY) end
     if self.climb_factory then load_factory(self, self.climb_factory) end
     self.noracket_art = visual.SPRITES_3D and skin and skin.noracket_art or nil
     if self.noracket_art then load_factory(self, "#" .. self.noracket_art.factory) end
@@ -1552,6 +1576,12 @@ function init(self)
     self.set_scroll, self.set_burger, self.send_burgers, self.burger_pose = set_scroll, set_burger, send_burgers, burger_pose
     self.place_hero, self.hero_pose = place_hero, hero_pose
     finish.init(self)
+
+    if self.from_getaway then
+        msg.post(FADE, "fade", { alpha = 1, t = 0 })
+        enter_state(self, 1)
+        return
+    end
 
     -- the screen starts turned; the ground runs (stage 1) in the negative direction
     go.set(CAM, "euler.z", CAMC.START_ANGLE)
