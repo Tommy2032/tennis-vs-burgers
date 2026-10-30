@@ -140,8 +140,8 @@ function M.unlock(id)
     return true
 end
 
--- Selected skin id; unknown, locked or damaged saves fall back to the default skin
-function M.get_selected_id()
+-- Saved / equipped skin id for Free Play (falls back to DEFAULT_ID if unknown, locked or corrupted)
+function M.get_equipped_id()
     if not selected_id then
         local saved = load_data().skin
         selected_id = (type(saved) == "string" and M.is_unlocked(saved)) and saved or M.DEFAULT_ID
@@ -149,9 +149,19 @@ function M.get_selected_id()
     return selected_id
 end
 
+-- Active skin id for current mode. Story mode (level1, level2, story) is strictly Tom;
+-- other characters are only playable in Free Play (once unlocked).
+function M.get_selected_id()
+    local game_mode = package.loaded["main.game_mode"] or require "main.game_mode"
+    if game_mode and game_mode.mode and game_mode.mode ~= game_mode.FREE then
+        return M.DEFAULT_ID
+    end
+    return M.get_equipped_id()
+end
+
 function M.get_selected() return M.get(M.get_selected_id()) end
 
--- Selects and saves a skin
+-- Selects and saves a skin (for Free Play; only unlocked skins allowed)
 function M.set_selected(id)
     if not M.is_unlocked(id) then return false end
     selected_id = id

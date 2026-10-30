@@ -36,8 +36,9 @@ local SPARK_SECONDS = 3.5               -- how long the "new skin" sparkles run
 local PREVIEW_Y, PREVIEW_SIZE = 219, 400
 local STAGE_Y = 45
 local NAME_Y = -45
+local MODE_TAG_Y = -92
 local BTN_Y = -200
-local COND_Y, BAR_Y, PROG_Y = -135, -215, -278
+local COND_Y, BAR_Y, PROG_Y = -142, -218, -280
 
 local LOCKED_STAGE = style.rgb("#5F686F")
 local SILHOUETTE = style.rgb("#07080A")
@@ -100,6 +101,7 @@ function M.create()
     s.lock = style.sprite(page, v3(0, PREVIEW_Y - 10), art_size("icon_lock", 7), "icon_lock", style.WHITE)
 
     s.name = style.text(page, v3(0, NAME_Y), "", 1.7, style.WHITE)
+    s.mode_tag = style.text(page, v3(0, MODE_TAG_Y), "", 0.95, style.LIME)
 
     -- locked: condition (wraps to two lines), pixel progress bar, "143 / 250 m"
     s.cond = style.text(page, v3(0, COND_Y), "", COND_SCALE, style.WHITE)
@@ -224,7 +226,7 @@ local function apply(s)
     local list = skins.get_list()
     local skin = list[s.index]
     local unlocked = skins.is_unlocked(skin.id)
-    local chosen = skins.get_selected_id() == skin.id
+    local chosen = skins.get_equipped_id() == skin.id
     local is_new = skins.is_new(skin.id)
 
     -- header + names
@@ -232,6 +234,12 @@ local function apply(s)
     gui.set_size(s.title, art_size(L.get_language() == "ru" and "shop_title_ru" or "shop_title_en", TITLE_PX))
     gui.set_text(s.name, L.t(skin.name_key))
     L.fit(s.name, 1.7, 480)
+
+    -- mode availability: Tom is playable in both Story and Free Play; others are Free Play only
+    local is_tom = skin.id == "tom"
+    gui.set_text(s.mode_tag, L.t(is_tom and "skin_mode_all" or "skin_mode_free"))
+    gui.set_color(s.mode_tag, is_tom and style.LIME or (unlocked and style.YEL or style.with_alpha(style.YEL, 0.65)))
+    L.fit(s.mode_tag, 0.95, 480)
 
     -- preview: the skin's idle animation; a dark silhouette while locked
     gui.set_texture(s.preview, skin.gui_texture)
@@ -341,7 +349,7 @@ function M.show(s)
     if not start then
         start = 1
         for i, sk in ipairs(skins.get_list()) do
-            if sk.id == skins.get_selected_id() then start = i end
+            if sk.id == skins.get_equipped_id() then start = i end
         end
     end
     s.index = start

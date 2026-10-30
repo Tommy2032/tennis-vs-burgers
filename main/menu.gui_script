@@ -336,6 +336,7 @@ end
 function init(self)
     msg.post(".", "acquire_input_focus")
     self.active_button = nil
+    game_mode.set(game_mode.FREE)
     -- created first: the full-screen Skin screen draws over the menu
     self.skin = skin_screen.create()
     -- only in test mode: the "where to start" screen does not exist otherwise

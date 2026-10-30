@@ -161,7 +161,7 @@ local function refresh_plaque(self)
     local skin = skins.get(self.new_skin)
     if not skin then return end
     gui.set_text(p.text, L.t("skin_unlocked_banner", { name = L.t(skin.name_key) }))
-    local worn = skins.get_selected_id() == self.new_skin
+    local worn = skins.get_equipped_id() == self.new_skin
     gui.set_text(p.button_text, L.t(worn and "skin_selected" or "skin_equip"))
     gui.set_color(p.button, worn and vmath.vector4(0.83, 0.85, 0.88, 1) or vmath.vector4(0.18, 0.80, 0.44, 1))
 end
