@@ -33,6 +33,15 @@ const f1 = v => Math.round(v * 10) / 10;
 const svgDoc = (vb, pw, ph, body) =>
     `<svg xmlns="http://www.w3.org/2000/svg" width="${pw}" height="${ph}" viewBox="${vb.join(' ')}">${body}</svg>`;
 
+// Colour & geometry helpers (used by both the interior cutscene art below and the exterior stage).
+const hex2rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, t) => { const A = hex2rgb(a), B = hex2rgb(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+const lit = c => mix(c, '#ffffff', 0.38), shd = c => mix(c, '#2e2256', 0.36);
+const rad = d => d * Math.PI / 180;
+const pt = p => p.map(f1).join(',');
+function rng(seed) { let s = seed >>> 0; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; }
+let uid = 0;
+
 const sprites = {};
 function sprite(name, w, h, res, body, meta) { sprites[name] = { w, h, res, body, meta }; }
 
@@ -254,182 +263,345 @@ sprite('cabin_lantern_glow', 128, 128, 1, `
 `);
 
 
-// ══════════════════════════════════════════════════════════════════════════════
 // 2. INTERIOR CUTSCENE ART (ROOM, FURNITURE, PROPS, TOM CHARACTERS)
 // ══════════════════════════════════════════════════════════════════════════════
 // Canvas: 720 x 1280 (vertical portrait, matches cutscene 1 / stage).
+// Set design: one-room forester cabin at night. Key light = hearth fire (warm,
+// lower-left), fill = moonlight through the window (cool, center-right).
+// Stage anchors used by level2_cabin.gui_script (do not move):
+//   hearth embers ~(78,838) · window x 365..535 y 270..500 · door casing
+//   x ~545..715 · wall props x 180..360 · floor plane starts y 860.
+const STONE = ['#7a7f8a', '#6d727d', '#848892', '#646975'];
+const STONE_WARM = ['#8d8276', '#80766b', '#948a7c'];
+
+// Small helper: one rounded wall/fireplace stone with top light and base shade.
+function stone(x, y, w, h, fill) {
+    return `
+      <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9" fill="${fill}" stroke="${INK}" stroke-width="1.8"/>
+      <rect x="${x + 2}" y="${y + 2}" width="${w - 4}" height="4" rx="2" fill="${lit(fill)}" opacity="0.55"/>
+      <rect x="${x + 2}" y="${y + h - 7}" width="${w - 4}" height="5" rx="2" fill="${shd(fill)}" opacity="0.55"/>`;
+}
 
 function buildCabinRoom() {
-    // 720 x 1280 background room
+    const R = rng(20261031);
+    // ── Wall: ten courses of hewn horizontal logs ────────────────────────────
+    const LOG_H = 86;
+    const shades = ['#6d4b30', '#64432b', '#5f4029', '#684831', '#5a3d28'];
+    let logs = '';
+    for (let i = 0; i < 10; i++) {
+        const y = i * LOG_H, base = shades[(i * 3 + 1) % shades.length];
+        const knot = (i % 3 === 1) ? `
+          <ellipse cx="${i % 2 ? 606 : 296}" cy="${y + 48}" rx="13" ry="9" fill="${shd(base)}" stroke="${INK}" stroke-width="1.6"/>
+          <ellipse cx="${i % 2 ? 604 : 294}" cy="${y + 46}" rx="6" ry="4" fill="#2a1a10"/>` : '';
+        logs += `
+        <rect x="-8" y="${y}" width="736" height="${LOG_H}" fill="${base}"/>
+        <rect x="-8" y="${y}" width="736" height="17" fill="${lit(base)}" opacity="0.5"/>
+        <rect x="-8" y="${y + LOG_H - 26}" width="736" height="26" fill="${shd(base)}" opacity="0.55"/>
+        <rect x="-8" y="${y + LOG_H - 4}" width="736" height="6" fill="#1c1009"/>
+        <line x1="0" y1="${y + 2}" x2="720" y2="${y + 2}" stroke="${lit(base)}" stroke-width="2" opacity="0.5"/>${knot}`;
+    }
+    // log end caps showing past the door casing (right edge, above it)
+    const logEnds = [150, 222].map(y => `
+        <circle cx="708" cy="${y}" r="14" fill="#64432b" stroke="${INK}" stroke-width="2.2"/>
+        <circle cx="708" cy="${y}" r="9" fill="none" stroke="#3a2517" stroke-width="1.4"/>
+        <circle cx="708" cy="${y}" r="4.5" fill="none" stroke="#3a2517" stroke-width="1.2"/>
+        <circle cx="708" cy="${y}" r="1.6" fill="#3a2517"/>`).join('');
+
+    // ── Floor: wide planks in perspective (wall line at y=860) ───────────────
+    const rows = [860, 902, 950, 1010, 1084, 1174, 1280];
+    let floor = '';
+    for (let i = 0; i < rows.length - 1; i++) {
+        const y0 = rows[i], y1 = rows[i + 1];
+        const c = ['#5f4128', '#573a24', '#66462c'][i % 3];
+        floor += `<rect x="-8" y="${y0}" width="736" height="${y1 - y0}" fill="${c}"/>`;
+    }
+    // plank depth lines fanning from a vanishing point near the hearth
+    for (let k = -4; k <= 9; k++) {
+        const xb = 330 + k * 66;
+        floor += `<line x1="330" y1="860" x2="${xb}" y2="1280" stroke="#241408" stroke-width="4"/>
+                  <line x1="330" y1="860" x2="${xb}" y2="1280" stroke="#7a5738" stroke-width="1.4" opacity="0.4" transform="translate(2 2)"/>`;
+    }
+    // row seams + wood grain
+    for (let i = 1; i < rows.length - 1; i++) {
+        floor += `<line x1="-8" y1="${rows[i]}" x2="728" y2="${rows[i]}" stroke="#241408" stroke-width="4"/>
+                  <line x1="-8" y1="${rows[i] + 3}" x2="728" y2="${rows[i] + 3}" stroke="#7a5738" stroke-width="1.4" opacity="0.45"/>`;
+    }
+    for (let g = 0; g < 14; g++) {
+        const y = 880 + R() * 380, x = 20 + R() * 640, len = 30 + R() * 60;
+        floor += `<path d="M ${f1(x)} ${f1(y)} q ${f1(len / 2)} ${f1((R() - 0.5) * 8)} ${f1(len)} 0" stroke="#3a2517" stroke-width="1.6" fill="none" opacity="0.5"/>`;
+    }
+    for (let kn = 0; kn < 3; kn++) {
+        const x = 60 + R() * 600, y = 920 + R() * 300;
+        floor += `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="7" ry="4.5" fill="#3a2517" stroke="#241408" stroke-width="1.2" opacity="0.75"/>`;
+    }
+
+    // ── Rag rug in front of the hearth ───────────────────────────────────────
+    const rug = `
+      <polygon points="70,918 312,912 340,1040 46,1050" fill="#000" opacity="0.25" transform="translate(0 7)"/>
+      <polygon points="70,912 312,906 340,1034 46,1044" fill="#83312a" stroke="${INK}" stroke-width="2.6"/>
+      <polygon points="84,924 300,919 324,1024 62,1033" fill="none" stroke="#d8b25a" stroke-width="7"/>
+      <polygon points="98,934 288,930 310,1014 78,1022" fill="none" stroke="#4a1e1a" stroke-width="4"/>
+      ${[0, 1, 2, 3].map(i => {
+        const cx = 118 + i * 50, cy = 978;
+        return `<polygon points="${cx},${cy - 16} ${cx + 15},${cy} ${cx},${cy + 16} ${cx - 15},${cy}" fill="#c8a24a" stroke="#4a1e1a" stroke-width="2"/>`;
+      }).join('')}
+      <line x1="92" y1="948" x2="306" y2="943" stroke="#d8b25a" stroke-width="2" stroke-dasharray="5 5" opacity="0.7"/>`;
+
+    // ── Stone fireplace (left) ────────────────────────────────────────────────
+    let breast = '';
+    const brow = [];
+    for (let r = 0; r < 10; r++) {
+        const y = 150 + r * 43.6;
+        const w = r % 2 ? [96, 84] : [88, 92];
+        breast += stone(-10, y, w[0] + 10, 40, STONE[r % 4]) + stone(w[0], y, w[1] + 6, 40, STONE[(r + 2) % 4]);
+    }
+    // side columns below the mantel down to the hearth
+    for (let r = 0; r < 6; r++) breast += stone(-10, 588 + r * 46, 38, 42, STONE[(r + 1) % 4]);
+    for (let r = 0; r < 6; r++) breast += stone(148, 588 + r * 46, 44, 42, STONE_WARM[r % 3]);
+    // firebox arch ring stones
+    for (let a = 195; a <= 345; a += 30) {
+        const t = rad(a), cx = 80 + 72 * Math.cos(t), cy = 752 + 72 * Math.sin(t) * 0.9;
+        breast += `<g transform="rotate(${a + 90} ${f1(cx)} ${f1(cy)})">${stone(f1(cx) - 14, f1(cy) - 11, 28, 22, STONE_WARM[a % 3])}</g>`;
+    }
+
+    const fireplace = `
+    <g id="fireplace">
+      ${breast}
+      <!-- warm rim from the fire on the breast's right side -->
+      <rect x="120" y="150" width="72" height="716" fill="#ff9a3c" opacity="0.12"/>
+      <!-- mantel beam with corbels -->
+      <rect x="-14" y="584" width="222" height="42" fill="#5f4128" stroke="${INK}" stroke-width="2.6"/>
+      <rect x="-14" y="584" width="222" height="9" fill="${lit('#5f4128')}" opacity="0.6"/>
+      <rect x="-14" y="614" width="222" height="12" fill="${shd('#5f4128')}" opacity="0.6"/>
+      <path d="M 6 596 q 30 -6 60 0 M 90 604 q 34 -6 66 0" stroke="#3a2517" stroke-width="1.8" fill="none" opacity="0.7"/>
+      <ellipse cx="200" cy="605" rx="7" ry="19" fill="#7a5738" stroke="${INK}" stroke-width="2"/>
+      <ellipse cx="200" cy="605" rx="3.4" ry="11" fill="none" stroke="#3a2517" stroke-width="1.2"/>
+      <path d="M 2 626 L 42 626 L 34 664 L 8 664 Z" fill="#54371f" stroke="${INK}" stroke-width="2.2"/>
+      <path d="M 140 626 L 180 626 L 172 664 L 148 664 Z" fill="#54371f" stroke="${INK}" stroke-width="2.2"/>
+      <!-- mantel top: kettle + mug -->
+      <path d="M 36 584 Q 38 554 58 554 Q 78 554 80 584 Z" fill="#23262c" stroke="${INK}" stroke-width="2.2"/>
+      <ellipse cx="58" cy="556" rx="11" ry="4" fill="#31343c" stroke="${INK}" stroke-width="1.8"/>
+      <circle cx="58" cy="551" r="3.4" fill="#31343c" stroke="${INK}" stroke-width="1.6"/>
+      <path d="M 79 572 Q 92 566 93 554" fill="none" stroke="#23262c" stroke-width="4.4" stroke-linecap="round"/>
+      <path d="M 42 560 Q 58 542 74 560" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>
+      <path d="M 74 566 Q 78 574 76 582" stroke="#ff9a3c" stroke-width="2" fill="none" opacity="0.7"/>
+      <rect x="106" y="564" width="24" height="20" rx="3" fill="#6d4b30" stroke="${INK}" stroke-width="2.2"/>
+      <ellipse cx="118" cy="565" rx="11" ry="3.4" fill="#3a2517" stroke="${INK}" stroke-width="1.6"/>
+      <circle cx="132" cy="574" r="5" fill="none" stroke="${INK}" stroke-width="2.4"/>
+      <!-- hanging pan on a hook under the mantel -->
+      <path d="M 166 626 q 0 12 -4 16" fill="none" stroke="#1b1e24" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="164" cy="662" r="16" fill="#26292f" stroke="${INK}" stroke-width="2.2"/>
+      <ellipse cx="164" cy="658" rx="10" ry="5" fill="#33373f"/>
+      <path d="M 172 654 Q 180 646 178 634" fill="none" stroke="#26292f" stroke-width="4" stroke-linecap="round"/>
+      <!-- poker leaning on the stones -->
+      <line x1="182" y1="700" x2="198" y2="866" stroke="#2b2e35" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="181" cy="696" r="5.5" fill="#2b2e35" stroke="${INK}" stroke-width="1.8"/>
+      <!-- firebox -->
+      <path d="M 22 862 L 22 750 Q 80 686 138 750 L 138 862 Z" fill="#100905" stroke="${INK}" stroke-width="2.6"/>
+      <path d="M 28 856 L 28 754 Q 80 696 132 754 L 132 856 Z" fill="url(#boxGlow)"/>
+      <line x1="30" y1="772" x2="130" y2="772" stroke="#2e1608" stroke-width="2.4"/>
+      <line x1="28" y1="806" x2="132" y2="806" stroke="#2e1608" stroke-width="2.4"/>
+      <line x1="28" y1="838" x2="132" y2="838" stroke="#2e1608" stroke-width="2.4"/>
+      <!-- hearth slab -->
+      <polygon points="6,856 196,856 212,892 -6,892" fill="#7b808c" stroke="${INK}" stroke-width="2.4"/>
+      <line x1="8" y1="859" x2="194" y2="859" stroke="${lit('#7b808c')}" stroke-width="2.4" opacity="0.7"/>
+      <!-- ember bed + charred logs -->
+      <ellipse cx="80" cy="842" rx="48" ry="12" fill="#2a0e04"/>
+      <rect x="46" y="826" width="58" height="11" rx="5" fill="#2e1a0e" stroke="${INK}" stroke-width="1.6" transform="rotate(-8 75 831)"/>
+      <rect x="64" y="834" width="50" height="10" rx="5" fill="#3a2113" stroke="${INK}" stroke-width="1.6" transform="rotate(6 89 839)"/>
+      <circle cx="54" cy="841" r="6" fill="#46180a"/><circle cx="72" cy="845" r="7" fill="#55200a"/>
+      <circle cx="92" cy="839" r="6" fill="#46180a"/><circle cx="110" cy="844" r="6.5" fill="#55200a"/>
+      <circle cx="56" cy="840" r="2.6" fill="#ff8a1e"/><circle cx="74" cy="844" r="3" fill="#ffb833"/>
+      <circle cx="94" cy="838" r="2.4" fill="#ff8a1e"/><circle cx="111" cy="843" r="2.8" fill="#ff7a1a"/>
+    </g>`;
+
+    // ── Forester wall props: trail map, axe, plaid coat ──────────────────────
+    const props = `
+    <g id="map" transform="translate(196,288) rotate(-2)">
+      <rect x="6" y="8" width="138" height="132" rx="4" fill="#000" opacity="0.22"/>
+      <path d="M 2 6 Q 22 0 44 4 Q 72 9 96 3 Q 118 -1 136 5 L 134 128 Q 112 135 88 130 Q 60 125 36 132 Q 16 136 4 129 Z" fill="#d9cba4" stroke="${INK}" stroke-width="2.2"/>
+      <path d="M 10 14 Q 34 10 62 14 T 128 12 M 12 118 Q 40 112 70 117 T 126 114" fill="none" stroke="#a4906a" stroke-width="1.4"/>
+      <path d="M 14 34 Q 40 26 62 34 T 118 30 M 18 56 Q 46 48 70 56 T 122 52 M 14 80 Q 44 72 72 80 T 124 76" fill="none" stroke="#b39d72" stroke-width="1.3"/>
+      <path d="M 8 96 Q 40 84 66 92 T 130 78" fill="none" stroke="#7d97b8" stroke-width="2.6"/>
+      <path d="M 14 112 Q 52 72 84 80 T 122 26" fill="none" stroke="#7a4a26" stroke-width="2.2" stroke-dasharray="6 5"/>
+      <path d="M 109 24 L 121 36 M 121 24 L 109 36" stroke="#b83232" stroke-width="4.4" stroke-linecap="round"/>
+      <rect x="24" y="98" width="12" height="9" fill="none" stroke="${INK}" stroke-width="1.8"/>
+      <path d="M 22 98 L 30 91 L 38 98" fill="none" stroke="${INK}" stroke-width="1.8"/>
+      <circle cx="112" cy="106" r="11" fill="none" stroke="${INK}" stroke-width="1.8"/>
+      <polygon points="112,98 116,108 112,106 108,108" fill="#b83232" stroke="${INK}" stroke-width="1"/>
+      <circle cx="112" cy="106" r="1.6" fill="${INK}"/>
+      ${[[4, 5], [134, 4], [5, 127], [133, 126]].map(([px, py]) => `<circle cx="${px}" cy="${py}" r="3.4" fill="#c23030" stroke="${INK}" stroke-width="1.2"/>`).join('')}
+    </g>
+    <g id="axe" transform="translate(218,476) rotate(-13)">
+      <rect x="4" y="4" width="106" height="14" rx="7" fill="#000" opacity="0.2"/>
+      <circle cx="24" cy="2" r="4.6" fill="#33231a" stroke="${INK}" stroke-width="1.8"/>
+      <circle cx="78" cy="0" r="4.6" fill="#33231a" stroke="${INK}" stroke-width="1.8"/>
+      <rect x="0" y="-6" width="104" height="12" rx="5" fill="#8c613e" stroke="${INK}" stroke-width="2.2"/>
+      <path d="M 8 -2 q 18 -3 36 0 M 54 2 q 16 -3 30 0" stroke="#6b4527" stroke-width="1.6" fill="none"/>
+      <rect x="80" y="-9" width="15" height="18" rx="3" fill="#4d5460" stroke="${INK}" stroke-width="1.8"/>
+      <path d="M 92 -26 C 120 -30 132 -17 132 0 C 132 17 120 30 92 26 L 96 0 Z" fill="#9aa4b2" stroke="${INK}" stroke-width="2.4"/>
+      <path d="M 127 -14 C 131 -5 131 5 127 14" fill="none" stroke="#d5dde8" stroke-width="2.6"/>
+      <path d="M 96 -22 C 116 -25 126 -15 127 -2" fill="none" stroke="#6d7684" stroke-width="2"/>
+    </g>
+    <g id="coat" transform="translate(330,556)">
+      <path d="M 2 12 C -22 20 -32 44 -34 78 L -36 232 Q -16 240 2 236 Q 20 240 38 232 L 36 78 C 34 44 24 20 2 12 Z" fill="#000" opacity="0.2" transform="translate(5 7)"/>
+      <path d="M -34 62 C -46 92 -48 150 -44 198 L -28 196 C -32 150 -30 102 -24 74 Z" fill="#7c211d" stroke="${INK}" stroke-width="2.2"/>
+      <path d="M 0 8 C -26 14 -36 40 -38 76 L -40 234 Q -20 242 0 238 Q 20 242 40 234 L 38 76 C 36 40 26 14 0 8 Z" fill="#8a2722" stroke="${INK}" stroke-width="2.6"/>
+      <path d="M -28 20 C -20 44 -14 60 -10 74 M 28 20 C 20 44 14 60 10 74" fill="none" stroke="${INK}" stroke-width="2"/>
+      ${[-26, -10, 6, 22].map(x => `<line x1="${x}" y1="30" x2="${x - 3}" y2="232" stroke="#4a1512" stroke-width="3"/>`).join('')}
+      ${[96, 132, 168, 204].map(y => `<line x1="-37" y1="${y}" x2="37" y2="${y}" stroke="#4a1512" stroke-width="3"/>`).join('')}
+      <polygon points="0,10 -12,32 12,32" fill="#4a1512" stroke="${INK}" stroke-width="1.8"/>
+      <circle cx="1" cy="102" r="2.6" fill="#2d1812"/><circle cx="1" cy="138" r="2.6" fill="#2d1812"/><circle cx="1" cy="174" r="2.6" fill="#2d1812"/>
+      <circle cx="0" cy="0" r="6" fill="#33231a" stroke="${INK}" stroke-width="2"/>
+    </g>`;
+
+    // ── Window: moonlit pine forest outside ──────────────────────────────────
+    const window_ = `
+    <g id="window">
+      <rect x="356" y="262" width="188" height="246" rx="3" fill="#4d331f" stroke="${INK}" stroke-width="3"/>
+      <rect x="366" y="272" width="168" height="226" fill="${lit('#4d331f')}" opacity="0.35"/>
+      <rect x="374" y="280" width="152" height="210" fill="url(#nightSky)"/>
+      <circle cx="452" cy="334" r="38" fill="#9fb4d8" opacity="0.16"/>
+      <circle cx="452" cy="334" r="21" fill="#e8ecf4"/>
+      <circle cx="445" cy="328" r="4" fill="#c9d2e2"/><circle cx="458" cy="340" r="3" fill="#c9d2e2"/>
+      <polygon points="392,490 414,392 436,490" fill="#18263e"/>
+      <polygon points="424,490 452,368 480,490" fill="#141f34"/>
+      <polygon points="470,490 498,384 526,490" fill="#18263e"/>
+      <polygon points="380,490 402,420 424,490" fill="#0b1524"/>
+      <polygon points="440,490 470,404 500,490" fill="#0b1524"/>
+      <polygon points="492,490 518,424 544,490" fill="#0b1524"/>
+      <rect x="374" y="428" width="152" height="24" fill="#233252" opacity="0.3"/>
+      <rect x="444" y="280" width="9" height="210" fill="#4d331f" stroke="${INK}" stroke-width="1.4"/>
+      <rect x="374" y="342" width="152" height="9" fill="#4d331f" stroke="${INK}" stroke-width="1.4"/>
+      <rect x="374" y="410" width="152" height="9" fill="#4d331f" stroke="${INK}" stroke-width="1.4"/>
+      <rect x="348" y="492" width="204" height="20" rx="2" fill="#5a3d28" stroke="${INK}" stroke-width="2.6"/>
+      <line x1="350" y1="495" x2="550" y2="495" stroke="${lit('#5a3d28')}" stroke-width="2.2" opacity="0.7"/>
+      <ellipse cx="545" cy="502" rx="5" ry="8" fill="#7a5738" stroke="${INK}" stroke-width="1.6"/>
+      <polygon points="366,468 398,468 402,492 362,492" fill="#8a4a2a" stroke="${INK}" stroke-width="2"/>
+      <polygon points="382,436 366,470 398,470" fill="#2c5a3a" stroke="${INK}" stroke-width="1.8"/>
+      <polygon points="382,420 370,450 394,450" fill="#356b46" stroke="${INK}" stroke-width="1.8"/>
+      <polygon points="382,406 374,430 390,430" fill="#2c5a3a" stroke="${INK}" stroke-width="1.8"/>
+    </g>`;
+
+    // ── Door casing + horseshoe (the door itself is a separate sprite) ───────
+    const doorArea = `
+    <g id="doorCasing">
+      <rect x="538" y="296" width="182" height="576" fill="#51341f" stroke="${INK}" stroke-width="3.2"/>
+      <rect x="538" y="296" width="182" height="12" fill="${lit('#51341f')}" opacity="0.5"/>
+      <rect x="544" y="308" width="26" height="556" fill="#402a18" stroke="${INK}" stroke-width="2.2"/>
+      <rect x="688" y="308" width="26" height="556" fill="#402a18" stroke="${INK}" stroke-width="2.2"/>
+      <rect x="544" y="308" width="170" height="26" fill="#402a18" stroke="${INK}" stroke-width="2.2"/>
+      <rect x="566" y="422" width="136" height="440" fill="#181009"/>
+      <rect x="560" y="856" width="148" height="16" fill="#3a2517" stroke="${INK}" stroke-width="2.2"/>
+      <!-- horseshoe above the door -->
+      <path d="M 617 276 A 13 13 0 1 1 641 276" fill="none" stroke="#6a7382" stroke-width="7" stroke-linecap="round"/>
+      <circle cx="617" cy="272" r="1.7" fill="#3a4048"/><circle cx="629" cy="264" r="1.7" fill="#3a4048"/><circle cx="641" cy="272" r="1.7" fill="#3a4048"/>
+      <!-- soft shadow where the door sprite stands on the floor -->
+      <ellipse cx="634" cy="952" rx="86" ry="13" fill="#0b1020" opacity="0.32"/>
+      <!-- cool draft light under the door -->
+      <rect x="574" y="946" width="122" height="6" fill="#8aa8cc" opacity="0.3"/>
+      <rect x="566" y="942" width="138" height="14" fill="#8aa8cc" opacity="0.1"/>
+    </g>`;
+
+    // ── Rustic table with lantern and mug ─────────────────────────────────────
+    const table = `
+    <g id="table">
+      <ellipse cx="185" cy="986" rx="96" ry="13" fill="#0b1020" opacity="0.3"/>
+      <circle cx="186" cy="826" r="30" fill="url(#lampHalo)"/>
+      <polygon points="102,846 266,846 276,872 92,872" fill="#6d4b30" stroke="${INK}" stroke-width="2.6"/>
+      <line x1="104" y1="850" x2="264" y2="850" stroke="${lit('#6d4b30')}" stroke-width="2.2" opacity="0.7"/>
+      <rect x="96" y="872" width="172" height="14" fill="#4d331f" stroke="${INK}" stroke-width="2.2"/>
+      <rect x="128" y="886" width="13" height="80" fill="#43291a" stroke="${INK}" stroke-width="2"/>
+      <rect x="224" y="886" width="13" height="80" fill="#43291a" stroke="${INK}" stroke-width="2"/>
+      <rect x="104" y="886" width="14" height="98" fill="#54371f" stroke="${INK}" stroke-width="2.2"/>
+      <rect x="244" y="886" width="14" height="98" fill="#54371f" stroke="${INK}" stroke-width="2.2"/>
+      <rect x="118" y="938" width="126" height="8" fill="#4d331f" stroke="${INK}" stroke-width="1.8"/>
+      <!-- lantern -->
+      <path d="M 172 846 L 174 812 Q 186 804 198 812 L 200 846 Z" fill="#ffd98a" stroke="${INK}" stroke-width="2.2"/>
+      <ellipse cx="186" cy="828" rx="7" ry="10" fill="#fff3c4"/>
+      <polygon points="172,814 186,796 200,814" fill="#2b2e35" stroke="${INK}" stroke-width="2"/>
+      <path d="M 178 798 Q 186 788 194 798" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>
+      <ellipse cx="186" cy="846" rx="16" ry="5" fill="#2b2e35" stroke="${INK}" stroke-width="2"/>
+      <line x1="176" y1="818" x2="176" y2="842" stroke="#fff8dd" stroke-width="1.6" opacity="0.8"/>
+      <!-- tin mug -->
+      <rect x="128" y="830" width="22" height="17" rx="3" fill="#7a8694" stroke="${INK}" stroke-width="2.2"/>
+      <ellipse cx="139" cy="831" rx="10" ry="3" fill="#4d5460" stroke="${INK}" stroke-width="1.6"/>
+      <circle cx="152" cy="838" r="5.4" fill="none" stroke="${INK}" stroke-width="2.4"/>
+    </g>`;
+
+    // ── Log basket under the window ───────────────────────────────────────────
+    const basket = `
+    <g id="basket">
+      <ellipse cx="424" cy="1026" rx="52" ry="10" fill="#0b1020" opacity="0.28"/>
+      <g transform="rotate(-28 400 938)"><rect x="391" y="926" width="18" height="62" rx="7" fill="#6d4b30" stroke="${INK}" stroke-width="2"/><ellipse cx="400" cy="929" rx="9" ry="6" fill="#8a6a48" stroke="${INK}" stroke-width="1.8"/><path d="M 395 929 q 5 -3 10 0 M 400 925 v 8" stroke="#3a2517" stroke-width="1.2" fill="none"/></g>
+      <g transform="rotate(6 428 934)"><rect x="419" y="920" width="18" height="68" rx="7" fill="#5f4128" stroke="${INK}" stroke-width="2"/><ellipse cx="428" cy="923" rx="9" ry="6" fill="#7a5738" stroke="${INK}" stroke-width="1.8"/><path d="M 423 923 q 5 -3 10 0 M 428 919 v 8" stroke="#3a2517" stroke-width="1.2" fill="none"/></g>
+      <g transform="rotate(30 456 940)"><rect x="447" y="928" width="18" height="60" rx="7" fill="#684831" stroke="${INK}" stroke-width="2"/><ellipse cx="456" cy="931" rx="9" ry="6" fill="#8a6a48" stroke="${INK}" stroke-width="1.8"/><path d="M 451 931 q 5 -3 10 0 M 456 927 v 8" stroke="#3a2517" stroke-width="1.2" fill="none"/></g>
+      <path d="M 382 952 L 390 1016 Q 424 1032 458 1016 L 466 952 Q 424 964 382 952 Z" fill="#8a6134" stroke="${INK}" stroke-width="2.4"/>
+      <path d="M 388 972 Q 424 982 460 972 M 390 992 Q 424 1002 458 992" fill="none" stroke="#6b4527" stroke-width="2.2"/>
+      <ellipse cx="424" cy="953" rx="42" ry="11" fill="#a3793f" stroke="${INK}" stroke-width="2.2"/>
+      <ellipse cx="424" cy="953" rx="32" ry="7" fill="#2e1c0d"/>
+    </g>`;
+
     return `
     <defs>
-      <linearGradient id="wallLogs" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#2a1c12"/>
-        <stop offset="50%" stop-color="#3c281a"/>
-        <stop offset="100%" stop-color="#24170e"/>
-      </linearGradient>
-      <linearGradient id="hearthFireGlow" cx="0.15" cy="0.65" r="0.6" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#ffb84d" stop-opacity="0.55"/>
-        <stop offset="40%" stop-color="#e65c00" stop-opacity="0.25"/>
-        <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
-      </linearGradient>
-      <radialGradient id="nightWin" cx="0.5" cy="0.4" r="0.6">
-        <stop offset="0%" stop-color="#141c2c"/>
-        <stop offset="70%" stop-color="#0d121d"/>
-        <stop offset="100%" stop-color="#05080e"/>
+      <radialGradient id="boxGlow" cx="0.5" cy="0.85" r="0.75">
+        <stop offset="0%" stop-color="#ff8a1e" stop-opacity="0.65"/>
+        <stop offset="55%" stop-color="#7a2600" stop-opacity="0.35"/>
+        <stop offset="100%" stop-color="#1a0800" stop-opacity="0"/>
       </radialGradient>
-      <radialGradient id="roomVig" cx="0.5" cy="0.5" r="0.7">
-        <stop offset="45%" stop-color="#000" stop-opacity="0"/>
-        <stop offset="100%" stop-color="#050810" stop-opacity="0.75"/>
+      <radialGradient id="lampHalo" cx="0.5" cy="0.5" r="0.5">
+        <stop offset="0%" stop-color="#ffca66" stop-opacity="0.55"/>
+        <stop offset="100%" stop-color="#ffca66" stop-opacity="0"/>
       </radialGradient>
-      <linearGradient id="floorPlank" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0%" stop-color="#553a25"/>
-        <stop offset="50%" stop-color="#694830"/>
-        <stop offset="100%" stop-color="#462f1e"/>
+      <linearGradient id="nightSky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#1b2942"/>
+        <stop offset="60%" stop-color="#101a2c"/>
+        <stop offset="100%" stop-color="#0a101c"/>
       </linearGradient>
     </defs>
 
-    <!-- Wall background -->
+    <!-- walls -->
     <rect width="720" height="1280" fill="#2d1d13"/>
+    ${logs}
+    <!-- ceiling beams -->
+    <rect x="-8" y="0" width="736" height="46" fill="#4a3322" stroke="${INK}" stroke-width="2.4"/>
+    <rect x="-8" y="38" width="736" height="8" fill="${shd('#4a3322')}" opacity="0.7"/>
+    <rect x="-8" y="116" width="736" height="30" fill="#3c2a1b" stroke="${INK}" stroke-width="2.2"/>
+    <rect x="-8" y="142" width="736" height="6" fill="#1c1009"/>
+    ${logEnds}
 
-    <!-- Horizontal Timber Logs on walls -->
-    ${[120, 200, 280, 360, 440, 520, 600, 680, 760, 840].map(y => `
-      <rect x="0" y="${y-78}" width="720" height="76" fill="url(#wallLogs)"/>
-      <line x1="0" y1="${y-2}" x2="720" y2="${y-2}" stroke="${INK}" stroke-width="3"/>
-      <line x1="0" y1="${y-76}" x2="720" y2="${y-76}" stroke="#523927" stroke-width="1.8" opacity="0.5"/>
-    `).join('')}
+    <!-- floor -->
+    ${floor}
+    <rect x="-8" y="848" width="736" height="26" fill="#3a2517" stroke="${INK}" stroke-width="2.4"/>
+    <line x1="-8" y1="852" x2="728" y2="852" stroke="${lit('#3a2517')}" stroke-width="2" opacity="0.6"/>
+    ${rug}
 
-    <!-- Floor Perspective (from y=860 down to y=1280) -->
-    <polygon points="0,860 720,860 720,1280 0,1280" fill="#4d3421"/>
-    <!-- Floor planks converging -->
-    ${[-4, -2, 0, 2, 4, 6, 8, 10, 12, 14, 16].map(i => {
-        const xTop = 360 + i * 50;
-        const xBot = 360 + i * 95;
-        return `
-          <line x1="${xTop}" y1="860" x2="${xBot}" y2="1280" stroke="${INK}" stroke-width="2.5"/>
-          <line x1="${xTop + 2}" y1="860" x2="${xBot + 3}" y2="1280" stroke="#755034" stroke-width="1.2" opacity="0.45"/>
-        `;
-    }).join('')}
-    <!-- Baseboard trim -->
-    <rect x="0" y="852" width="720" height="14" fill="#3a2517" stroke="${INK}" stroke-width="2"/>
+    ${fireplace}
+    ${props}
+    ${window_}
+    ${doorArea}
+    ${table}
+    ${basket}
 
-    <!-- LEFT: Stone Fireplace with chimney breast -->
-    <g id="fireplace">
-      <!-- Chimney breast going up -->
-      <rect x="0" y="160" width="170" height="700" fill="#383d47" stroke="${INK}" stroke-width="3"/>
-      <!-- Stone texture blocks -->
-      ${[
-        [15, 200, 48, 26], [75, 204, 55, 24], [25, 240, 62, 28], [98, 244, 45, 25],
-        [12, 300, 56, 30], [80, 310, 60, 28], [20, 370, 68, 32], [100, 380, 52, 28],
-        [15, 450, 60, 30], [88, 460, 58, 30], [25, 540, 54, 28], [92, 550, 56, 28]
-      ].map(([x, y, w, h]) => `
-        <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="#4a515e" stroke="${INK}" stroke-width="1.5"/>
-        <line x1="${x+2}" y1="${y+2}" x2="${x+w-2}" y2="${y+2}" stroke="#656e7e" stroke-width="1.2" opacity="0.6"/>
-      `).join('')}
-
-      <!-- Heavy Wooden Mantel Shelf -->
-      <rect x="0" y="580" width="195" height="24" rx="3" fill="#5c3f2b" stroke="${INK}" stroke-width="2.6"/>
-      <!-- Iron kettle on mantel -->
-      <ellipse cx="60" cy="576" rx="14" ry="5" fill="#1b1c20" stroke="${INK}" stroke-width="1.8"/>
-      <path d="M46 576 C46 560 74 560 74 576 Z" fill="#222328" stroke="${INK}" stroke-width="1.8"/>
-      <path d="M43 568 Q38 560 48 556" fill="none" stroke="#222328" stroke-width="2.5" stroke-linecap="round"/>
-      <line x1="74" y1="570" x2="80" y2="564" stroke="#222328" stroke-width="2.8" stroke-linecap="round"/>
-
-      <!-- Fireplace arched hearth opening -->
-      <path d="M15 852 L15 670 Q75 635 145 670 L145 852 Z" fill="#161313" stroke="${INK}" stroke-width="3"/>
-      <!-- Glowing coals & log grate inside -->
-      <ellipse cx="78" cy="840" rx="48" ry="12" fill="#2d1105"/>
-      <!-- Burning firewood logs -->
-      <path d="M38 842 L112 826 L118 834 L42 850 Z" fill="#4d2f19" stroke="${INK}" stroke-width="1.6"/>
-      <path d="M48 828 L108 846 L104 852 L42 834 Z" fill="#3b2210" stroke="${INK}" stroke-width="1.6"/>
-      <!-- Glowing embers -->
-      <ellipse cx="78" cy="838" rx="34" ry="8" fill="#e64c00"/>
-      <ellipse cx="78" cy="838" rx="22" ry="5" fill="#ffb833"/>
-    </g>
-
-    <!-- CENTER-LEFT: Forester Wall Props -->
-    <g id="foresterProps">
-      <!-- Hand-drawn trail map pinned to log wall -->
-      <polygon points="215,310 325,302 328,415 212,420" fill="#d9cfb4" stroke="${INK}" stroke-width="2.2"/>
-      <!-- map drawing lines -->
-      <path d="M230 330 Q270 325 310 335" stroke="#7a5538" stroke-width="2" fill="none"/>
-      <path d="M245 350 Q280 375 295 400" stroke="#486882" stroke-width="2.2" fill="none"/>
-      <circle cx="280" cy="365" r="4" fill="#a83232" stroke="${INK}" stroke-width="1"/>
-      <text x="288" y="370" font-family="Arial" font-size="10" font-weight="bold" fill="#3a2517">CABIN</text>
-      <!-- pin tacks -->
-      <circle cx="220" cy="312" r="3" fill="#b83232" stroke="${INK}" stroke-width="1"/>
-      <circle cx="320" cy="305" r="3" fill="#b83232" stroke="${INK}" stroke-width="1"/>
-
-      <!-- Forester Axe mounted on wooden pegs -->
-      <g transform="translate(230, 480) rotate(-12)">
-        <!-- wooden handle -->
-        <rect x="0" y="0" width="115" height="10" rx="3" fill="#8c613e" stroke="${INK}" stroke-width="2"/>
-        <!-- axe steel head -->
-        <path d="M95 -12 L124 -20 C128 4 128 16 124 30 L95 22 Z" fill="#7a8594" stroke="${INK}" stroke-width="2.2"/>
-        <path d="M120 -15 C124 4 124 16 120 25" stroke="#c0cddb" stroke-width="2" fill="none"/>
-        <rect x="94" y="-8" width="14" height="26" rx="2" fill="#4d5460" stroke="${INK}" stroke-width="1.8"/>
-      </g>
-
-      <!-- Hanging Forester Flannel Coat on wall peg -->
-      <g id="coat">
-        <circle cx="320" cy="565" r="5" fill="#3a2517" stroke="${INK}" stroke-width="2"/>
-        <!-- Red/black checkered heavy wool jacket hanging -->
-        <path d="M316 570 C290 595 285 710 292 780 L350 780 C358 710 350 595 324 570 Z" fill="#8a2722" stroke="${INK}" stroke-width="2.5"/>
-        <path d="M305 600 L305 778" stroke="#4a1512" stroke-width="2.5"/>
-        <path d="M335 600 L335 778" stroke="#4a1512" stroke-width="2.5"/>
-        <path d="M290 650 L352 650" stroke="#4a1512" stroke-width="2.5"/>
-        <path d="M290 710 L352 710" stroke="#4a1512" stroke-width="2.5"/>
-        <!-- collar -->
-        <polygon points="320,572 308,595 332,595" fill="#4a1512" stroke="${INK}" stroke-width="1.8"/>
-      </g>
-
-      <!-- Small forester wooden table on left floor -->
-      <g id="table">
-        <polygon points="120,845 250,845 265,885 105,885" fill="#694931" stroke="${INK}" stroke-width="2.5"/>
-        <rect x="105" y="885" width="160" height="12" fill="#4d3420" stroke="${INK}" stroke-width="2"/>
-        <!-- table legs -->
-        <rect x="115" y="897" width="12" height="90" fill="#3d2716" stroke="${INK}" stroke-width="2"/>
-        <rect x="240" y="897" width="12" height="90" fill="#3d2716" stroke="${INK}" stroke-width="2"/>
-        <!-- Lantern on table -->
-        <rect x="175" y="815" width="22" height="30" rx="3" fill="#ffb833" stroke="${INK}" stroke-width="2"/>
-        <rect x="179" y="820" width="14" height="18" fill="#fff5cc"/>
-        <polygon points="186,808 172,815 200,815" fill="#2d333e" stroke="${INK}" stroke-width="1.8"/>
-      </g>
-    </g>
-
-    <!-- CENTER-RIGHT: Mullioned Window showing dark misty forest -->
-    <g id="window">
-      <!-- Exterior deep frame -->
-      <rect x="365" y="270" width="170" height="230" rx="4" fill="#25170d" stroke="${INK}" stroke-width="3.5"/>
-      <!-- Night sky & pines view -->
-      <rect x="372" y="277" width="156" height="216" rx="2" fill="url(#nightWin)"/>
-      <!-- Pine silhouettes outside in moon haze -->
-      <polygon points="410,380 430,320 450,380" fill="#080c14"/>
-      <polygon points="405,420 430,350 455,420" fill="#080c14"/>
-      <polygon points="450,400 480,310 510,400" fill="#05080e"/>
-      <polygon points="440,450 480,340 520,450" fill="#05080e"/>
-      <!-- Window mullions (wooden 2x3 panes) -->
-      <line x1="450" y1="277" x2="450" y2="493" stroke="#25170d" stroke-width="5"/>
-      <line x1="372" y1="350" x2="528" y2="350" stroke="#25170d" stroke-width="4.5"/>
-      <line x1="372" y1="420" x2="528" y2="420" stroke="#25170d" stroke-width="4.5"/>
-      <!-- Window sill -->
-      <rect x="358" y="497" width="184" height="14" rx="2" fill="#4d321d" stroke="${INK}" stroke-width="2.5"/>
-    </g>
-
-    <!-- RIGHT: Heavy Wooden Forester Door Frame -->
-    <g id="doorFrame">
-      <!-- Solid timber door casing -->
-      <rect x="560" y="320" width="148" height="540" fill="#362215" stroke="${INK}" stroke-width="4"/>
-      <!-- Recessed door opening -->
-      <rect x="572" y="334" width="124" height="518" fill="#180e08"/>
-    </g>
-
-    <!-- Fireplace Warm Lighting Pool (Overlay) -->
-    <rect width="720" height="1280" fill="url(#hearthFireGlow)" pointer-events="none"/>
-
-    <!-- Vignette for deep cinematic atmosphere -->
-    <rect width="720" height="1280" fill="url(#roomVig)" pointer-events="none"/>
-    `;
+    <!-- lighting: warm wash from the hearth -->
+    <rect width="720" height="1280" fill="url(#fireWash)"/>
+    <!-- cool moon spill from the window -->
+    <polygon points="392,506 508,506 568,1120 330,1120" fill="#6f8fc0" opacity="0.12"/>
+    <polygon points="396,506 504,506 508,556 392,556" fill="#8aa8cc" opacity="0.1"/>
+    <polygon points="508,300 720,340 720,860 590,860 508,510" fill="#4a6a9a" opacity="0.07"/>
+    <!-- vignette -->
+    <rect width="720" height="1280" fill="url(#roomVig)"/>
+    <defs>
+      <radialGradient id="fireWash" cx="0.21" cy="0.62" r="0.55">
+        <stop offset="0%" stop-color="#ffc266" stop-opacity="0.34"/>
+        <stop offset="45%" stop-color="#e6620a" stop-opacity="0.16"/>
+        <stop offset="78%" stop-color="#e6620a" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="roomVig" cx="0.5" cy="0.5" r="0.72">
+        <stop offset="48%" stop-color="#050810" stop-opacity="0"/>
+        <stop offset="100%" stop-color="#050810" stop-opacity="0.6"/>
+      </radialGradient>
+    </defs>`;
 }
 
 sprite('cabin_room', 720, 1280, 1, buildCabinRoom());
@@ -437,46 +609,290 @@ sprite('cabin_room', 720, 1280, 1, buildCabinRoom());
 // ══════════════════════════════════════════════════════════════════════════════
 // DOOR & BOLT MECHANISM
 // ══════════════════════════════════════════════════════════════════════════════
-// Heavy wooden cabin door with diagonal bracing and iron bolt
+// Heavy plank door with iron strap hinges, ring handle and a sliding bolt.
+// bolted=true  -> bar slid into the jamb (scene start, Tom shoves it home)
+// bolted=false -> bar retracted (door still shut, not yet latched)
 function buildDoor(bolted) {
-    // 130 x 520 door panel
+    const grain = [14, 46, 78, 108].map(x => `
+      <path d="M ${x} 12 q 5 130 -3 250 M ${x + 9} 280 q -5 120 3 230" stroke="#3a2517" stroke-width="1.5" fill="none" opacity="0.55"/>`).join('');
+    const boltX = bolted ? 8 : 58;
     return `
-    <rect x="2" y="2" width="126" height="516" rx="3" fill="#523825" stroke="${INK}" stroke-width="3"/>
-    <!-- vertical plank seams -->
-    <line x1="44" y1="2" x2="44" y2="518" stroke="${INK}" stroke-width="2.5"/>
-    <line x1="86" y1="2" x2="86" y2="518" stroke="${INK}" stroke-width="2.5"/>
-    <!-- heavy z-bracing planks -->
-    <rect x="6" y="20" width="118" height="24" rx="2" fill="#432c1c" stroke="${INK}" stroke-width="2.2"/>
-    <rect x="6" y="470" width="118" height="24" rx="2" fill="#432c1c" stroke="${INK}" stroke-width="2.2"/>
-    <polygon points="12,470 28,470 120,44 104,44" fill="#432c1c" stroke="${INK}" stroke-width="2"/>
-
-    <!-- Heavy iron bolt sliding latch -->
-    <g id="bolt" transform="translate(10, 270)">
-      <!-- backing plate -->
-      <rect x="0" y="0" width="105" height="34" rx="3" fill="#2d323a" stroke="${INK}" stroke-width="2"/>
-      <!-- iron guide brackets -->
-      <rect x="18" y="-4" width="12" height="42" rx="2" fill="#1b1d22" stroke="${INK}" stroke-width="1.8"/>
-      <rect x="58" y="-4" width="12" height="42" rx="2" fill="#1b1d22" stroke="${INK}" stroke-width="1.8"/>
-      <!-- catch on door frame (left side) -->
-      <rect x="-14" y="-4" width="14" height="42" rx="2" fill="#1b1d22" stroke="${INK}" stroke-width="2"/>
-
-      ${bolted ? `
-        <!-- BOLTED: solid iron bar slid into the catch on the frame -->
-        <rect x="-10" y="8" width="95" height="18" rx="3" fill="#484f5c" stroke="${INK}" stroke-width="2.2"/>
-        <line x1="-8" y1="12" x2="80" y2="12" stroke="#8793a8" stroke-width="1.5"/>
-        <!-- handle knob turned down into locking slot -->
-        <circle cx="72" cy="17" r="7" fill="#c49339" stroke="${INK}" stroke-width="1.8"/>
-      ` : `
-        <!-- UNBOLTED: iron bar pulled back right, open -->
-        <rect x="16" y="8" width="85" height="18" rx="3" fill="#484f5c" stroke="${INK}" stroke-width="2.2"/>
-        <line x1="18" y1="12" x2="95" y2="12" stroke="#8793a8" stroke-width="1.5"/>
-        <circle cx="82" cy="17" r="7" fill="#c49339" stroke="${INK}" stroke-width="1.8"/>
-      `}
+    <rect x="2" y="2" width="126" height="516" rx="4" fill="#553a25" stroke="${INK}" stroke-width="3"/>
+    <rect x="2" y="2" width="126" height="516" rx="4" fill="none" stroke="${lit('#553a25')}" stroke-width="1.6" opacity="0.5" transform="translate(0 3)"/>
+    ${[36, 68, 100].map(x => `<line x1="${x}" y1="4" x2="${x}" y2="516" stroke="${INK}" stroke-width="2.4"/>`).join('')}
+    ${grain}
+    <!-- Z bracing -->
+    <rect x="6" y="22" width="118" height="26" rx="3" fill="#43291a" stroke="${INK}" stroke-width="2.2"/>
+    <rect x="6" y="468" width="118" height="26" rx="3" fill="#43291a" stroke="${INK}" stroke-width="2.2"/>
+    <polygon points="14,468 34,468 118,48 98,48" fill="#43291a" stroke="${INK}" stroke-width="2"/>
+    <path d="M 12 30 h 106 M 12 476 h 106" stroke="${lit('#43291a')}" stroke-width="2" opacity="0.5"/>
+    <!-- strap hinges on the jamb side -->
+    ${[[10, 64], [10, 428]].map(([hx, hy]) => `
+      <rect x="${hx - 4}" y="${hy - 14}" width="12" height="28" rx="2" fill="#2d323a" stroke="${INK}" stroke-width="1.8"/>
+      <rect x="${hx}" y="${hy - 7}" width="34" height="14" rx="6" fill="#2d323a" stroke="${INK}" stroke-width="1.8"/>
+      <circle cx="${hx + 2}" cy="${hy - 8}" r="2" fill="#565d68"/><circle cx="${hx + 2}" cy="${hy + 8}" r="2" fill="#565d68"/>
+      <circle cx="${hx + 26}" cy="${hy}" r="2.4" fill="#565d68"/>`).join('')}
+    <!-- bolt keep plate on the jamb -->
+    <rect x="2" y="252" width="10" height="30" fill="#2d323a" stroke="${INK}" stroke-width="1.6"/>
+    <!-- sliding bolt -->
+    <g transform="translate(${boltX},258)">
+      <rect x="0" y="0" width="66" height="16" rx="4" fill="#394049" stroke="${INK}" stroke-width="2"/>
+      <rect x="4" y="3" width="58" height="4" rx="2" fill="#565d68" opacity="0.7"/>
+      <circle cx="52" cy="8" r="7" fill="#565d68" stroke="${INK}" stroke-width="2"/>
     </g>
-    `;
+    <rect x="20" y="254" width="10" height="24" fill="#2d323a" stroke="${INK}" stroke-width="1.6"/>
+    <rect x="66" y="254" width="10" height="24" fill="#2d323a" stroke="${INK}" stroke-width="1.6"/>
+    <!-- ring handle -->
+    <circle cx="88" cy="330" r="6" fill="#2d323a" stroke="${INK}" stroke-width="1.8"/>
+    <circle cx="88" cy="352" r="14" fill="none" stroke="#2d323a" stroke-width="5"/>
+    <circle cx="88" cy="352" r="14" fill="none" stroke="${INK}" stroke-width="1.6"/>
+    <!-- keyhole -->
+    <circle cx="88" cy="302" r="3.4" fill="#14171c" stroke="${INK}" stroke-width="1.4"/>
+    <path d="M 88 304 l -2.4 8 h 4.8 Z" fill="#14171c" stroke="${INK}" stroke-width="1.2"/>
+    <!-- warm rim from the hearth / cool shade on the far edge -->
+    <rect x="2" y="2" width="7" height="516" fill="#ff9a3c" opacity="0.22"/>
+    <rect x="119" y="2" width="9" height="516" fill="#0b1020" opacity="0.35"/>
+    <!-- worn kick plate -->
+    <rect x="8" y="474" width="114" height="40" rx="4" fill="#2d323a" stroke="${INK}" stroke-width="2" opacity="0.9"/>
+    <line x1="14" y1="482" x2="116" y2="482" stroke="#565d68" stroke-width="1.6" opacity="0.6"/>
+    <!-- bottom shadow -->
+    <rect x="4" y="508" width="122" height="10" rx="4" fill="#0b1020" opacity="0.5"/>`;
 }
 sprite('cabin_door_open', 130, 520, 1.5, buildDoor(false));
 sprite('cabin_door_closed', 130, 520, 1.5, buildDoor(true));
+
+// ══════════════════════════════════════════════════════════════════════════════
+// TOM — INTERIOR POSES
+// ══════════════════════════════════════════════════════════════════════════════
+// Front/three-quarter model matching the Level 1 hero (docs/art_style.md):
+// chunky rounded masses, ink outlines, toon shading lit from upper-left.
+
+// Head drawn facing the viewer, slight down-tilt. mood: 'pant_in' | 'pant_out'
+// | 'flinch' | 'grit'. sz = scale.
+function tomHeadF(mood, rot = 0, hx = 0, hy = 0) {
+    const wide = mood === 'flinch' || mood === 'grit';
+    const lid = (mood === 'pant_in' || mood === 'pant_out');
+    const eyeRy = wide ? 12 : 11, irisR = wide ? 3.4 : 4.6;
+    const irisDY = wide ? 0 : 2.2;
+    const browLift = mood === 'flinch' ? -9 : (mood === 'grit' ? -5 : 3);
+    const mouth = {
+        pant_in: `<ellipse cx="0" cy="21" rx="10.5" ry="8.5" fill="#3a1010" stroke="${INK}" stroke-width="2.2"/><ellipse cx="0.5" cy="24" rx="6" ry="3.6" fill="#e0606b"/>`,
+        pant_out: `<ellipse cx="0" cy="20" rx="8.5" ry="6.5" fill="#3a1010" stroke="${INK}" stroke-width="2.2"/><ellipse cx="0.5" cy="22.5" rx="5" ry="3" fill="#e0606b"/>`,
+        flinch: `<rect x="-9" y="16.5" width="18" height="7" rx="3.4" fill="#fff" stroke="${INK}" stroke-width="2"/><line x1="-7" y1="20" x2="7" y2="20" stroke="${INK}" stroke-width="1.3"/>`,
+        grit: `<rect x="-9.5" y="16" width="19" height="8" rx="3.6" fill="#fff" stroke="${INK}" stroke-width="2.2"/><line x1="-7.5" y1="20" x2="7.5" y2="20" stroke="${INK}" stroke-width="1.4"/>`
+    }[mood];
+    const sweat = (mood === 'pant_in' || mood === 'flinch' || mood === 'grit') ? `
+      <path d="M 34 -14 q 4.5 9 2.5 12.5 q -3 3.5 -5.5 -0.5 q -1 -4.5 3 -12 Z" fill="#bfe4ff" stroke="#3a6a8a" stroke-width="1.2"/>
+      <path d="M -36 -6 q 4 8 2 11 q -3 3 -5 -0.5 q -1 -4 3 -10.5 Z" fill="#bfe4ff" stroke="#3a6a8a" stroke-width="1.2"/>` : '';
+    return `
+    <g transform="translate(${hx} ${hy}) rotate(${rot})">
+      <!-- back hair -->
+      <ellipse cx="2" cy="-22" rx="43" ry="32" fill="${HAIR}" stroke="${INK}" stroke-width="2.4"/>
+      <circle cx="-36" cy="-16" r="13" fill="${HAIR}" stroke="${INK}" stroke-width="2.2"/>
+      <circle cx="38" cy="-14" r="13" fill="${HAIR}" stroke="${INK}" stroke-width="2.2"/>
+      <!-- ears -->
+      <ellipse cx="-41" cy="2" rx="7.5" ry="10.5" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+      <ellipse cx="41" cy="2" rx="7.5" ry="10.5" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+      <path d="M -42 0 q 3 3 0 6 M 42 0 q -3 3 0 6" stroke="${SKIN_D}" stroke-width="1.6" fill="none"/>
+      <!-- face -->
+      <ellipse cx="0" cy="0" rx="40" ry="43" fill="${SKIN}" stroke="${INK}" stroke-width="2.6"/>
+      <path d="M -34 20 Q 0 46 34 20 Q 22 40 0 41 Q -22 40 -34 20 Z" fill="${SKIN_D}" opacity="0.38"/>
+      <ellipse cx="-22" cy="10" rx="8.5" ry="5" fill="#f07060" opacity="0.35"/>
+      <ellipse cx="22" cy="10" rx="8.5" ry="5" fill="#f07060" opacity="0.35"/>
+      <!-- eyes -->
+      ${[[-16], [16]].map(([ex]) => `
+        <ellipse cx="${ex}" cy="-4" rx="10" ry="${eyeRy}" fill="#fff" stroke="${INK}" stroke-width="2.2"/>
+        <circle cx="${ex + (lid ? 0 : 0.5)}" cy="${-4 + irisDY}" r="${irisR}" fill="#4d2f19"/>
+        <circle cx="${ex + 2}" cy="${-6 + irisDY}" r="1.7" fill="#fff"/>
+        ${lid ? `<path d="M ${ex - 10.5} -8 Q ${ex} -1 ${ex + 10.5} -8 L ${ex + 10.5} -15 L ${ex - 10.5} -15 Z" fill="${SKIN}" stroke="${INK}" stroke-width="1.8"/>
+                 <path d="M ${ex - 8} ${8 + (mood === 'pant_in' ? 2 : 0)} Q ${ex} ${11 + (mood === 'pant_in' ? 2 : 0)} ${ex + 8} ${8 + (mood === 'pant_in' ? 2 : 0)}" fill="none" stroke="${SKIN_D}" stroke-width="1.6"/>` : ''}`).join('')}
+      <!-- brows -->
+      <path d="M -27 -19 Q -16 ${-15 + browLift} -5 -18" fill="none" stroke="${HAIR_D}" stroke-width="4.6" stroke-linecap="round"/>
+      <path d="M 5 -18 Q 16 ${-15 + browLift} 27 -19" fill="none" stroke="${HAIR_D}" stroke-width="4.6" stroke-linecap="round"/>
+      <!-- nose -->
+      <path d="M 1 4 Q -1 10 3 11.5" fill="none" stroke="${SKIN_D}" stroke-width="2.6" stroke-linecap="round"/>
+      <!-- mouth -->
+      ${mouth}
+      ${sweat}
+      <!-- fringe curls on the forehead -->
+      <circle cx="-26" cy="-32" r="12" fill="${HAIR}" stroke="${INK}" stroke-width="2.2"/>
+      <circle cx="-9" cy="-39" r="13" fill="${HAIR}" stroke="${INK}" stroke-width="2.2"/>
+      <circle cx="9" cy="-39" r="13" fill="${HAIR}" stroke="${INK}" stroke-width="2.2"/>
+      <circle cx="26" cy="-32" r="12" fill="${HAIR}" stroke="${INK}" stroke-width="2.2"/>
+      <path d="M -30 -34 q 6 -5 12 -2 M -4 -42 q 6 -4 12 -1 M 12 -40 q 6 -3 11 1" fill="none" stroke="${HAIR_L}" stroke-width="2.2" stroke-linecap="round"/>
+      <!-- headband with knot and tails -->
+      <path d="M -39 -14 Q 0 -30 39 -14" fill="none" stroke="${INK}" stroke-width="14.5" stroke-linecap="round"/>
+      <path d="M -39 -14 Q 0 -30 39 -14" fill="none" stroke="${HEADBAND}" stroke-width="10" stroke-linecap="round"/>
+      <path d="M -36 -17 Q 0 -31 36 -17" fill="none" stroke="${lit(HEADBAND)}" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="39" cy="-13" r="5.4" fill="${HEADBAND}" stroke="${INK}" stroke-width="2"/>
+      <path d="M 42 -10 L 56 2 L 46 4 Z" fill="${HEADBAND}" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M 40 -8 L 50 10 L 41 9 Z" fill="${HEADBAND_D}" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>
+    </g>`;
+}
+
+// 1. Tom slamming the door: back three-quarter view, braced, arms pushing right.
+sprite('cabin_tom_slam', 200, 320, 1.5, `
+  <ellipse cx="88" cy="306" rx="74" ry="10" fill="#0b1020" opacity="0.35"/>
+  <!-- far leg -->
+  <path d="M 96 206 L 104 250 L 100 292" fill="none" stroke="${SHORTS_D}" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 100 292 L 96 296" stroke="${SKIN_D}" stroke-width="14" stroke-linecap="round"/>
+  <g transform="translate(100 298) rotate(8)">
+    <path d="M -8 -8 Q -13 6 -8 11 L 26 11 Q 36 9 32 0 Q 24 -6 12 -8 Z" fill="#e8e8e2" stroke="${INK}" stroke-width="2.2"/>
+    <path d="M -6 9 L 28 9" stroke="#d8423a" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
+  <!-- near leg -->
+  <path d="M 78 208 L 56 252 L 34 292" fill="none" stroke="${SHORTS}" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 34 292 L 28 298" stroke="${SKIN}" stroke-width="14" stroke-linecap="round"/>
+  <g transform="translate(26 300) rotate(-6)">
+    <path d="M -8 -8 Q -13 6 -8 11 L 28 11 Q 38 9 34 0 Q 26 -6 14 -8 Z" fill="#f4f4ef" stroke="${INK}" stroke-width="2.2"/>
+    <path d="M -6 9 L 30 9" stroke="#d8423a" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M -2 -6 q 8 -2 14 0" stroke="#c9c9c2" stroke-width="1.8" fill="none"/>
+  </g>
+  <!-- shorts -->
+  <path d="M 60 190 Q 84 180 106 192 L 108 222 Q 84 232 60 222 Z" fill="${SHORTS}" stroke="${INK}" stroke-width="2.6"/>
+  <path d="M 64 196 Q 84 188 102 196" fill="none" stroke="${SHORTS_L}" stroke-width="2" opacity="0.7"/>
+  <!-- torso leaning into the push -->
+  <g transform="rotate(16 86 120)">
+    <path d="M 58 96 Q 84 86 108 96 L 116 196 Q 86 208 56 196 Z" fill="${SHIRT}" stroke="${INK}" stroke-width="2.6"/>
+    <path d="M 62 128 Q 86 138 112 126 M 60 158 Q 86 168 114 156" fill="none" stroke="${SHIRT_D}" stroke-width="2.4"/>
+    <path d="M 58 96 Q 84 88 108 96 L 107 106 Q 84 98 59 106 Z" fill="${shd(SHIRT)}" opacity="0.6"/>
+    <text x="76" y="150" font-family="Arial Black, Arial" font-weight="900" font-size="24" fill="#c8453a" opacity="0.55" transform="rotate(-4 76 150)">7</text>
+  </g>
+  <!-- arms extended to the door -->
+  <path d="M 100 104 L 148 94" stroke="${SHIRT}" stroke-width="20" stroke-linecap="round"/>
+  <path d="M 148 94 L 180 90" stroke="${SKIN}" stroke-width="14" stroke-linecap="round"/>
+  <ellipse cx="187" cy="90" rx="9" ry="12" fill="${SKIN}" stroke="${INK}" stroke-width="2.2" transform="rotate(70 187 90)"/>
+  <path d="M 92 122 L 140 116" stroke="${SHIRT_D}" stroke-width="18" stroke-linecap="round"/>
+  <path d="M 140 116 L 174 112" stroke="${SKIN_D}" stroke-width="13" stroke-linecap="round"/>
+  <ellipse cx="181" cy="112" rx="8.5" ry="11" fill="${SKIN_D}" stroke="${INK}" stroke-width="2" transform="rotate(70 181 112)"/>
+  <!-- neck + head turned over the shoulder -->
+  <rect x="82" y="74" width="17" height="20" rx="6" fill="${SKIN_D}" stroke="${INK}" stroke-width="2"/>
+  ${tomHeadF('grit', -18, 90, 46)}
+`);
+
+// 2. Tom slid down the door, sitting on the floor. Back against the door (right
+// side of the sprite), legs stretched out. inhale/exhale/flinch variants.
+function buildTomFloor(mood) {
+    const inhale = mood === 'pant_in';
+    const exhale = mood === 'pant_out';
+    const flinch = mood === 'flinch';
+    const chest = inhale ? 1.045 : (exhale ? 0.965 : 1.0);
+    const shoulderY = inhale ? -5 : (exhale ? 4 : (flinch ? 7 : 2));
+    const headDY = inhale ? -5 : (exhale ? 3 : (flinch ? 5 : 0));
+    const headRot = flinch ? -13 : -9;
+    return `
+    <ellipse cx="128" cy="266" rx="108" ry="10" fill="#0b1020" opacity="0.34"/>
+    <!-- far leg -->
+    <path d="M 186 216 Q 140 226 96 240" fill="none" stroke="${SHORTS_D}" stroke-width="24" stroke-linecap="round"/>
+    <path d="M 96 240 L 64 247" stroke="${SKIN_D}" stroke-width="15" stroke-linecap="round"/>
+    <g transform="translate(52 250) rotate(-8)">
+      <path d="M -8 -8 Q -13 6 -8 11 L 28 11 Q 38 9 34 0 Q 26 -6 14 -8 Z" fill="#e8e8e2" stroke="${INK}" stroke-width="2.2"/>
+      <path d="M -6 9 L 30 9" stroke="#d8423a" stroke-width="2.6" stroke-linecap="round"/>
+    </g>
+    <!-- near leg -->
+    <path d="M 196 226 Q 146 244 100 254" fill="none" stroke="${SHORTS}" stroke-width="26" stroke-linecap="round"/>
+    <path d="M 100 254 L 62 259" stroke="${SKIN}" stroke-width="16" stroke-linecap="round"/>
+    <g transform="translate(48 262) rotate(-5)">
+      <path d="M -8 -8 Q -13 6 -8 11 L 28 11 Q 38 9 34 0 Q 26 -6 14 -8 Z" fill="#f4f4ef" stroke="${INK}" stroke-width="2.2"/>
+      <path d="M -6 9 L 30 9" stroke="#d8423a" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M -2 -6 q 8 -2 14 0" stroke="#c9c9c2" stroke-width="1.8" fill="none"/>
+    </g>
+    <!-- shorts -->
+    <path d="M 168 196 Q 198 188 222 200 L 226 236 Q 198 248 168 238 Z" fill="${SHORTS}" stroke="${INK}" stroke-width="2.6"/>
+    <path d="M 172 202 Q 198 194 220 204" fill="none" stroke="${SHORTS_L}" stroke-width="2" opacity="0.7"/>
+    <!-- far arm hand peeking by the hip -->
+    <ellipse cx="176" cy="248" rx="10" ry="7.5" fill="${SKIN_D}" stroke="${INK}" stroke-width="2"/>
+    <!-- torso with breathing scale -->
+    <g transform="translate(196 200) scale(1 ${chest}) translate(-196 -200)">
+      <path d="M 158 ${100 + shoulderY} Q 192 ${88 + shoulderY} 226 ${100 + shoulderY} L 232 202 Q 196 214 158 202 Z" fill="${SHIRT}" stroke="${INK}" stroke-width="2.6"/>
+      <path d="M 162 ${128 + shoulderY} Q 194 ${140 + shoulderY} 228 ${126 + shoulderY} M 160 ${162 + shoulderY} Q 194 ${174 + shoulderY} 230 ${160 + shoulderY}" fill="none" stroke="${SHIRT_D}" stroke-width="2.6"/>
+      <text x="181" y="${156 + shoulderY}" font-family="Arial Black, Arial" font-weight="900" font-size="30" fill="#c8453a" opacity="0.6" transform="rotate(-5 181 ${156 + shoulderY})">7</text>
+    </g>
+    <!-- near arm draped down to the floor -->
+    <path d="M 226 ${106 + shoulderY} Q 240 ${150 + shoulderY} 234 196 L 236 232" fill="none" stroke="${SHIRT}" stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 236 226 L 238 246" stroke="${SKIN}" stroke-width="14" stroke-linecap="round"/>
+    <ellipse cx="239" cy="252" rx="11" ry="7.5" fill="${SKIN}" stroke="${INK}" stroke-width="2.2"/>
+    <!-- neck + head against the door -->
+    <rect x="187" y="82" width="18" height="20" rx="6" fill="${SKIN_D}" stroke="${INK}" stroke-width="2"/>
+    ${tomHeadF(mood, headRot, 196, 52 + headDY)}
+  `;
+}
+sprite('cabin_tom_exhausted_0', 250, 280, 1.5, buildTomFloor('pant_in'));   // Inhale
+sprite('cabin_tom_exhausted_1', 250, 280, 1.5, buildTomFloor('pant_out'));  // Exhale
+sprite('cabin_tom_flinch', 250, 280, 1.5, buildTomFloor('flinch'));         // Flinch at the thumps
+
+// 3. Tom's tennis racket lying on the floor
+sprite('cabin_racket_floor', 120, 60, 2, `
+  <defs>
+    <radialGradient id="rSh" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#0b1020" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#0b1020" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="60" cy="38" rx="56" ry="12" fill="url(#rSh)"/>
+  <!-- grip -->
+  <rect x="4" y="25" width="44" height="11" rx="5" fill="${RACKET_GRIP}" stroke="${INK}" stroke-width="2"/>
+  <path d="M 12 26 v 9 M 22 26 v 9 M 32 26 v 9 M 42 26 v 9" stroke="#555" stroke-width="1.3"/>
+  <rect x="2" y="24" width="7" height="13" rx="3" fill="#3a3a40" stroke="${INK}" stroke-width="1.8"/>
+  <!-- throat -->
+  <polygon points="46,27 62,19 62,40 46,35" fill="${RACKET}" stroke="${INK}" stroke-width="2"/>
+  <!-- head -->
+  <ellipse cx="89" cy="29" rx="29" ry="20" fill="#181820" opacity="0.2"/>
+  <ellipse cx="89" cy="29" rx="29" ry="20" fill="none" stroke="${INK}" stroke-width="7"/>
+  <ellipse cx="89" cy="29" rx="29" ry="20" fill="none" stroke="${RACKET}" stroke-width="4"/>
+  <path d="M 68 18 A 24 16 0 0 1 100 15" fill="none" stroke="${lit(RACKET)}" stroke-width="1.8" opacity="0.8"/>
+  <g stroke="${RACKET_STRINGS}" stroke-width="0.9" opacity="0.85">
+    <line x1="74" y1="18" x2="74" y2="40"/><line x1="82" y1="14" x2="82" y2="44"/>
+    <line x1="90" y1="13" x2="90" y2="45"/><line x1="98" y1="14" x2="98" y2="44"/>
+    <line x1="105" y1="18" x2="105" y2="40"/>
+    <line x1="67" y1="22" x2="111" y2="22"/><line x1="64" y1="29" x2="114" y2="29"/>
+    <line x1="67" y1="36" x2="111" y2="36"/>
+  </g>
+`);
+
+// 4. Cold breath steam puff (escaping mouth on exhale)
+function breathPuff(scale) {
+    return `
+    <defs>
+      <radialGradient id="steamG" cx="0.4" cy="0.4" r="0.5">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.85"/>
+        <stop offset="50%" stop-color="#d4e8fa" stop-opacity="0.45"/>
+        <stop offset="100%" stop-color="#a0c0e0" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <g transform="scale(${scale})">
+      <ellipse cx="20" cy="20" rx="14" ry="10" fill="url(#steamG)"/>
+      <ellipse cx="32" cy="16" rx="18" ry="12" fill="url(#steamG)"/>
+      <ellipse cx="46" cy="18" rx="15" ry="10" fill="url(#steamG)"/>
+      <ellipse cx="58" cy="14" rx="12" ry="8" fill="url(#steamG)"/>
+    </g>`;
+}
+sprite('cabin_breath_puff', 80, 40, 2, breathPuff(1.0));
+
+// 5. Fireplace flame frames — teardrop licks over the ember bed
+for (let f = 0; f < 3; f++) {
+    const h1 = [30, 36, 26][f], h2 = [40, 34, 44][f], h3 = [26, 30, 24][f];
+    sprite(`cabin_fire_${f}`, 64, 64, 2, `
+      <defs>
+        <radialGradient id="flameG${f}" cx="0.5" cy="0.75" r="0.65">
+          <stop offset="0%" stop-color="#fff6c0"/>
+          <stop offset="35%" stop-color="#ffc22e"/>
+          <stop offset="75%" stop-color="#f2620b"/>
+          <stop offset="100%" stop-color="#801000" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="bedG${f}" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0%" stop-color="#ffb833" stop-opacity="0.9"/>
+          <stop offset="100%" stop-color="#e64c00" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <ellipse cx="32" cy="52" rx="26" ry="9" fill="url(#bedG${f})"/>
+      <path d="M 14 54 Q 10 ${54 - h1 * 0.5} 22 ${54 - h1} Q 26 ${54 - h1 * 0.4} 30 40 Q 34 ${54 - h2 * 0.6} 40 ${54 - h2} Q 44 ${54 - h2 * 0.35} 46 42 Q 52 ${54 - h3 * 0.5} 50 54 Z" fill="url(#flameG${f})"/>
+      <path d="M 24 54 Q 24 ${54 - h1 * 0.35} 30 ${54 - h1 * 0.62} Q 34 46 36 54 Z" fill="#fff" opacity="0.75"/>
+      <path d="M 36 54 Q 37 44 41 ${54 - h2 * 0.5} Q 45 48 44 54 Z" fill="#ffe066" opacity="0.85"/>
+      <circle cx="22" cy="18" r="1.6" fill="#ffb833" opacity="0.9"/>
+      <circle cx="46" cy="12" r="1.3" fill="#ff9a3c" opacity="0.8"/>
+    `);
+}
 
 // ══════════════════════════════════════════════════════════════════════════════
 // BURGER SILHOUETTE OUTSIDE WINDOW
@@ -508,224 +924,11 @@ sprite('cabin_burger_silhouette', 160, 180, 1.5, `
   <circle cx="98" cy="84" r="3" fill="#fff"/>
 `);
 
-
-// ══════════════════════════════════════════════════════════════════════════════
-// TOM ANIMATION STATES (MATCHING CUTSCENE 1 / DOCS/ART_STYLE.MD)
-// ══════════════════════════════════════════════════════════════════════════════
-
-// Shared vector helper for Tom's head
-function tomHead(mood, rot = 0) {
-    // mood: 'slam', 'exhausted_inhale', 'exhausted_exhale', 'flinch'
-    const mouthD = {
-        slam: `<path d="M38 48 Q48 40 58 48 Q48 60 38 48 Z" fill="#3a1010" stroke="${INK}" stroke-width="2"/>`,
-        exhausted_inhale: `<ellipse cx="48" cy="50" rx="12" ry="15" fill="#2d0808" stroke="${INK}" stroke-width="2.2"/><ellipse cx="48" cy="57" rx="7" ry="4" fill="#d05560"/>`,
-        exhausted_exhale: `<ellipse cx="48" cy="49" rx="10" ry="8" fill="#3a1010" stroke="${INK}" stroke-width="2"/><ellipse cx="48" cy="52" rx="6" ry="3" fill="#c04550"/>`,
-        flinch: `<rect x="38" y="46" width="20" height="6" rx="3" fill="#2d0808" stroke="${INK}" stroke-width="2"/>`
-    }[mood];
-
-    const eyeLidY = mood === 'flinch' ? 0.0 : (mood === 'slam' ? 0.2 : 0.45);
-    const browTilt = mood === 'flinch' ? -8 : 6;
-
-    return `
-    <g id="tomHead" transform="rotate(${rot} 48 40)">
-      <!-- Ear -->
-      <ellipse cx="14" cy="42" rx="8" ry="11" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
-      <ellipse cx="82" cy="42" rx="8" ry="11" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
-      <!-- Face base -->
-      <ellipse cx="48" cy="42" rx="38" ry="40" fill="${SKIN}" stroke="${INK}" stroke-width="2.5"/>
-      <ellipse cx="48" cy="42" rx="38" ry="40" fill="${SKIN_D}" opacity="0.3"/>
-      <!-- Rosy cheeks -->
-      <ellipse cx="26" cy="48" rx="9" ry="6" fill="#f07060" opacity="0.38"/>
-      <ellipse cx="70" cy="48" rx="9" ry="6" fill="#f07060" opacity="0.38"/>
-      <!-- Eyes -->
-      <ellipse cx="34" cy="36" rx="8" ry="10" fill="#fff" stroke="${INK}" stroke-width="2"/>
-      <circle cx="35" cy="37" r="4.5" fill="#4d2f19"/>
-      <circle cx="36" cy="35" r="1.5" fill="#fff"/>
-      <ellipse cx="62" cy="36" rx="8" ry="10" fill="#fff" stroke="${INK}" stroke-width="2"/>
-      <circle cx="61" cy="37" r="4.5" fill="#4d2f19"/>
-      <circle cx="62" cy="35" r="1.5" fill="#fff"/>
-      <!-- Eyelids / exhaustion -->
-      ${mood !== 'flinch' ? `
-        <path d="M26 31 Q34 ${31 + eyeLidY * 12} 42 31" fill="${SKIN_D}" stroke="${INK}" stroke-width="2"/>
-        <path d="M54 31 Q62 ${31 + eyeLidY * 12} 70 31" fill="${SKIN_D}" stroke="${INK}" stroke-width="2"/>
-      ` : ''}
-      <!-- Eyebrows -->
-      <path d="M25 24 Q35 ${24 + browTilt} 43 25" stroke="${HAIR_D}" stroke-width="4.5" fill="none" stroke-linecap="round"/>
-      <path d="M53 25 Q61 ${24 - browTilt} 71 24" stroke="${HAIR_D}" stroke-width="4.5" fill="none" stroke-linecap="round"/>
-      <!-- Nose -->
-      <path d="M46 36 Q44 42 48 43" stroke="${SKIN_D}" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-      <!-- Mouth -->
-      ${mouthD}
-      <!-- Headband -->
-      <path d="M12 24 Q48 16 84 24" stroke="${HEADBAND}" stroke-width="12" fill="none"/>
-      <path d="M12 24 Q48 16 84 24" stroke="${HEADBAND_D}" stroke-width="2" fill="none" transform="translate(0 5)"/>
-      <path d="M12 24 Q48 16 84 24" stroke="${INK}" stroke-width="2.4" fill="none"/>
-      <!-- Curly Hair Clumps -->
-      <path d="M14 26 C10 10 26 2 44 2 C64 2 82 10 82 26 C86 18 78 6 60 4 C40 2 24 8 18 20 Z" fill="${HAIR}" stroke="${INK}" stroke-width="2.5"/>
-      <path d="M22 14 Q38 6 56 8" stroke="${HAIR_L}" stroke-width="3" fill="none" stroke-linecap="round"/>
-      <path d="M36 20 Q50 12 68 16" stroke="${HAIR_L}" stroke-width="2.8" fill="none" stroke-linecap="round"/>
-    </g>`;
-}
-
-// 1. Tom Slamming Door (Back / 3/4 view pushing against door)
-sprite('cabin_tom_slam', 200, 320, 1.5, `
-  <g transform="translate(20, 10)">
-    <!-- Legs in wide brace stance -->
-    <path d="M60 210 L30 300 L55 300 L80 220 Z" fill="${SHORTS}" stroke="${INK}" stroke-width="2.4"/>
-    <path d="M90 210 L125 295 L150 295 L110 220 Z" fill="${SHORTS}" stroke="${INK}" stroke-width="2.4"/>
-    <!-- Sneakers -->
-    <rect x="20" y="295" width="40" height="15" rx="5" fill="#f4f4ef" stroke="${INK}" stroke-width="2.2"/>
-    <rect x="115" y="290" width="42" height="15" rx="5" fill="#f4f4ef" stroke="${INK}" stroke-width="2.2"/>
-    <!-- Shorts waistband -->
-    <rect x="55" y="195" width="65" height="30" rx="4" fill="${SHORTS}" stroke="${INK}" stroke-width="2.4"/>
-    <!-- Torso leaning into door (facing right) -->
-    <path d="M50 100 Q80 85 120 95 L125 200 L52 200 Z" fill="${SHIRT}" stroke="${INK}" stroke-width="2.5"/>
-    <path d="M54 130 Q80 150 122 135" stroke="${SHIRT_D}" stroke-width="2.5" fill="none"/>
-    <!-- Arms raised pushing forward against door -->
-    <path d="M90 105 L150 95 L155 115 L95 125 Z" fill="${SHIRT}" stroke="${INK}" stroke-width="2.2"/>
-    <path d="M145 100 L180 90 L185 108 L150 115 Z" fill="${SKIN}" stroke="${INK}" stroke-width="2.2"/>
-    <!-- Hands flat against door -->
-    <ellipse cx="184" cy="98" rx="10" ry="14" fill="${SKIN}" stroke="${INK}" stroke-width="2.2"/>
-    <!-- Head turned slightly back/side -->
-    <g transform="translate(45, 15) scale(0.95)">
-      ${tomHead('slam', 14)}
-    </g>
-  </g>
-`);
-
-// 2. Tom Slid Down against Door, Sitting on Floor (Exhausted Inhale)
-// Chest raised, shoulders high, head back against door
-function buildTomFloor(inhale, flinch = false) {
-    const chestH = inhale ? 1.08 : 0.94;
-    const shoulderLift = inhale ? -8 : 0;
-    const mood = flinch ? 'flinch' : (inhale ? 'exhausted_inhale' : 'exhausted_exhale');
-
-    return `
-    <g transform="translate(10, 10)">
-      <!-- Legs splayed forward on wooden floor -->
-      <!-- Left leg -->
-      <path d="M60 180 Q100 170 170 205 L175 225 Q95 195 55 205 Z" fill="${SHORTS}" stroke="${INK}" stroke-width="2.5"/>
-      <path d="M165 205 L210 215 L205 235 L165 225 Z" fill="${SKIN}" stroke="${INK}" stroke-width="2.2"/>
-      <rect x="200" y="210" width="35" height="26" rx="6" fill="#f4f4ef" stroke="${INK}" stroke-width="2.4"/>
-      <path d="M205 220 L230 220" stroke="#d8423a" stroke-width="3"/>
-      <!-- Right leg bent slightly -->
-      <path d="M70 190 Q120 185 180 230 L172 248 Q115 205 60 215 Z" fill="${SHORTS_D}" stroke="${INK}" stroke-width="2.5"/>
-      <rect x="170" y="230" width="34" height="24" rx="5" fill="#f4f4ef" stroke="${INK}" stroke-width="2.4"/>
-
-      <!-- Torso seated, back flat against right wall/door -->
-      <g transform="scale(1, ${chestH}) translate(0, ${inhale ? -8 : 4})">
-        <path d="M20 90 Q45 80 80 90 L85 195 L15 195 Z" fill="${SHIRT}" stroke="${INK}" stroke-width="2.5"/>
-        <!-- Shirt folds heaving with breath -->
-        <path d="M25 120 Q50 145 80 125" stroke="${SHIRT_D}" stroke-width="3" fill="none"/>
-        <path d="M22 155 Q50 175 82 158" stroke="${SHIRT_D}" stroke-width="3" fill="none"/>
-        <text x="52" y="145" font-family="Arial Black, Arial" font-weight="900" font-size="28" fill="#c8453a" opacity="0.6">7</text>
-      </g>
-
-      <!-- Arms resting limply on lap / floor -->
-      <path d="M30 ${105 + shoulderLift} Q20 160 55 195 L68 185 Q40 150 48 ${105 + shoulderLift} Z" fill="${SHIRT}" stroke="${INK}" stroke-width="2.2"/>
-      <path d="M55 190 L95 200 L90 215 L50 205 Z" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
-      <ellipse cx="96" cy="206" rx="9" ry="7" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
-
-      <!-- Head tilted back against door -->
-      <g transform="translate(15, ${15 + shoulderLift}) rotate(-8)">
-        ${tomHead(mood, -10)}
-        <!-- Sweat drops dripping from temple -->
-        <path d="M78 52 Q82 62 80 66 Q77 70 74 66 Q73 62 78 52 Z" fill="#bfe4ff" stroke="#3a6a8a" stroke-width="1.2"/>
-        <path d="M26 56 Q30 64 28 68 Q25 71 22 67 Q21 64 26 56 Z" fill="#bfe4ff" stroke="#3a6a8a" stroke-width="1.2"/>
-      </g>
-    </g>`;
-}
-
-sprite('cabin_tom_exhausted_0', 250, 280, 1.5, buildTomFloor(true, false));  // Inhale
-sprite('cabin_tom_exhausted_1', 250, 280, 1.5, buildTomFloor(false, false)); // Exhale
-sprite('cabin_tom_flinch', 250, 280, 1.5, buildTomFloor(true, true));        // Flinch when door thumps
-
-// 3. Tom's Tennis Racket lying on floor
-sprite('cabin_racket_floor', 120, 60, 2, `
-  <defs>
-    <radialGradient id="rSh" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0%" stop-color="#0b1020" stop-opacity="0.45"/>
-      <stop offset="100%" stop-color="#0b1020" stop-opacity="0"/>
-    </radialGradient>
-  </defs>
-  <!-- Shadow on floor -->
-  <ellipse cx="60" cy="36" rx="55" ry="12" fill="url(#rSh)"/>
-  <!-- Grip handle -->
-  <rect x="5" y="24" width="45" height="10" rx="3" fill="${RACKET_GRIP}" stroke="${INK}" stroke-width="2"/>
-  <line x1="16" y1="24" x2="16" y2="34" stroke="#555" stroke-width="1.2"/>
-  <line x1="28" y1="24" x2="28" y2="34" stroke="#555" stroke-width="1.2"/>
-  <line x1="40" y1="24" x2="40" y2="34" stroke="#555" stroke-width="1.2"/>
-  <!-- Throat / shaft -->
-  <polygon points="48,25 64,18 64,38 48,33" fill="${RACKET}" stroke="${INK}" stroke-width="2"/>
-  <!-- Racket head oval rim -->
-  <ellipse cx="88" cy="28" rx="28" ry="19" fill="none" stroke="${RACKET}" stroke-width="5"/>
-  <ellipse cx="88" cy="28" rx="28" ry="19" fill="none" stroke="${INK}" stroke-width="2"/>
-  <!-- String grid -->
-  <ellipse cx="88" cy="28" rx="25" ry="16" fill="#181820" opacity="0.15"/>
-  <g stroke="${RACKET_STRINGS}" stroke-width="1" opacity="0.8">
-    <line x1="74" y1="18" x2="74" y2="38"/>
-    <line x1="82" y1="14" x2="82" y2="42"/>
-    <line x1="90" y1="13" x2="90" y2="43"/>
-    <line x1="98" y1="15" x2="98" y2="41"/>
-    <line x1="104" y1="18" x2="104" y2="38"/>
-    <line x1="68" y1="22" x2="108" y2="22"/>
-    <line x1="66" y1="28" x2="110" y2="28"/>
-    <line x1="68" y1="34" x2="108" y2="34"/>
-  </g>
-`);
-
-// 4. Cold Breath Steam Puff (escaping mouth on exhale)
-function breathPuff(scale) {
-    return `
-    <defs>
-      <radialGradient id="steamG" cx="0.4" cy="0.4" r="0.5">
-        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.85"/>
-        <stop offset="50%" stop-color="#d4e8fa" stop-opacity="0.45"/>
-        <stop offset="100%" stop-color="#a0c0e0" stop-opacity="0"/>
-      </radialGradient>
-    </defs>
-    <g transform="scale(${scale})">
-      <ellipse cx="20" cy="20" rx="14" ry="10" fill="url(#steamG)"/>
-      <ellipse cx="32" cy="16" rx="18" ry="12" fill="url(#steamG)"/>
-      <ellipse cx="46" cy="18" rx="15" ry="10" fill="url(#steamG)"/>
-      <ellipse cx="58" cy="14" rx="12" ry="8" fill="url(#steamG)"/>
-    </g>`;
-}
-sprite('cabin_breath_puff', 80, 40, 2, breathPuff(1.0));
-
-// 5. Fireplace Animated Flame Frames
-for (let f = 0; f < 3; f++) {
-    const s1 = [24, 28, 22][f];
-    const s2 = [30, 26, 32][f];
-    const s3 = [20, 24, 18][f];
-    sprite(`cabin_fire_${f}`, 64, 64, 2, `
-      <defs>
-        <radialGradient id="flameG${f}" cx="0.5" cy="0.7" r="0.6">
-          <stop offset="0%" stop-color="#ffffff"/>
-          <stop offset="30%" stop-color="#ffcc22"/>
-          <stop offset="70%" stop-color="#e64c00"/>
-          <stop offset="100%" stop-color="#801000" stop-opacity="0"/>
-        </radialGradient>
-      </defs>
-      <path d="M16 54 Q20 30 28 ${s1} Q36 40 40 ${s2} Q46 36 50 ${s3} Q56 46 48 54 Z" fill="url(#flameG${f})"/>
-      <circle cx="28" cy="${s1 + 8}" r="6" fill="#fff" opacity="0.6"/>
-      <circle cx="40" cy="${s2 + 6}" r="7" fill="#ffe066" opacity="0.7"/>
-    `);
-}
-
 // ══════════════════════════════════════════════════════════════════════════════
 // 6. EXTERIOR SIDE-VIEW STAGE (the Level 2 -> cabin transition scene)
 // ══════════════════════════════════════════════════════════════════════════════
 // Names: ext_*  = stage / effects  -> level2_cabin_ext.atlas
 //        extc_* = Tom and the burger (side view, facing right) -> level2_cabin_chars.atlas
-const hex2rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-const mix = (a, b, t) => { const A = hex2rgb(a), B = hex2rgb(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
-const lit = c => mix(c, '#ffffff', 0.38), shd = c => mix(c, '#2e2256', 0.36);
-let uid = 0;
-const rad = d => d * Math.PI / 180;
-function rng(seed) { let s = seed >>> 0; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; }
-const pt = p => p.map(f1).join(',');
-
 // Three-tone toon fill with an outer ink outline. shapes(dx, dy, attrs) returns clip-able shape elements.
 function toon(shapes, base, ink = 2.2) {
     const id = ++uid, big = '<rect x="-60" y="-60" width="720" height="720"';

@@ -98,14 +98,14 @@ function init(self)
     gui.set_visible(self.tom_sit, false)
 
     -- 3. Dropped Tennis Racket on Floor
-    self.racket = gui.new_box_node(v3(80, -260, 0), v3(120, 60, 0))
+    self.racket = gui.new_box_node(v3(20, -275, 0), v3(120, 60, 0))
     gui.set_texture(self.racket, "level2_cabin")
     gui.play_flipbook(self.racket, "cabin_racket_floor")
     gui.set_parent(self.racket, self.root, false)
     gui.set_visible(self.racket, false)
 
     -- 4. Cold Breath Steam Puff
-    self.breath_puff = gui.new_box_node(v3(155, -120, 0), v3(80, 40, 0))
+    self.breath_puff = gui.new_box_node(v3(256, -100, 0), v3(80, 40, 0))
     gui.set_texture(self.breath_puff, "level2_cabin")
     gui.play_flipbook(self.breath_puff, "cabin_breath_puff")
     gui.set_parent(self.breath_puff, self.root, false)
@@ -358,7 +358,7 @@ function update(self, dt)
             set_alpha(self.breath_puff, puff_alpha)
             local puff_scale = 0.8 + 0.4 * (-s)
             gui.set_scale(self.breath_puff, v3(puff_scale, puff_scale, 1))
-            gui.set_position(self.breath_puff, v3(150 + (-s) * 12, -118 + (-s) * 8, 0))
+            gui.set_position(self.breath_puff, v3(256 - (-s) * 12, -100 - (-s) * 6, 0))
         else
             set_alpha(self.breath_puff, 0)
         end

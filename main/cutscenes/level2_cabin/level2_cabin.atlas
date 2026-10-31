@@ -26,9 +26,6 @@ images {
   image: "/assets/cutscenes/level2_cabin/cabin_door_closed.png"
 }
 images {
-  image: "/assets/cutscenes/level2_cabin/cabin_burger_silhouette.png"
-}
-images {
   image: "/assets/cutscenes/level2_cabin/cabin_tom_slam.png"
 }
 images {
@@ -54,6 +51,9 @@ images {
 }
 images {
   image: "/assets/cutscenes/level2_cabin/cabin_fire_2.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/cabin_burger_silhouette.png"
 }
 margin: 0
 extrude_borders: 2
