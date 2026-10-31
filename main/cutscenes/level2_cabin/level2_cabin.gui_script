@@ -289,7 +289,12 @@ end
 function on_message(self, message_id, message, sender)
     if message_id == hash("start_interior") and not self.active then
         self.active = true
-        self.cs:play()
+        gui.set_visible(self.root, true)
+        if message and message.skipped then
+            show_tbc(self)
+        else
+            self.cs:play()
+        end
     end
 end
 

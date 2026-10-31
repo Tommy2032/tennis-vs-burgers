@@ -72,6 +72,7 @@ function M.start_entry(director)
         lat0 = run.lat,
         v0 = math.max(run.v or 10, 8),
         sent = false,
+        whip_sent = false,
     }
     msg.post("controller:/loader#loader", "preload_level2_cabin")
     pcall(sound.play, "#snd_turn", { gain = 0.5, speed = 1.3 })
@@ -119,6 +120,10 @@ function M.update(director, dt)
 
         -- Swept crossing of the doorway BoxTrigger: frame rate cannot skip its thin leading face.
         local trigger_d = L2.GOAL_M - F.BOX_TRIGGER.DEPTH_M * 0.5
+        if not entry.whip_sent and run.d >= trigger_d - 3.5 then
+            entry.whip_sent = true
+            pcall(msg.post, "#l2_fade", "whip", { t = 0.35, alpha = 0.9 })
+        end
         if previous_d < trigger_d and run.d >= trigger_d and
             math.abs(run.lat - F.DOOR_LAT) <= F.BOX_TRIGGER.WIDTH_M * 0.5 then
             run.d = trigger_d

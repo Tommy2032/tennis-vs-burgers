@@ -4,6 +4,7 @@ local M = {}
 
 -- Runner -> side-view camera move (main/cutscenes/level2_cabin/l2cabin_trail.lua + level2_cabin_ext.gui_script)
 M.WHIP = {
+    SWING_S      = 0.35,     -- s: the swing (ease-in) up to the whip-pan cut
     BLUR_ALPHA   = 0.9,      -- speed-line strength at the cut
     SETTLE_S     = 0.30,     -- s: the side view keeps panning and settles (ease-out)
     SETTLE_PX    = 700,      -- px the side view still has to pan when it first appears
