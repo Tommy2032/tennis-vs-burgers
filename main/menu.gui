@@ -126,7 +126,7 @@ nodes {
 nodes {
   position {
     x: 1.5
-    y: 576
+    y: 578
   }
   scale {
     x: 0.9
@@ -137,9 +137,9 @@ nodes {
     y: 40
   }
   color {
-    x: 0.043
-    y: 0.047
-    z: 0.055
+    x: 0.361
+    y: 0.024
+    z: 0.118
   }
   type: TYPE_TEXT
   text: "version 0.508 - Turnaround"
@@ -162,8 +162,8 @@ nodes {
   }
   color {
     x: 1
-    y: 1
-    z: 1
+    y: 0.365
+    z: 0.635
   }
   type: TYPE_TEXT
   text: "version 0.508 - Turnaround"

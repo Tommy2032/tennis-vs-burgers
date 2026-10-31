@@ -58,10 +58,22 @@ local function apply_language(self)
     gui.set_text(gui.get_node("subtitle"), L.t("menu_subtitle"))
     L.fit(gui.get_node("subtitle"), 0.72, 600)
     gui.set_text(gui.get_node("lang_text"), L.get_language():upper())
-    gui.set_text(gui.get_node("version_label"), version.label())   -- not localized
-    gui.set_text(gui.get_node("version_shadow"), version.label())
-    local vs = L.fit(gui.get_node("version_label"), 0.9, 520)
-    gui.set_scale(gui.get_node("version_shadow"), vmath.vector3(vs, vs, 1))
+    local ver_str = version.label()
+    local ver_label = gui.get_node("version_label")
+    gui.set_text(ver_label, ver_str)
+    gui.set_color(ver_label, vmath.vector4(1.0, 0.365, 0.635, 1.0))
+    local vs = L.fit(ver_label, 0.9, 520)
+    local v_scale = vmath.vector3(vs, vs, 1)
+    if self.version_outlines then
+        for _, n in ipairs(self.version_outlines) do
+            gui.set_text(n, ver_str)
+            gui.set_scale(n, v_scale)
+        end
+    else
+        local base_shadow = gui.get_node("version_shadow")
+        gui.set_text(base_shadow, ver_str)
+        gui.set_scale(base_shadow, v_scale)
+    end
     gui.set_text(self.free_caption, L.t("menu_free_locked"))
     L.fit(self.free_caption, 0.62, 250)
     gui.set_text(self.toast_text, L.t("menu_free_toast"))
@@ -346,6 +358,28 @@ function init(self)
 
     pcall(progression.sync_unlocks)   -- skins covered by a record saved before the thresholds existed
     create_free_lock(self)
+
+    -- Maroon outline around the version label (#5c061e)
+    local MAROON = vmath.vector4(0.361, 0.024, 0.118, 1.0)
+    local base_shadow = gui.get_node("version_shadow")
+    gui.set_color(base_shadow, MAROON)
+    gui.set_position(base_shadow, vmath.vector3(1.5, 578, 0))
+    self.version_outlines = { base_shadow }
+    local offsets = {
+        vmath.vector3(-1.5, 578, 0),
+        vmath.vector3( 0.0, 579.5, 0),
+        vmath.vector3( 0.0, 576.5, 0),
+        vmath.vector3(-1.1, 579.1, 0),
+        vmath.vector3( 1.1, 579.1, 0),
+        vmath.vector3(-1.1, 576.9, 0),
+        vmath.vector3( 1.1, 576.9, 0),
+    }
+    for _, pos in ipairs(offsets) do
+        local n = gui.clone(base_shadow)
+        gui.set_position(n, pos)
+        table.insert(self.version_outlines, n)
+    end
+
     L.subscribe()
     apply_language(self)
     apply_free_state(self)
@@ -387,7 +421,7 @@ local function ease(k)
     return 1 - m * m * m / 2
 end
 
--- Silver shimmer on the version label (material main/menu/version_shimmer.material, constants in window pixels)
+-- Pink shimmer on the version label (material main/menu/version_shimmer.material, constants in window pixels)
 local function update_shimmer(self, dt)
     local cfg = menu_intro.SHIMMER
     self.shim_t = (self.shim_t + dt) % cfg.PERIOD
