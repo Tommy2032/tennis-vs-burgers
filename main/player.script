@@ -78,11 +78,15 @@ local ANIM = visual.ANIM   -- replaced in init by the selected skin's table (ski
 local NORACKET = {}          -- hashed flipbook id -> hashed "<id>_noracket" (filled in init from the atlas)
 local has_racket = true
 
+-- Flipbook playback rate of the base anims. Level 1's chase scrolls 35% faster
+-- (level1_config.ESCAPE.SCROLL_SPEED = 243 px/s): the run cycle must match the ground.
+local BASE_ANIM_RATE = 1.0
+
 -- Flipbooks: a looping base (run / lean / idle) and one-shots (serve, hit, relief) that return to it
 local function play_anim(id, done)
     if not has_racket and NORACKET[id] then id = NORACKET[id] end
-    pcall(sprite.play_flipbook, "#sprite", id, done)
-    pcall(sprite.play_flipbook, "#outline", id)
+    pcall(sprite.play_flipbook, "#sprite", id, done, { playback_rate = BASE_ANIM_RATE })
+    pcall(sprite.play_flipbook, "#outline", id, nil, { playback_rate = BASE_ANIM_RATE })
 end
 
 -- the sprite's atlas: the racket-less one (Level 1) while the hero has no racket, the skin's otherwise
@@ -166,6 +170,8 @@ end
 
 function init(self)
     msg.post(".", "acquire_input_focus")
+
+    if game_mode.is_level1() then BASE_ANIM_RATE = 1.35 end
 
     self.target_x        = lanes.center(lanes.SIDEWALK)  -- 320 was the sidewalk before the zone rescale
     self.prev_x          = self.target_x

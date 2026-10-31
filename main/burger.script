@@ -618,7 +618,10 @@ function init(self)
     self.eat = nil
     self.revert_timer = nil
     self.run_rate = 0.9 + math.random() * 0.2
-    if game_mode.is_level1() then apply_level1_jump() end
+    if game_mode.is_level1() then
+        apply_level1_jump()
+        self.run_rate = self.run_rate * 1.35   -- the chase scrolls 35% faster (level1_config ESCAPE.SCROLL_SPEED): match the run cadence
+    end
     -- reused every frame while eating (no per-frame allocations)
     self.v_pos = vmath.vector3()
     self.v_scale = vmath.vector3(S, S, 1)

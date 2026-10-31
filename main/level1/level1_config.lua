@@ -303,7 +303,7 @@ M.CLIMB = {
 
 -- ── Stage 4: the escape ─────────────────────────────────────────────────────
 M.ESCAPE = {
-    SCROLL_SPEED   = 180,   -- px/s, the ground speed at the start of the chase (weight_manager's base value)
+    SCROLL_SPEED   = 243,   -- px/s, the ground speed at the start of the chase (weight_manager's base value); the hero and the burgers run 35% faster than the original 180
     HERO_TURN_DIR  = 1,     -- which way the hero spins to face away from the car: 1 or -1
     HERO_TURN_FRAC = 0.3,   -- the hero's turn takes this part of FLIP_TIME
 
@@ -370,7 +370,7 @@ M.HERO = {
 M.FRIES = {
     WINDOW_DX      = 60,       -- px from the car centre toward the road: the driver's window (the road side of the car)
     WINDOW_DY      = 25,       -- px from the car centre toward its front
-    TRIGGER_DY     = 210,      -- px: the attack starts when the window is this far above the hero's row (trigger distance)
+    TRIGGER_DY     = 285,      -- px: the attack starts when the window is this far above the hero's row (1.17 s of running at 243 px/s, same reaction time as 210 px at the old 180)
     ATTACK_DELAY   = 0.35,     -- s of watching between the trigger and the telegraph of the first attack
     TELEGRAPH_TIME = 0.50,     -- s tensing up, claws wound back, sticks on end, giggle (0.4 - 0.6)
     ARM_SPEED      = 700,      -- px/s the hands shoot out (ease-out over the distance)
@@ -399,7 +399,7 @@ M.BURGER_JUMP = {
     HEIGHT_K     = 0.7,    -- apex shift up the screen, in burger heights (Free Play 0.7)
     PEAK_SCALE   = 1.35,   -- scale at the apex (Free Play 1.35)
     MIN_S        = 0.45,   -- s, shortest flight (fast oncoming cars)
-    MAX_S        = 2.0,    -- s, longest flight: a parked car (~270 px) at the chase speed (180 px/s) passes in (270 + 71) / 180 = 1.9 s
+    MAX_S        = 2.0,    -- s, longest flight: a parked car (~270 px) at the chase speed (243 px/s) passes in (270 + 71) / 243 = 1.4 s
     MARGIN       = 1.0,    -- spare flight time on top of the exact pass time (Free Play 1.15: its cars are shorter and faster)
     RAISE_SHADOW = true,   -- the shadow of a hopping burger is drawn over the car it jumps (Free Play: under it)
 }
@@ -413,7 +413,7 @@ M.BURGER_JUMP = {
 M.PIZZA = setmetatable({
     SCALE          = 1.10,     -- go scale: rim ~132 px in the 151 px lane, in proportion to the big Level 1 cars
     CELL_PX        = 180.0,
-    ALERT_CELLS    = 3,        -- telegraph from 540 px (3.0 s at chase speed, warning 2.09 s >= 1.42 s)
+    ALERT_CELLS    = 4,        -- telegraph from 720 px (~3.0 s at the 35% faster chase speed, warning 2.09 s >= 1.42 s)
     ALERT_X        = 400.0,    -- px: the telegraph shows whatever lane the hero is in
     LID_SLIDE      = 7.0,      -- px the rattling lid slides off the hole as the hero gets closer
     ATTACK_NEAR_X  = 110.0,    -- px: pops out only if the hero is this close sideways (in or entering the lane)
@@ -670,7 +670,7 @@ M.ENDING = {
     FIRS = { { 676, 25, "l1_fir_a", 1.1 }, { 704, -55, "l1_fir_b", 1.15 }, { 650, -170, "l1_fir_c", 0.9 } },   -- x, dy from the hero's exit row, anim, scale
     TRAFFIC_LEAVE = 1.0,  -- traffic still on the road drives away at this part of CRUISE
 }
-M.PX_PER_M = M.ESCAPE.SCROLL_SPEED / 3.5  -- ~51.4 world px per metre of the chase (3.5 m/s at the chase scroll speed)
+M.PX_PER_M = M.ESCAPE.SCROLL_SPEED / 3.5  -- ~69.4 world px per metre of the chase (3.5 m/s at the chase scroll speed)
 
 -- ── Tutorial of the escape run: the teaching zone with the route trail ──────
 -- The trail (the only guidance: no text, no finger) shows the SAFEST route through the zone, computed from the generated
@@ -747,7 +747,7 @@ M.SPAWN = {
     MIN_DWELL_S           = 1.2,   -- Rule 5: min dwell between corridor changes (down to 1.2 s)
     PIZZA_BYPASS_S        = 1.4,   -- s: the oncoming lane (the way around a pizza) is free this long around its attack
     VISIBLE_DY            = 850,   -- px above hero row where an object is readable (under HUD on smallest supported aspect)
-    ONCOMING_SPEED        = 300.0, -- px/s: closing speed 180 + 300 = 480 px/s; visible time (850 - 147) / 480 = 1.46 s >= 1.42 s
+    ONCOMING_SPEED        = 237.0, -- px/s of their own: closing speed stays 243 + 237 = 480 px/s as tuned; visible time (850 - 147) / 480 = 1.46 s >= 1.42 s
     MAX_ACTIVE_ON_SCREEN  = 4,     -- Rule 7: up to 4 hazards visible on screen at once (was 3)
     MAX_BLOCKING_WINDOW_S = 1.9,   -- Rule 7: HUMAN_REACTION_S + 1.0 s window
     MAX_BLOCKING_IN_WINDOW= 3,     -- Rule 7: at most 3 lane-blocking hazards in that window (was 2)
