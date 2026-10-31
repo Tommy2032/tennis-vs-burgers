@@ -425,7 +425,22 @@ function M.next(g, d0)
         end
         if quick and spec.len > M.min_len(d0, true) + 4 then quick = false; spec.quick = false end
     end
-    spec.J = pick_junction(g, st, quick)
+    -- Reserve a fair straight before the guaranteed final corner. Either this segment ends at the corner, or the next
+    -- one has enough room for a readable turn window; never let the random route skip or crowd the finale.
+    local turn_at = L2.FINALE and L2.FINALE.TURN_AT_M
+    if turn_at and d0 < turn_at then
+        local remaining = turn_at - d0
+        if remaining >= M.min_len(d0, false) and
+            (spec.len >= remaining or spec.len + M.min_len(d0 + spec.len, false) >= remaining) then
+            spec.len = remaining
+        end
+    end
+    if turn_at and d0 + spec.len == turn_at then
+        quick, spec.quick = false, false
+        spec.J = { kind = "L", left = true, right = false }
+    else
+        spec.J = pick_junction(g, st, quick)
+    end
     local B = R.BEND
     if g.r() < B.CHANCE then
         spec.bend = { amp = rand(g, B.AMP[1], B.AMP[2]) * (g.r() < 0.5 and -1 or 1), lambda = rand(g, B.LAMBDA[1], B.LAMBDA[2]), phase = g.r() * 6.2832 }

@@ -1,7 +1,4 @@
 images {
-  image: "/assets/level1/car/l1_car_wheel_flat.png"
-}
-images {
   image: "/assets/level1/car/l1_car_body.png"
 }
 images {

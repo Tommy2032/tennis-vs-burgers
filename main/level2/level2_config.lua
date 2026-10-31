@@ -6,7 +6,17 @@
 local M = {}
 
 M.LEVEL2 = {
-    GOAL_M        = 200,     -- the finish: the HUD shows "d / GOAL_M m"; reaching it stops the run and shows the retry / menu panel (no ending scene yet)
+    GOAL_M        = 200,     -- the cabin door; the HUD shows "d / GOAL_M m"
+    FINALE = {
+        TURN_AT_M = 150,          -- a guaranteed blind left turn; the cabin is drawn only on the segment after it
+        ENTRY_AT_M = 182,         -- player input off: a smooth right-hand approach from the trail to the open door
+        HOUSE_LAT = 3.8,          -- m right of the final trail's centre line
+        DOOR_LAT = 3.8,
+        ENTRY_CAMERA_RAD = 0.16,  -- the camera follows the approach without cutting through the cabin wall
+        SNAG_S = 2.5,             -- the burger catches on roots and the chase distance visibly opens on the straight
+        SNAG_C = 0.85,
+        BOX_TRIGGER = { DEPTH_M = 0.8, WIDTH_M = 1.6 },  -- doorway crossing: stop movement and start the cabin cutscene
+    },
     FADE_IN_S     = 0.8,     -- s: the black from Level 1 (the hero runs into the forest) fades out at the start (l2_fade.gui)
     -- speed grows slowly with the distance and stops at MAX
     SPEED_START   = 9.5,     -- m/s

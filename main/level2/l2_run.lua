@@ -57,7 +57,7 @@ function M.window(run)
 end
 
 function M.input(run, act)
-    if run.state ~= "run" then return end
+    if run.state ~= "run" or run.cabin_entry then return end
     if act == "up" or act == "down" then
         hero.input(run.hero, act)
         ev(run, act == "up" and "jump" or "slide")
@@ -212,6 +212,19 @@ local function update_inner(run, dt)
     local P = L2.PRESSURE
     run.chase.c = math.min(math.max(run.chase.c, 0), 1)
     if run.chase.recover == 0 and run.chase.c < P.CAP then run.chase.c = math.min(P.CAP, run.chase.c + P.DRIFT_S * dt) end
+    -- The last straight is a guaranteed breakaway: the burger is close at the corner, snags in roots, then falls back.
+    local F = L2.FINALE
+    if F and run.seg.spec.d0 == F.TURN_AT_M then
+        local c = run.chase
+        if not c.snag_t then
+            c.snag_t, c.snag_from = 0, math.max(c.c, F.SNAG_C)
+            ev(run, "burger_snag")
+        end
+        if c.snag_t < F.SNAG_S then
+            c.snag_t = c.snag_t + dt
+            c.c = c.snag_from * math.max(0, 1 - c.snag_t / F.SNAG_S)
+        end
+    end
     local ds = run.v * dt
     run.s, run.d = run.s + ds, run.d + ds
     if run.late then

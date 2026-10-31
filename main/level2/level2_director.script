@@ -683,16 +683,6 @@ local function draw_fx(self, dt)
     end
 end
 
--- the goal (L2.GOAL_M): the run stops, the music fades out, the retry / menu panel comes up
-local function finish_run(self)
-    local run = self.run
-    run.state, run.crash_t = "finish", 0
-    run.hero.stumble_t = nil
-    play("stinger_up")
-    self.snd.music_to = 0
-    hud.set_over(self.hud, true)
-end
-
 local function show_over(self)
     if self.hud.over then return end
     hud.set_over(self.hud, true)
@@ -1786,6 +1776,13 @@ local function on_events(self, evs)
                 if e.a ~= "trees" and e.a ~= "gap" then play("crack") end
             end
             self.snd.music_to = 0
+        elseif e.id == "burger_snag" then
+            play("stumble", { speed = 0.8 })
+            play("crack", { speed = 0.75 })
+            for i = 1, 8 do
+                spawn_part(self, i % 2 == 0 and "fx_dust" or "leaf_a", view.cx + rand(-24, 24), rand(3, 16),
+                    rand(-30, 30), rand(12, 42), -80, 3, 0.65)
+            end
         elseif e.id == "section" then          -- stingers on section changes
             if e.b == 1 then play("sprint")
             elseif e.a == "combo" or e.a == "setpiece" then play("stinger_up")
@@ -1994,7 +1991,7 @@ function update(self, dt)
                 pcall(html5.run, "window.__shot=" .. (self.shot_i - 1) .. ";Module.pauseMainLoop()")
             end
         end
-        if run.state == "run" and run.d >= cabin_trail.swing_at() then cabin_trail.start_entry(self) end
+        if run.state == "run" and run.d >= cabin_trail.entry_at() then cabin_trail.start_entry(self) end
         do
             local hh = run.hero
             if hh.slide_t and not self.was_sliding and run.state == "run" then
@@ -2094,7 +2091,7 @@ function update(self, dt)
     end
     draw_items(self)
     draw_dust(self)
-    cabin_trail.update(self, dt)
+    cabin_trail.update(self, self.hud.paused and 0 or dt)
     if self.hero_bb.on then draw_hero(self) end
     if not self.hud.paused then
         update_chaser(self, dt)
@@ -2133,6 +2130,7 @@ function on_message(self, message_id, message)
 end
 
 function on_input(self, action_id, action)
+    if self.run.cabin_entry then return true end
     local h = self.hud
     if action_id == TOUCH then
         if action.pressed then
