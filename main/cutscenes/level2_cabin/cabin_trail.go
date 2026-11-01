@@ -10,7 +10,7 @@ embedded_components {
   ""
   position {
     x: 0.0
-    y: 135.0
+    y: 250.0
     z: 0.0
   }
 }
@@ -25,8 +25,8 @@ embedded_components {
   "}\n"
   ""
   position {
-    x: -60.0
-    y: 290.0
+    x: -118.0
+    y: 405.0
     z: 0.001
   }
 }

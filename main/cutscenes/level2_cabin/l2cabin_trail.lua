@@ -1,6 +1,7 @@
--- l2cabin_trail.lua: the occluded roadside cabin, automatic door approach and doorway BoxTrigger for Level 2.
--- The cabin exists in the runner view only on the guaranteed final segment. Input stops at ENTRY_AT_M; a cubic lateral
--- spline leads right to the open door, and crossing its trigger immediately hands the game to the cabin cutscene.
+-- l2cabin_trail.lua: the occluded roadside cabin, automatic clearing approach and cutscene handover for Level 2.
+-- The cabin exists in the runner view only on the guaranteed final segment. Input stops at ENTRY_AT_M;
+-- hero runs smoothly towards the cabin clearing until CUT_AT_M (a few meters short of the house),
+-- where a whip transition hands over directly to the side-view cabin cutscene.
 local cfg = require "main.level2.level2_config"
 local view = require "main.level2.l2_view"
 local run_m = require "main.level2.l2_run"
@@ -65,12 +66,17 @@ function M.start_entry(director)
     director.ch.target, director.ch.until_t = CH.HIDDEN_PX, nil
     director.ch.next_rand = director.time + 999
     director.snd.music_to = 0
+    local d0 = run.d
+    local cut_m = F.CUT_AT_M or 191
+    local v0 = math.max(run.v or 10, 8)
+    local len = math.max(1, cut_m - d0)
     entry = {
         t = 0,
         a0 = director.cam_ang,
-        d0 = run.d,
+        d0 = d0,
         lat0 = run.lat,
-        v0 = math.max(run.v or 10, 8),
+        v0 = v0,
+        length = len,
         sent = false,
         whip_sent = false,
     }
@@ -79,7 +85,7 @@ function M.start_entry(director)
 end
 
 local function finish_entry(director)
-    if entry.sent then return end
+    if not entry or entry.sent then return end
     entry.sent = true
     local run = director.run
     run.state, run.crash_t, run.v = "finish", 0, 0
@@ -107,26 +113,28 @@ function M.update(director, dt)
     if run.cabin_entry and entry and not entry.sent then
         director.touch = nil
         entry.t = entry.t + dt
-        local length = L2.GOAL_M - F.ENTRY_AT_M
-        local u = math.min(1, entry.t * entry.v0 / length)
-        local previous_d = run.d
-        run.d = entry.d0 + length * u
+        local cut_m = F.CUT_AT_M or 191
+        local u = math.min(1, entry.t * entry.v0 / entry.length)
+        run.d = entry.d0 + entry.length * u
         run.s = run.d - run.seg.d_start
-        run.lat = entry.lat0 + (F.DOOR_LAT - entry.lat0) * smooth(u)
-        director.cam_ang = entry.a0 - F.ENTRY_CAMERA_RAD * smooth(u)
+        local target_lat = F.APPROACH_LAT or 2.8
+        run.lat = entry.lat0 + (target_lat - entry.lat0) * smooth(u)
+        local cam_rad = F.ENTRY_CAMERA_RAD or 0.16
+        director.cam_ang = entry.a0 - cam_rad * smooth(u)
         run.chase.c = 0
         director.ch.target, director.ch.until_t = CH.HIDDEN_PX, nil
         director.ch.next_rand = director.time + 999
 
-        -- Swept crossing of the doorway BoxTrigger: frame rate cannot skip its thin leading face.
-        local trigger_d = L2.GOAL_M - F.BOX_TRIGGER.DEPTH_M * 0.5
-        if not entry.whip_sent and run.d >= trigger_d - 3.5 then
+        -- Trigger the whip transition slightly before reaching CUT_AT_M
+        local whip_lead_m = 2.8
+        if not entry.whip_sent and (run.d >= cut_m - whip_lead_m or u >= 0.75) then
             entry.whip_sent = true
             pcall(msg.post, "#l2_fade", "whip", { t = 0.35, alpha = 0.9 })
         end
-        if previous_d < trigger_d and run.d >= trigger_d and
-            math.abs(run.lat - F.DOOR_LAT) <= F.BOX_TRIGGER.WIDTH_M * 0.5 then
-            run.d = trigger_d
+
+        -- Cut to the side-view cutscene unconditionally a few meters short of the cabin
+        if run.d >= cut_m or u >= 1 then
+            run.d = cut_m
             run.s = run.d - run.seg.d_start
             finish_entry(director)
         end
@@ -142,13 +150,17 @@ function M.update(director, dt)
             pcall(msg.post, cabin_go, "enable")
             set_door(run.cabin_entry == true)
             local sx, sy, s = view.project(cx, 0, cz)
-            local scale_k = s * 0.8
+            local scale_k = s * 0.32
             go.set_position(vmath.vector3(math.floor(sx + 0.5), math.floor(sy + 0.5), depth_order(cz)), cabin_go)
             go.set_scale(vmath.vector3(scale_k, scale_k, 1), cabin_go)
             local fg = fog_at(cz)
             pcall(sprite.set_constant, cabin_sprite, "tint", vmath.vector4(1, 1, 1, fg))
             pcall(sprite.set_constant, cabin_smoke, "tint", vmath.vector4(1, 1, 1, fg))
             pcall(sprite.play_flipbook, cabin_smoke, "cabin_smoke_" .. (math.floor(director.time * 6) % 3))
+            if director.lights then
+                local dwx, dwy = run_m.point(run.seg, s_cabin, F.DOOR_LAT)
+                director.lights[#director.lights + 1] = { x = dwx, y = dwy, z = cz, r = 7.5, i = -1.2 }
+            end
             return
         end
     end

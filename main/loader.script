@@ -182,8 +182,9 @@ function on_message(self, message_id, message, sender)
             activate_cabin(self)
         else
             unload_proxy(self)
+            self.cabin_state = "loading"
+            self.cabin_want = true
             msg.post("#level2_cabin_proxy", "load")
-            self.current_proxy = "#level2_cabin_proxy"
         end
     elseif message_id == hash("show_intro") then
         unload_proxy(self)
@@ -230,13 +231,13 @@ function on_message(self, message_id, message, sender)
     elseif message_id == hash("story_intro_release") then
         unload_story(self)
     elseif message_id == hash("proxy_loaded") then
-        if sender == msg.url("#level2_cabin_proxy") and self.cabin_state == "loading" then
-            if self.cabin_want then
+        if sender == msg.url("#level2_cabin_proxy") then
+            if self.cabin_state == "loading" and not self.cabin_want then
+                self.cabin_state = "ready"
+            else
                 self.cabin_state, self.cabin_want = nil, nil
                 unload_proxy(self)
                 activate_cabin(self)
-            else
-                self.cabin_state = "ready"
             end
             return
         end

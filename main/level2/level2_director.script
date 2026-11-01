@@ -241,8 +241,28 @@ local function in_trunk(seg, s, lat)
     return tn ~= nil and s >= tn.s0 - 0.5 and s <= tn.s1 + 0.5 and math.abs(lat) < TN.TREE_CLEAR_M
 end
 
+local function in_cabin_clearing(seg, s, lat, is_tall_tree)
+    local F = L2.FINALE
+    if not (F and seg and not seg.dead and seg.spec.d0 == F.TURN_AT_M) then return false end
+    -- The cabin sits on the right shoulder (lat > 0) around s = 50m (GOAL_M - TURN_AT_M).
+    -- Clear an open meadow from s = 18m to 62m on the right side:
+    if s >= 18 and s <= 62 and lat > 0 then
+        if is_tall_tree then
+            -- Behind the clearing (lat >= 11.0), tall trees form a natural forest backdrop.
+            -- In front of and inside the clearing (lat < 11.0), clear trees to fully reveal the house.
+            if lat < 11.0 then return true end
+            -- Around the cabin footprint (s = 44..56), keep trees further back (lat < 12.5) so branches don't clip through the roof.
+            if s >= 44 and s <= 56 and lat < 12.5 then return true end
+        else
+            -- Ground plants / roots: keep the running corridor and cabin front clear.
+            if lat < 10.0 then return true end
+        end
+    end
+    return false
+end
+
 local function tree_at(self, seg, s, lat, row2)
-    if in_trunk(seg, s, lat) then return end
+    if in_trunk(seg, s, lat) or in_cabin_clearing(seg, s, lat, true) then return end
     local x, y = run_m.point(seg, s, lat)
     add(self, { x = x, y = y, img = ART.trees[math.random(#ART.trees)], flip = math.random() < 0.5, sc = rand(0.9, 1.12), sway = true, ph = rand(0, 6.28),
                 light = row2 and rand(0.7, 0.82) or rand(0.78, 0.95), kind = "tree" })
@@ -264,9 +284,9 @@ local function dress_sides(self, seg, s0, s1, sides, tree_from, tree_to)
             local lat = side * (H + rand(SC.PLANT_OFF[1], SC.PLANT_OFF[2]))
             local x, y = run_m.point(seg, s, lat)
             local img = ART.plants[math.random(#ART.plants)]
-            if not in_trunk(seg, s, lat) then add(self, { x = x, y = y, img = img, flip = math.random() < 0.5, light = rand(0.8, 1.0), near = true, kind = "tree", sc = rand(0.9, 1.15), ph = rand(0, 6.28),
+            if not in_trunk(seg, s, lat) and not in_cabin_clearing(seg, s, lat, false) then add(self, { x = x, y = y, img = img, flip = math.random() < 0.5, light = rand(0.8, 1.0), near = true, kind = "tree", sc = rand(0.9, 1.15), ph = rand(0, 6.28),
                         rustle = img:find("^bush") or img:find("^fern") or img:find("^tuft"), glow = img == "mushroom_a" and "shroom" or nil }) end
-            if ART.img.root_a and math.random() < 0.10 and not in_trunk(seg, s, side * H) then            -- a root crossing the edge of the path
+            if ART.img.root_a and math.random() < 0.10 and not in_trunk(seg, s, side * H) and not in_cabin_clearing(seg, s, side * H, false) then            -- a root crossing the edge of the path
                 local rx, ry = run_m.point(seg, s + rand(-0.4, 0.4), side * (H + rand(0.05, 0.35)))
                 add(self, { x = rx, y = ry, img = "root_a", flip = math.random() < 0.5, light = 0.9, near = true, kind = "tree" })
             end

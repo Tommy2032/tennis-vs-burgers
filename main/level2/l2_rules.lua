@@ -442,7 +442,12 @@ function M.next(g, d0)
         spec.J = pick_junction(g, st, quick)
     end
     local B = R.BEND
-    if g.r() < B.CHANCE then
+    if turn_at and d0 >= turn_at then
+        -- Final straight to the cabin at GOAL_M: straight approach, extends well past the finish
+        local goal_s = (L2.GOAL_M or 200) - d0
+        spec.len = math.max(spec.len, goal_s + 60)
+        spec.bend = { amp = 0, lambda = 50, phase = 0 }
+    elseif g.r() < B.CHANCE then
         spec.bend = { amp = rand(g, B.AMP[1], B.AMP[2]) * (g.r() < 0.5 and -1 or 1), lambda = rand(g, B.LAMBDA[1], B.LAMBDA[2]), phase = g.r() * 6.2832 }
     else
         spec.bend = { amp = 0, lambda = 50, phase = 0 }
