@@ -544,8 +544,8 @@ M.CUTSCENE2 = {
 -- centre of the nearest of the three lanes. PC test: mouse button held, or the arrows / A and D.
 M.CAR = {
     GOAL_M       = 400,    -- m of driving; then the ending cutscene (ENDING below), fade + "Level 1 complete" (game_over.gui)
-    CRUISE       = 640,    -- px/s cruising speed (~12.4 m/s with PX_PER_M)
-    ACCEL        = 360,    -- px/s^2 speeding up to cruise
+    CRUISE       = 768,    -- px/s cruising speed (+20% from 640: ~14.9 m/s with PX_PER_M)
+    ACCEL        = 430,    -- px/s^2 speeding up to cruise (scaled +20% from 360)
     BRAKE        = 520,    -- px/s^2 comfortable braking of the adaptive cruise
     BRAKE_MAX    = 1500,   -- px/s^2 emergency braking (cut in too close)
     HEADWAY      = 0.55,   -- s: the gap kept to a slower car ahead = MIN_GAP + speed * HEADWAY
@@ -567,9 +567,9 @@ M.CAR = {
     FINGER_GAIN  = 1.0,    -- car movement / finger movement (relative: the car starts from where it is)
     FOLLOW_GAIN  = 12,     -- 1/s: desired lateral speed = (target - x) * this, while the finger is down
     SETTLE_GAIN  = 6,      -- 1/s: the same, while it settles to a lane centre after the release
-    MAX_LAT_SPEED = 820,   -- px/s sideways at most
-    LAT_ACCEL    = 5200,   -- px/s^2 sideways
-    KEY_SPEED    = 520,    -- px/s the target moves while an arrow / A / D is held
+    MAX_LAT_SPEED = 960,   -- px/s sideways at most (scaled from 820)
+    LAT_ACCEL    = 6000,   -- px/s^2 sideways (scaled from 5200)
+    KEY_SPEED    = 600,    -- px/s the target moves while an arrow / A / D is held (scaled from 520)
     TILT_DEG     = 7,      -- degrees the body yaws at MAX_LAT_SPEED (toward the direction of motion)
     TILT_SMOOTH  = 14,     -- 1/s
     -- the shoulder: rough ground
@@ -577,14 +577,14 @@ M.CAR = {
     SHOULDER_SHAKE_PX   = 1.8,    -- px of the body shake fully on the shoulder
     BUMP_SHAKE_PX = 6,
     SHAKE_PX     = 6,
-    -- NO SAFE AUTO-BRAKING (rework): in our lane the cruise only eases off behind a car ahead (down to MIN_FOLLOW_SPEED_MULT of
+    -- NO SAFE AUTO-BRAKING (rework): in our lane the cruise only eases off slightly behind a car ahead (down to MIN_FOLLOW_SPEED_MULT of
     -- the cruise speed), it never stops and keeps no gap: if the player does not leave the lane the sedan rear-ends the car = crash.
     -- Any contact with any vehicle is a crash (l1_traffic.step_player).
-    MIN_FOLLOW_SPEED_MULT = 0.6,   -- the soft brake does not go below this part of the cruise speed (was: a full stop, safe gap)
-    SOFT_LOOK    = 760,    -- px: the soft brake starts when the gap to the car ahead is below this
-    SOFT_FULL    = 160,    -- px: ... and is at the full MIN_FOLLOW_SPEED_MULT below this gap
-    SOFT_BRAKE   = 430,    -- px/s^2: how fast the speed eases off (smooth, readable)
-    WARN_S       = 1.2,    -- s: the warning (red brake glow + pulse) shows when the impact is this near if the lane is kept
+    MIN_FOLLOW_SPEED_MULT = 0.80,  -- only slight speed reduction (was 0.60: car keeps aggressive momentum ~615 px/s)
+    SOFT_LOOK    = 920,    -- px: the soft brake starts when the gap to the car ahead is below this (was 760)
+    SOFT_FULL    = 200,    -- px: ... and reaches MIN_FOLLOW_SPEED_MULT below this gap (was 160)
+    SOFT_BRAKE   = 380,    -- px/s^2: how fast the speed eases off (smooth, subtle deceleration)
+    WARN_S       = 1.4,    -- s: the warning (red brake glow + pulse) shows when the impact is this near if the lane is kept
     -- the crash (l1_drive.crash)
     CRASH = {
         SHAKE_PX = 14, SPIN_DEG_S = 420, SPIN_TIME = 0.7, GLASS = 14, SPARKS = 9, FADE_DELAY = 0.75, FADE_T = 0.35,
@@ -594,8 +594,8 @@ M.CAR = {
     HUMAN = { REACTION_S = 0.9, DRAG_S = 0.2, SAFETY_S = 0.15, MARGIN_S = 0.1, MIN_VISIBLE_S = 1.0, ROUTE_PAD_S = 0.45, DWELL_S = 1.2,
               TRIPLE_S = 0,
               NET_COVERS_A = false,   -- true: a trap in the oncoming lane is not a generator error (the runtime net holds such an oncoming car back)
-              COMMIT_S = 1.5,    -- s: an oncoming car must be readable (on screen) at least this long before we reach a slow car, or it does not appear until the slow car is passed (the overtake window of the oncoming lane starts COMMIT_S before the slow car's contact window)
-              CLEAR_AFTER_S = 0.3 },   -- s: ... it lasts until the slow car's pass ends minus the pull-back time (reaction + lane change), plus this margin
+              COMMIT_S = 1.7,    -- s: an oncoming car must be readable (on screen) at least this long before we reach a slow car (scaled for +20% speed)
+              CLEAR_AFTER_S = 0.35 },  -- s: ... it lasts until the slow car's pass ends minus the pull-back time (reaction + lane change), plus this margin
     -- traffic, generated along a route (l1_traffic.generate_traffic): chunks of CHUNK_S seconds, the difficulty d (0..1) ramps
     -- over the drive: EASY_M (easy start) -> busy middle -> HARD_FROM_M (hardest)
     CHUNK_S      = 2.0,
@@ -625,7 +625,7 @@ M.CAR = {
     BYPASS_POST  = 500,    -- px: ... and this far after it
     PARKED_GAP   = 360,    -- px between two parked cars (old 700)
     MIN_CAR_GAP  = 420,    -- px between two moving cars of one lane at the moment they are placed
-    SPAWN_AHEAD  = 1840,   -- px above the car where traffic appears: just beyond the top of the view WITH the beams of an oncoming car
+    SPAWN_AHEAD  = 2100,   -- px above the car where traffic appears: just beyond the top of the view WITH the beams of an oncoming car (scaled for 768 px/s)
                            -- (VIEW_AHEAD + BEAM_DY + a little), so nothing is on the road that the player could not have seen (old 1260); with the beams an oncoming car is readable >= REACTION + lane change (1.4 s)
     VIEW_AHEAD   = 980,    -- px from our car to the top of a 9:16 view (DESIGN_H - SCREEN_Y): where things become visible
     BEAM_DY      = 800,    -- px: an oncoming car's headlight glow runs this far ahead of its front (night: seen first) (old 320)

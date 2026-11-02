@@ -6,6 +6,7 @@ local M = {}
 M.ENABLED = true                     -- false: "Play" always starts level 1 directly
 M.ALWAYS_ON_PLAY = true              -- TEMP: every "Play" shows the intro, ignoring `intro_seen` (set false before release)
 M.REPLAY_RETURNS_TO_MENU = true      -- "Replay intro" from Settings goes back to the menu (first run goes to level 1)
+M.SKIP_BUTTON_ENABLED = false        -- false: hide the hold-to-skip button and hint in cutscene 1
 
 -- ── Timeline ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 M.T = {
@@ -13,7 +14,7 @@ M.T = {
     fade_in           = 1.3,         -- black -> room
     panel_in          = 0.6,         -- dialog panel appears
     before_first_line = 0.25,
-    after_last_line   = 1.0,         -- pause after line 3, then the lightning
+    after_last_line   = 0.0,         -- no pause after line 3: lightning strikes immediately
     -- lightning: flash -> decay -> dim -> flash -> decay
     flash_on          = 0.05,
     flash_decay       = 0.3,
@@ -47,10 +48,10 @@ M.TYPE_CPS = 35                      -- characters per second (30-40)
 -- The next line comes only on a tap / Space / Enter / A (no auto-advance), and only after the player had time to read:
 M.AUTO_ADVANCE = false               -- true: also go on by itself after READ time + AUTO_EXTRA
 M.AUTO_EXTRA = 1.0
-M.TYPE_SKIP_DELAY = 0.35             -- a tap completes a line being typed only after this long (no tap-tap through)
-M.READ_BASE = 0.5                    -- the full line must be on screen this long before a tap goes on:
-M.READ_PER_CHAR = 0.035              --   base + per letter, clamped, so longer lines (RU) get more time
-M.READ_MIN, M.READ_MAX = 0.8, 2.0    -- the ▼ arrow appears when a tap is accepted; earlier taps are ignored
+M.TYPE_SKIP_DELAY = 0.0              -- tap instantly completes the line (no delay)
+M.READ_BASE = 0.0                    -- tap is accepted immediately once line completes
+M.READ_PER_CHAR = 0.0
+M.READ_MIN, M.READ_MAX = 0.0, 0.0
 M.BLIP_MIN_INTERVAL = 0.028          -- at most one blip per this many seconds
 M.BLIP_PITCH_JITTER = 0.05           -- ±5 %
 M.BLIP_GAIN = 0.35

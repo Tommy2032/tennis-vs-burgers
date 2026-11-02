@@ -373,6 +373,9 @@ local function build_ui(self)
     gui.set_shadow(self.hint, v4(0, 0, 0, 0.8))
     for _, n in ipairs({ self.skip_bg, self.skip_ring, self.skip_icon, self.hint }) do gui.set_inherit_alpha(n, true) end
     set_alpha(self.skip_grp, 0)
+    if cfg.SKIP_BUTTON_ENABLED == false then
+        gui.set_enabled(self.skip_grp, false)
+    end
 
     self.fade = box(self.stage, v3(), v3(4000, 4000, 0), v4(0, 0, 0, 1))   -- starts black (the menu faded out)
 end
@@ -476,6 +479,8 @@ local function finish_typing(self)
     gui.set_text(self.line, table.concat(d.chars))
     d.state = "hold"
     d.timer = 0                       -- read time counts from the moment the whole line is visible
+    d.can_advance = true              -- click is available immediately as the last letter finishes
+    show_arrow(self, true)
     set_mouth(self, "intro_mouth_calm")
 end
 
@@ -522,7 +527,7 @@ local function advance(self)
     local d = self.dialog
     if not d or d.done then return end
     if d.state == "typing" then
-        if d.age >= cfg.TYPE_SKIP_DELAY then finish_typing(self) end
+        finish_typing(self)
     elseif d.can_advance then
         d.done = true
         show_arrow(self, false)
@@ -775,6 +780,7 @@ local function update_world(self, dt)
 end
 
 local function update_skip(self, dt)
+    if cfg.SKIP_BUTTON_ENABLED == false then return end
     if self.finished or not self.cs:is_playing() then return end
     local holding = self.hold_key or self.hold_touch
     if holding then
@@ -812,8 +818,10 @@ local function director(cs, self)
     cs:wait(T.fade_in)
 
     -- skip hint + dialog panel
-    gui.animate(self.skip_grp, "color.w", 1, gui.EASING_OUTQUAD, 0.4)
-    self.hint_t = T.skip_hint_show
+    if cfg.SKIP_BUTTON_ENABLED ~= false then
+        gui.animate(self.skip_grp, "color.w", 1, gui.EASING_OUTQUAD, 0.4)
+        self.hint_t = T.skip_hint_show
+    end
     gui.animate(self.panel_grp, "color.w", 1, gui.EASING_OUTQUAD, T.panel_in)
     cs:wait(T.panel_in + T.before_first_line)
 
@@ -835,7 +843,9 @@ local function director(cs, self)
     lightning(self, 1)
     sfx("intro_thunder", 1, { delay = T.thunder_delay })
     gui.animate(self.panel_grp, "color.w", 0, gui.EASING_INQUAD, T.dialog_out)
-    gui.animate(self.skip_grp, "color.w", 0.35, gui.EASING_INQUAD, T.dialog_out)
+    if cfg.SKIP_BUTTON_ENABLED ~= false then
+        gui.animate(self.skip_grp, "color.w", 0.35, gui.EASING_INQUAD, T.dialog_out)
+    end
     loop_to(self, "intro_clock_loop", 0, 4)
     cs:wait(T.flash_on + T.flash_decay * 0.5 + T.flash_gap)
     gui.set_color(self.burger_win, C.burger_lit)
@@ -989,7 +999,7 @@ function on_input(self, action_id, action)
     if self.finished or not self.cs:is_playing() then return true end
     if action_id == H_TOUCH then
         if action.pressed then
-            if gui.pick_node(self.skip_hit, action.x, action.y) then
+            if cfg.SKIP_BUTTON_ENABLED ~= false and gui.pick_node(self.skip_hit, action.x, action.y) then
                 self.hold_touch = true
             else
                 advance(self)
