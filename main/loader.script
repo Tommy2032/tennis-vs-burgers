@@ -89,8 +89,8 @@ local function unload_story(self)
     end
 end
 
-local function load_story(self)
-    self.story = { game_ready = self.story_game_ready or false, done = false }
+local function load_story(self, replay)
+    self.story = { replay = replay and true or false, game_ready = self.story_game_ready or false, done = false }
     self.story_game_ready = nil
     self.story_loaded = true
     self.current_proxy = "#story_proxy"
@@ -157,6 +157,11 @@ function on_message(self, message_id, message, sender)
         -- main/level1/level1_director.script plays the opening; start_game runs it without a black screen to reveal
         unload_proxy(self)
         self.level_start = true
+        if message and message.from then
+            if message.from == "trunk" then game_mode.l1_restart = true
+            elseif message.from == "getaway" then game_mode.l1_restart = "getaway"
+            end
+        end
         msg.post("#game_proxy", "load")
         self.current_proxy = "#game_proxy"
     elseif message_id == hash("show_level2") then
@@ -197,11 +202,10 @@ function on_message(self, message_id, message, sender)
         self.current_proxy = "#intro_proxy"
         if not self.intro.replay then msg.post("#game_proxy", "async_load") end
     elseif message_id == hash("show_story") then
-        -- Old Story opening (night scene). Nothing sends this any more: cutscene 1 and the menu lead to Level 1
-        -- (show_level1); kept with story_proxy and main/story/ in case the art is reused.
+        -- Story opening (night scene with the black car).
         unload_proxy(self)
-        load_story(self)
-        msg.post("#game_proxy", "async_load")
+        load_story(self, message and message.replay)
+        if not (message and message.replay) then msg.post("#game_proxy", "async_load") end
     elseif message_id == hash("intro_done") then
         local intro = self.intro
         if not intro then return end
@@ -224,7 +228,11 @@ function on_message(self, message_id, message, sender)
         story.done = true
         msg.post("#story_proxy", "release_input_focus")
         self.current_proxy = nil
-        if story.game_ready then
+        if story.replay then
+            self.story = nil
+            unload_story(self)
+            msg.post("#", "show_menu")
+        elseif story.game_ready then
             self.story = nil
             start_game(self, STORY_GUI)
         end                                   -- else: proxy_loaded of the game starts it

@@ -33,7 +33,7 @@ M.TEST_WINDOW_Y = 80
 -- Dimming filter
 M.FILTER_COLOR = vmath.vector3(0, 0, 0)
 M.FILTER_ALPHA = 0.5
-M.FILTER_START_ENABLED = false
+M.FILTER_START_ENABLED = true
 -- Highest GUI render order (0..15), so the filter is drawn over every other GUI and sprite
 M.FILTER_RENDER_ORDER = 15
 -- Toggle action, bound to F1 in /input/game.input_binding

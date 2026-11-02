@@ -15,13 +15,26 @@ local game_mode = require "main.game_mode"
 local M = {}
 
 M.POINTS = {
-    { id = "cutscene1", label = "start_cutscene1", available = true,  mode = game_mode.LEVEL1, level = 1, loader = "show_intro", args = { story = true } },
-    { id = "level1",    label = "start_level1",    available = true,  mode = game_mode.LEVEL1, level = 1, loader = "show_level1" },
-    -- TODO: cutscene 2 needs its own proxy and a loader message (like show_intro); put that message name here
-    { id = "cutscene2", label = "start_cutscene2", available = false, level = 2, loader = "show_cutscene2" },
-    -- Level 2: the night forest runner (main/level2/, its own proxy)
-    { id = "level2",    label = "start_level2",    available = true,  mode = game_mode.LEVEL2, level = 2, loader = "show_level2" },
-    { id = "free_play", label = "start_free_play", available = true,  mode = game_mode.FREE, level = 1, loader = "show_game" },
+    -- 1. Катсцена 1: Том и бургер (корт/набережная)
+    { id = "cutscene1",       label = "start_cutscene1",      available = true, mode = game_mode.LEVEL1, level = 1, loader = "show_intro",        args = { replay = true } },
+
+    -- 2. Катсцена 2: Чёрная машина (ночное вступление)
+    { id = "cutscene2",       label = "start_cutscene2",      available = true, mode = game_mode.LEVEL1, level = 1, loader = "show_story",        args = { replay = true } },
+
+    -- 3. Уровень 1: Побег из багажника (бег по шоссе 100 м)
+    { id = "level1_escape",   label = "start_level1_escape",  available = true, mode = game_mode.LEVEL1, level = 1, l1_restart = true,            loader = "show_level1", args = { from = "trunk" } },
+
+    -- 4. Уровень 2: Сели в красную машинку и погнали (погоня на машине)
+    { id = "level1_drive",    label = "start_level1_drive",   available = true, mode = game_mode.LEVEL1, level = 1, l1_restart = "getaway",       loader = "show_level1", args = { from = "getaway" } },
+
+    -- 5. Уровень 3: Бег по лесу (раннер Level 2)
+    { id = "level2_forest",   label = "start_level2_forest",  available = true, mode = game_mode.LEVEL2, level = 2, loader = "show_level2" },
+
+    -- 6. Катсцена 3: Прибежали в дом (хижина лесничего)
+    { id = "cutscene3_cabin", label = "start_cutscene3_cabin", available = true, mode = game_mode.LEVEL2, level = 2, loader = "show_level2_cabin" },
+
+    -- 7. Свободная игра
+    { id = "free_play",       label = "start_free_play",      available = true, mode = game_mode.FREE,   level = 1, loader = "show_game" },
 }
 
 return M

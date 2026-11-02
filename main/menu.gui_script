@@ -296,6 +296,11 @@ end
 -- Test mode: start from a point chosen in main/start_points.lua (also Free Play: it skips the lock)
 local function start_from_point(self, point)
     game_mode.set(point.mode or game_mode.STORY, point.level)
+    if point.l1_restart ~= nil then
+        game_mode.l1_restart = point.l1_restart
+    else
+        game_mode.l1_restart = false
+    end
     print("[Menu] TEST START -> " .. point.id)
     fade_to_loader(self, point.loader, point.args or { level = point.level })
 end

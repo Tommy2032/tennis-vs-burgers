@@ -36,22 +36,25 @@ function M.create()
 
     -- 3x the design size: the backdrop still covers the extra bands of tall or wide screens
     s.root = new_box(vmath.vector3(CX, CY, 0), vmath.vector3(720 * 3, 1280 * 3, 0), vmath.vector4(0.97, 0.96, 0.94, 1))
-    s.title = new_text(vmath.vector3(CX, 1110, 0), "", 2.0, TEXT_DARK, s.root)
+    s.title = new_text(vmath.vector3(CX, 1160, 0), "", 1.8, TEXT_DARK, s.root)
 
+    local start_y = 1045
+    local step_y = 96
+    local btn_w, btn_h = 560, 78
     for i, p in ipairs(start_points.POINTS) do
-        local pos = vmath.vector3(CX, 900 - (i - 1) * 140, 0)
-        local b = new_box(pos, vmath.vector3(520, 110, 0), p.available and BTN_COLOR or BTN_OFF, s.root)
+        local pos = vmath.vector3(CX, start_y - (i - 1) * step_y, 0)
+        local b = new_box(pos, vmath.vector3(btn_w, btn_h, 0), p.available and BTN_COLOR or BTN_OFF, s.root)
         -- children: scale with the button
-        local t = new_text(vmath.vector3(0, p.available and 0 or 12, 0), "", 1.2, p.available and TEXT_DARK or TEXT_OFF, b, true)
-        local soon = new_text(vmath.vector3(0, -28, 0), "", 0.8, TEXT_OFF, b, true)
+        local t = new_text(vmath.vector3(0, p.available and 0 or 10, 0), "", 1.05, p.available and TEXT_DARK or TEXT_OFF, b, true)
+        local soon = new_text(vmath.vector3(0, -22, 0), "", 0.75, TEXT_OFF, b, true)
         gui.set_enabled(soon, not p.available)
         s.buttons[p.id] = { node = b, text = t, soon = soon, point = p }
     end
     -- "Reset progress": back to a first launch (progression.reset), handled by the menu
-    local reset = new_box(vmath.vector3(CX, 215, 0), vmath.vector3(440, 80, 0), vmath.vector4(0.94, 0.70, 0.66, 1), s.root)
-    s.buttons.reset = { node = reset, action = "reset", text = new_text(vmath.vector3(0, 0, 0), "", 1.1, TEXT_DARK, reset, true) }
-    local back = new_box(vmath.vector3(CX, 95, 0), vmath.vector3(340, 90, 0), BTN_COLOR, s.root)
-    s.buttons.back = { node = back, text = new_text(vmath.vector3(0, 0, 0), "", 1.3, TEXT_DARK, back, true) }
+    local reset = new_box(vmath.vector3(CX, 310, 0), vmath.vector3(440, 70, 0), vmath.vector4(0.94, 0.70, 0.66, 1), s.root)
+    s.buttons.reset = { node = reset, action = "reset", text = new_text(vmath.vector3(0, 0, 0), "", 1.05, TEXT_DARK, reset, true) }
+    local back = new_box(vmath.vector3(CX, 210, 0), vmath.vector3(340, 76, 0), BTN_COLOR, s.root)
+    s.buttons.back = { node = back, text = new_text(vmath.vector3(0, 0, 0), "", 1.2, TEXT_DARK, back, true) }
 
     gui.set_enabled(s.root, false)
     return s
@@ -60,18 +63,18 @@ end
 -- Texts for the current language (call after create() and on language change)
 function M.refresh(s)
     gui.set_text(s.title, L.t("start_title"))
-    L.fit(s.title, 2.0, 640)
+    L.fit(s.title, 1.8, 640)
     for _, b in pairs(s.buttons) do
         if b.point then
             gui.set_text(b.text, L.t(b.point.label))
-            L.fit(b.text, 1.2, 480)
+            L.fit(b.text, 1.05, 520)
             gui.set_text(b.soon, L.t("menu_soon"))
         end
     end
     gui.set_text(s.buttons.back.text, L.t("common_back"))
-    L.fit(s.buttons.back.text, 1.3, 300)
+    L.fit(s.buttons.back.text, 1.2, 300)
     gui.set_text(s.buttons.reset.text, L.t("test_reset_progress"))
-    L.fit(s.buttons.reset.text, 1.1, 400)
+    L.fit(s.buttons.reset.text, 1.05, 400)
 end
 
 function M.show(s)
