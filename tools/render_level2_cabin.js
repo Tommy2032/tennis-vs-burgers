@@ -24,6 +24,9 @@ const SHIRT = '#ece8de', SHIRT_D = '#bdb5a5';
 const SHORTS = '#1f5a36', SHORTS_D = '#153e25', SHORTS_L = '#2e7a4b';
 const HAIR = '#5b3a20', HAIR_D = '#3d2615', HAIR_L = '#784d2b';
 const HEADBAND = '#43c3b1', HEADBAND_D = '#2a887b';
+const BOB_BAND = '#5bb8ee', BOB_BAND_D = '#2c7fb8';
+const BOB_SHORTS = '#2e5a9f', BOB_SHORTS_D = '#1c3968', BOB_SHORTS_L = '#4a7ec9';
+const BOB_SHIRT = '#f5f3ec', BOB_SHIRT_D = '#c8c2b5';
 const RACKET = '#d8413a', RACKET_GRIP = '#2a2a2e', RACKET_STRINGS = '#f4f0cf';
 const WOOD_BASE = '#5a3d28', WOOD_DARK = '#3d281a', WOOD_LIGHT = '#7d5538', WOOD_SHADOW = '#251810';
 const LOG_CHINK = '#2c1e13';
@@ -574,9 +577,10 @@ function buildCabinRoom() {
     ${floor}
     <rect x="-8" y="848" width="736" height="26" fill="#3a2517" stroke="${INK}" stroke-width="2.4"/>
     <line x1="-8" y1="852" x2="728" y2="852" stroke="${lit('#3a2517')}" stroke-width="2" opacity="0.6"/>
+    <!-- rug in center foreground -->
     ${rug}
 
-    ${fireplace}
+    <!-- fireplace replaced by wardrobe in far-left position -->
     ${props}
     ${window_}
     ${doorArea}
@@ -886,6 +890,388 @@ function buildTomFloor(mood) {
 sprite('cabin_tom_exhausted_0', 250, 280, 1.5, buildTomFloor('pant_in'));   // Inhale
 sprite('cabin_tom_exhausted_1', 250, 280, 1.5, buildTomFloor('pant_out'));  // Exhale
 sprite('cabin_tom_flinch', 250, 280, 1.5, buildTomFloor('flinch'));         // Flinch at the thumps
+
+// Tom frozen in absolute, hair-raising terror as Bob bursts out of the wardrobe!
+function buildTomTerrified() {
+    return `
+    <ellipse cx="128" cy="266" rx="108" ry="10" fill="#0b1020" opacity="0.38"/>
+
+    <!-- Sweat droplets flying in terror -->
+    <g fill="#a2dcff" stroke="#256288" stroke-width="1.4">
+      <path d="M 120 40 Q 112 30 114 26 Q 118 24 122 30 Z"/>
+      <path d="M 140 18 Q 138 6 142 4 Q 146 6 144 16 Z"/>
+      <path d="M 230 24 Q 236 12 240 14 Q 242 18 236 28 Z"/>
+      <path d="M 244 54 Q 252 46 254 50 Q 252 56 244 58 Z"/>
+    </g>
+
+    <!-- Shock exclamation spikes above head -->
+    <g stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.8">
+      <line x1="184" y1="18" x2="180" y2="4"/>
+      <line x1="198" y1="14" x2="200" y2="-2"/>
+      <line x1="214" y1="18" x2="220" y2="6"/>
+    </g>
+
+    <!-- far leg pulled up in fright -->
+    <path d="M 186 216 Q 130 196 96 230" fill="none" stroke="${SHORTS_D}" stroke-width="26" stroke-linecap="round"/>
+    <path d="M 96 230 L 68 242" stroke="${SKIN_D}" stroke-width="16" stroke-linecap="round"/>
+    <g transform="translate(56 246) rotate(-16)">
+      <path d="M -8 -8 Q -13 6 -8 11 L 28 11 Q 38 9 34 0 Q 26 -6 14 -8 Z" fill="#e8e8e2" stroke="${INK}" stroke-width="2.2"/>
+      <path d="M -6 9 L 30 9" stroke="#d8423a" stroke-width="2.6" stroke-linecap="round"/>
+    </g>
+
+    <!-- near leg pulled up close in fear -->
+    <path d="M 196 226 Q 140 210 102 244" fill="none" stroke="${SHORTS}" stroke-width="28" stroke-linecap="round"/>
+    <path d="M 102 244 L 66 254" stroke="${SKIN}" stroke-width="18" stroke-linecap="round"/>
+    <g transform="translate(52 258) rotate(-14)">
+      <path d="M -8 -8 Q -13 6 -8 11 L 28 11 Q 38 9 34 0 Q 26 -6 14 -8 Z" fill="#f4f4ef" stroke="${INK}" stroke-width="2.2"/>
+      <path d="M -6 9 L 30 9" stroke="#d8423a" stroke-width="2.6" stroke-linecap="round"/>
+    </g>
+
+    <!-- shorts -->
+    <path d="M 166 196 Q 198 186 226 198 L 228 238 Q 198 250 166 238 Z" fill="${SHORTS}" stroke="${INK}" stroke-width="2.6"/>
+
+    <!-- torso recoiling hard back against door -->
+    <path d="M 162 104 Q 196 92 230 104 L 234 204 Q 196 216 160 204 Z" fill="${SHIRT}" stroke="${INK}" stroke-width="2.6"/>
+    <text x="184" y="160" font-family="Arial Black, Arial" font-weight="900" font-size="30" fill="#c8453a" opacity="0.6" transform="rotate(-5 184 160)">7</text>
+
+    <!-- LEFT ARM & HAND (flung up toward Bob in defensive horror) -->
+    <path d="M 168 110 Q 130 110 110 134" fill="none" stroke="${SHIRT}" stroke-width="21" stroke-linecap="round"/>
+    <path d="M 112 132 L 96 150" stroke="${SKIN}" stroke-width="15" stroke-linecap="round"/>
+    <g transform="translate(92 152) rotate(25)">
+      <circle cx="0" cy="0" r="9" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+      <path d="M -6 4 L -14 10 M -2 6 L -6 16 M 4 6 L 2 16 M 8 2 L 14 8" stroke="${SKIN}" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M -6 4 L -14 10 M -2 6 L -6 16 M 4 6 L 2 16 M 8 2 L 14 8" stroke="${INK}" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+    </g>
+
+    <!-- RIGHT ARM & HAND (flung up near face in panic) -->
+    <path d="M 226 112 Q 210 120 186 128" fill="none" stroke="${SHIRT}" stroke-width="22" stroke-linecap="round"/>
+    <path d="M 186 128 L 158 136" stroke="${SKIN}" stroke-width="15" stroke-linecap="round"/>
+    <g transform="translate(154 136) rotate(-10)">
+      <circle cx="0" cy="0" r="9" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+      <path d="M -6 4 L -14 10 M -2 6 L -6 16 M 4 6 L 2 16 M 8 2 L 14 8" stroke="${SKIN}" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M -6 4 L -14 10 M -2 6 L -6 16 M 4 6 L 2 16 M 8 2 L 14 8" stroke="${INK}" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+    </g>
+
+    <!-- neck -->
+    <rect x="187" y="80" width="18" height="22" rx="6" fill="${SKIN_D}" stroke="${INK}" stroke-width="2"/>
+
+    <!-- TOM'S HEAD — FROZEN IN UTTER TERROR -->
+    <g transform="translate(196 50) rotate(-6)">
+      <!-- hair spiked up in shock! -->
+      <path d="M -44 -14 Q -50 -48 0 -52 Q 50 -48 44 -14 Q 46 14 36 24 Q 28 8 26 -6 Q 0 -12 -26 -6 Q -28 8 -36 24 Q -44 14 -44 -14 Z" fill="${HAIR}" stroke="${INK}" stroke-width="2.6"/>
+      <polygon points="-24,-48 -32,-64 -18,-54 -6,-68 4,-54 18,-66 12,-50" fill="${HAIR}" stroke="${INK}" stroke-width="2"/>
+
+      <!-- ears -->
+      <ellipse cx="-40" cy="3" rx="8" ry="12" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+      <ellipse cx="40" cy="3" rx="8" ry="12" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+
+      <!-- pale face -->
+      <ellipse cx="0" cy="0" rx="39" ry="44" fill="${SKIN_L}" stroke="${INK}" stroke-width="2.5"/>
+
+      <!-- GIANT SAUCER EYES WITH PINPOINT SHRUNK PUPILS -->
+      <!-- Left eye -->
+      <ellipse cx="-16" cy="-4" rx="13" ry="15" fill="#ffffff" stroke="${INK}" stroke-width="2.4"/>
+      <circle cx="-16" cy="-4" r="2.8" fill="#1a1008"/>
+      <circle cx="-15" cy="-6" r="1.0" fill="#ffffff"/>
+
+      <!-- Right eye -->
+      <ellipse cx="16" cy="-4" rx="13" ry="15" fill="#ffffff" stroke="${INK}" stroke-width="2.4"/>
+      <circle cx="16" cy="-4" r="2.8" fill="#1a1008"/>
+      <circle cx="17" cy="-6" r="1.0" fill="#ffffff"/>
+
+      <!-- Eyebrows rocketed high up onto forehead -->
+      <path d="M -28 -24 Q -16 -32 -4 -22" fill="none" stroke="${HAIR_D}" stroke-width="4.8" stroke-linecap="round"/>
+      <path d="M 4 -22 Q 16 -32 28 -24" fill="none" stroke="${HAIR_D}" stroke-width="4.8" stroke-linecap="round"/>
+
+      <!-- Nose -->
+      <path d="M 1 -2 Q -2 6 2 8 Q 5 9 6 7" fill="none" stroke="${SKIN_D}" stroke-width="2.6" stroke-linecap="round"/>
+
+      <!-- MOUTH AGAPE IN BLOOD-CURDLING SCREAM ("AAAAAAAAGH!") -->
+      <path d="M -16 14 Q 0 8 16 14 Q 18 38 0 40 Q -18 38 -16 14 Z" fill="#2d0808" stroke="${INK}" stroke-width="2.4"/>
+      <!-- teeth -->
+      <path d="M -12 15 Q 0 11 12 15" stroke="#ffffff" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <!-- shivering tongue -->
+      <ellipse cx="0" cy="32" rx="8" ry="4.5" fill="#e0626c"/>
+
+      <!-- Forehead sweat dripping down -->
+      <ellipse cx="-20" cy="-16" rx="2" ry="3.5" fill="#a2dcff"/>
+      <ellipse cx="22" cy="-14" rx="2" ry="4" fill="#a2dcff"/>
+    </g>
+    `;
+}
+sprite('cabin_tom_terrified', 250, 280, 1.5, buildTomTerrified());
+
+// ══════════════════════════════════════════════════════════════════════════════
+// CABIN WARDROBE (HEAVY TIMBER CUPBOARD IN FAR-LEFT POSITION)
+// ══════════════════════════════════════════════════════════════════════════════
+function buildWardrobe(open) {
+    const W = open ? 280 : 240;
+    const offX = open ? 20 : 0;
+    const bx = offX + 16, bw = 208;
+    const topY = 28, botY = 505;
+
+    if (!open) {
+        return `
+        <!-- contact shadow on floor -->
+        <ellipse cx="120" cy="528" rx="108" ry="10" fill="#0b1020" opacity="0.45"/>
+        
+        <!-- main body dark outline -->
+        <rect x="${bx}" y="${topY}" width="${bw}" height="${botY - topY}" fill="#4a2e18" stroke="${INK}" stroke-width="3"/>
+        
+        <!-- side corner posts with carved fluting -->
+        <rect x="${bx}" y="${topY}" width="20" height="${botY - topY}" fill="#3d2412" stroke="${INK}" stroke-width="2"/>
+        <rect x="${bx + bw - 20}" y="${topY}" width="20" height="${botY - topY}" fill="#382110" stroke="${INK}" stroke-width="2"/>
+        <line x1="${bx + 10}" y1="${topY + 20}" x2="${bx + 10}" y2="${botY - 20}" stroke="#5a381e" stroke-width="2"/>
+        <line x1="${bx + bw - 10}" y1="${topY + 20}" x2="${bx + bw - 10}" y2="${botY - 20}" stroke="#4e2c14" stroke-width="2"/>
+
+        <!-- Door frame recess -->
+        <rect x="${bx + 20}" y="${topY + 12}" width="${bw - 40}" height="${botY - topY - 24}" fill="#2e190b" stroke="${INK}" stroke-width="2"/>
+
+        <!-- Left door leaf (closed) -->
+        <g id="left_door">
+          <rect x="${bx + 22}" y="${topY + 14}" width="80" height="${botY - topY - 28}" fill="#58371e" stroke="${INK}" stroke-width="2"/>
+          <rect x="${bx + 30}" y="${topY + 30}" width="64" height="230" rx="4" fill="#442914" stroke="${INK}" stroke-width="2"/>
+          <rect x="${bx + 34}" y="${topY + 34}" width="56" height="222" rx="2" fill="#523219"/>
+          <line x1="${bx + 34}" y1="${topY + 34}" x2="${bx + 90}" y2="${topY + 34}" stroke="#6e4626" stroke-width="2"/>
+          <rect x="${bx + 30}" y="${topY + 280}" width="64" height="150" rx="4" fill="#442914" stroke="${INK}" stroke-width="2"/>
+          <rect x="${bx + 34}" y="${topY + 284}" width="56" height="142" rx="2" fill="#523219"/>
+          <!-- forged iron hinges -->
+          <path d="M ${bx + 16} ${topY + 70} h 26 l 8 4 l -8 4 h -26 Z" fill="#22252c" stroke="${INK}" stroke-width="1.8"/>
+          <path d="M ${bx + 16} ${topY + 370} h 26 l 8 4 l -8 4 h -26 Z" fill="#22252c" stroke="${INK}" stroke-width="1.8"/>
+          <!-- brass handle plate & ring -->
+          <rect x="${bx + 92}" y="${topY + 230}" width="8" height="34" rx="2" fill="#c49339" stroke="${INK}" stroke-width="1.6"/>
+          <circle cx="${bx + 96}" cy="${topY + 242}" r="6" fill="none" stroke="#22252c" stroke-width="2.2"/>
+        </g>
+
+        <!-- Right door leaf (closed) -->
+        <g id="right_door">
+          <rect x="${bx + 104}" y="${topY + 14}" width="82" height="${botY - topY - 28}" fill="#523219" stroke="${INK}" stroke-width="2"/>
+          <rect x="${bx + 112}" y="${topY + 30}" width="64" height="230" rx="4" fill="#3e230f" stroke="${INK}" stroke-width="2"/>
+          <rect x="${bx + 116}" y="${topY + 34}" width="56" height="222" rx="2" fill="#4a2a13"/>
+          <line x1="${bx + 116}" y1="${topY + 34}" x2="${bx + 172}" y2="${topY + 34}" stroke="#653d1d" stroke-width="2"/>
+          <rect x="${bx + 112}" y="${topY + 280}" width="64" height="150" rx="4" fill="#3e230f" stroke="${INK}" stroke-width="2"/>
+          <rect x="${bx + 116}" y="${topY + 284}" width="56" height="142" rx="2" fill="#4a2a13"/>
+          <!-- forged iron hinges -->
+          <path d="M ${bx + 192} ${topY + 70} h -26 l -8 4 l 8 4 h 26 Z" fill="#22252c" stroke="${INK}" stroke-width="1.8"/>
+          <path d="M ${bx + 192} ${topY + 370} h -26 l -8 4 l 8 4 h 26 Z" fill="#22252c" stroke="${INK}" stroke-width="1.8"/>
+          <!-- keyhole & brass handle ring -->
+          <rect x="${bx + 106}" y="${topY + 230}" width="8" height="34" rx="2" fill="#b0812e" stroke="${INK}" stroke-width="1.6"/>
+          <circle cx="${bx + 110}" cy="${topY + 242}" r="6" fill="none" stroke="#22252c" stroke-width="2.2"/>
+          <ellipse cx="${bx + 110}" cy="${topY + 254}" rx="1.5" ry="2.5" fill="#18181c"/>
+        </g>
+
+        <!-- Center door seam shadow -->
+        <line x1="${bx + 103}" y1="${topY + 14}" x2="${bx + 103}" y2="${botY - 14}" stroke="#1b0e06" stroke-width="2.4"/>
+
+        <!-- Bottom plinth and stout bracket feet -->
+        <rect x="${bx - 4}" y="${botY - 12}" width="${bw + 8}" height="24" fill="#382110" stroke="${INK}" stroke-width="2.4"/>
+        <path d="M ${bx} ${botY + 12} L ${bx + 28} ${botY + 12} L ${bx + 20} ${botY + 26} L ${bx} ${botY + 26} Z" fill="#2e190b" stroke="${INK}" stroke-width="2"/>
+        <path d="M ${bx + bw - 28} ${botY + 12} L ${bx + bw} ${botY + 12} L ${bx + bw} ${botY + 26} L ${bx + bw - 20} ${botY + 26} Z" fill="#281508" stroke="${INK}" stroke-width="2"/>
+
+        <!-- Top crown cornice -->
+        <rect x="${bx - 8}" y="${topY - 18}" width="${bw + 16}" height="24" rx="2" fill="#674326" stroke="${INK}" stroke-width="2.6"/>
+        <rect x="${bx - 12}" y="${topY - 26}" width="${bw + 24}" height="10" rx="3" fill="#785030" stroke="${INK}" stroke-width="2.6"/>
+        <line x1="${bx - 10}" y1="${topY - 24}" x2="${bx + bw + 10}" y2="${topY - 24}" stroke="#966840" stroke-width="2"/>
+        `;
+    }
+
+    return `
+    <!-- contact shadow on floor -->
+    <ellipse cx="140" cy="528" rx="132" ry="11" fill="#0b1020" opacity="0.48"/>
+
+    <!-- Open cabinet dark interior recess -->
+    <rect x="${bx}" y="${topY}" width="${bw}" height="${botY - topY}" fill="#180e07" stroke="${INK}" stroke-width="3"/>
+
+    <!-- Interior back planking -->
+    ${[0, 1, 2, 3, 4, 5, 6].map(i => `<line x1="${bx + 28 * i + 12}" y1="${topY + 10}" x2="${bx + 28 * i + 12}" y2="${botY - 10}" stroke="#28170c" stroke-width="2"/>`).join('')}
+    
+    <!-- Top internal shelf -->
+    <rect x="${bx + 6}" y="${topY + 68}" width="${bw - 12}" height="14" fill="#351f0f" stroke="${INK}" stroke-width="2"/>
+    <line x1="${bx + 6}" y1="${topY + 70}" x2="${bx + bw - 6}" y2="${topY + 70}" stroke="#523219" stroke-width="2"/>
+
+    <!-- Folded blankets on upper shelf -->
+    <rect x="${bx + 24}" y="${topY + 36}" width="60" height="32" rx="4" fill="#6b302a" stroke="${INK}" stroke-width="1.8"/>
+    <rect x="${bx + 28}" y="${topY + 44}" width="52" height="6" fill="#88423a"/>
+    <rect x="${bx + 94}" y="${topY + 42}" width="50" height="26" rx="3" fill="#3b5240" stroke="${INK}" stroke-width="1.8"/>
+
+    <!-- Clothes hanger rail -->
+    <line x1="${bx + 14}" y1="${topY + 100}" x2="${bx + bw - 14}" y2="${topY + 100}" stroke="#1f2229" stroke-width="4.5"/>
+    <path d="M ${bx + bw - 54} ${topY + 102} L ${bx + bw - 20} ${topY + 128} L ${bx + bw - 28} ${topY + 280} L ${bx + bw - 66} ${topY + 280} Z" fill="#2d1612" stroke="${INK}" stroke-width="2" opacity="0.75"/>
+
+    <!-- Side posts -->
+    <rect x="${bx}" y="${topY}" width="16" height="${botY - topY}" fill="#3d2412" stroke="${INK}" stroke-width="2"/>
+    <rect x="${bx + bw - 16}" y="${topY}" width="16" height="${botY - topY}" fill="#321b0b" stroke="${INK}" stroke-width="2"/>
+
+    <!-- Left door swung wide OPEN to the left -->
+    <g id="left_door_open">
+      <polygon points="${bx},${topY + 16} ${bx - 44},${topY + 26} ${bx - 44},${botY - 20} ${bx},${botY - 14}" fill="#4d2f18" stroke="${INK}" stroke-width="2.4"/>
+      <polygon points="${bx - 6},${topY + 36} ${bx - 38},${topY + 44} ${bx - 38},${topY + 260} ${bx - 6},${topY + 250}" fill="#3d2311" stroke="${INK}" stroke-width="1.8"/>
+      <polygon points="${bx - 6},${topY + 280} ${bx - 38},${topY + 288} ${bx - 38},${botY - 36} ${bx - 6},${botY - 26}" fill="#3d2311" stroke="${INK}" stroke-width="1.8"/>
+      <polygon points="${bx - 44},${topY + 26} ${bx - 49},${topY + 27} ${bx - 49},${botY - 19} ${bx - 44},${botY - 20}" fill="#623c20" stroke="${INK}" stroke-width="1.6"/>
+      <rect x="${bx - 4}" y="${topY + 70}" width="8" height="12" fill="#22252c" stroke="${INK}" stroke-width="1.6"/>
+      <rect x="${bx - 4}" y="${topY + 370}" width="8" height="12" fill="#22252c" stroke="${INK}" stroke-width="1.6"/>
+    </g>
+
+    <!-- Right door swung wide OPEN to the right -->
+    <g id="right_door_open">
+      <polygon points="${bx + bw},${topY + 16} ${bx + bw + 46},${topY + 26} ${bx + bw + 46},${botY - 20} ${bx + bw},${botY - 14}" fill="#402511" stroke="${INK}" stroke-width="2.4"/>
+      <polygon points="${bx + bw + 6},${topY + 36} ${bx + bw + 40},${topY + 44} ${bx + bw + 40},${topY + 260} ${bx + bw + 6},${topY + 250}" fill="#321b0b" stroke="${INK}" stroke-width="1.8"/>
+      <polygon points="${bx + bw + 6},${topY + 280} ${bx + bw + 40},${topY + 288} ${bx + bw + 40},${botY - 36} ${bx + bw + 6},${botY - 26}" fill="#321b0b" stroke="${INK}" stroke-width="1.8"/>
+      <polygon points="${bx + bw + 46},${topY + 26} ${bx + bw + 51},${topY + 27} ${bx + bw + 51},${botY - 19} ${bx + bw + 46},${botY - 20}" fill="#543116" stroke="${INK}" stroke-width="1.6"/>
+      <rect x="${bx + bw - 4}" y="${topY + 70}" width="8" height="12" fill="#22252c" stroke="${INK}" stroke-width="1.6"/>
+      <rect x="${bx + bw - 4}" y="${topY + 370}" width="8" height="12" fill="#22252c" stroke="${INK}" stroke-width="1.6"/>
+    </g>
+
+    <!-- Bottom plinth -->
+    <rect x="${bx - 4}" y="${botY - 12}" width="${bw + 8}" height="24" fill="#382110" stroke="${INK}" stroke-width="2.4"/>
+    <path d="M ${bx} ${botY + 12} L ${bx + 28} ${botY + 12} L ${bx + 20} ${botY + 26} L ${bx} ${botY + 26} Z" fill="#2e190b" stroke="${INK}" stroke-width="2"/>
+    <path d="M ${bx + bw - 28} ${botY + 12} L ${bx + bw} ${botY + 12} L ${bx + bw} ${botY + 26} L ${bx + bw - 20} ${botY + 26} Z" fill="#281508" stroke="${INK}" stroke-width="2"/>
+
+    <!-- Top crown cornice -->
+    <rect x="${bx - 8}" y="${topY - 18}" width="${bw + 16}" height="24" rx="2" fill="#674326" stroke="${INK}" stroke-width="2.6"/>
+    <rect x="${bx - 12}" y="${topY - 26}" width="${bw + 24}" height="10" rx="3" fill="#785030" stroke="${INK}" stroke-width="2.6"/>
+    <line x1="${bx - 10}" y1="${topY - 24}" x2="${bx + bw + 10}" y2="${topY - 24}" stroke="#966840" stroke-width="2"/>
+    `;
+}
+sprite('cabin_wardrobe_closed', 240, 540, 1.5, buildWardrobe(false));
+sprite('cabin_wardrobe_open', 280, 540, 1.5, buildWardrobe(true));
+
+// ══════════════════════════════════════════════════════════════════════════════
+// FAT BOB #7 — BURSTING OUT OF THE WARDROBE!
+// ══════════════════════════════════════════════════════════════════════════════
+function buildBobCabinet() {
+    return `
+    <defs>
+      <linearGradient id="bobBelly" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ffffff"/>
+        <stop offset="60%" stop-color="#f5f2ea"/>
+        <stop offset="100%" stop-color="#d5cec0"/>
+      </linearGradient>
+      <linearGradient id="bobSkin" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#f5caa4"/>
+        <stop offset="100%" stop-color="#d79c72"/>
+      </linearGradient>
+    </defs>
+
+    <!-- motion lines behind Bob as he leaps out -->
+    <g stroke="#ffffff" stroke-width="2.5" opacity="0.6" stroke-linecap="round">
+      <line x1="28" y1="120" x2="68" y2="135"/>
+      <line x1="16" y1="170" x2="56" y2="180"/>
+      <line x1="22" y1="230" x2="60" y2="238"/>
+    </g>
+
+    <!-- ground shadow -->
+    <ellipse cx="130" cy="346" rx="95" ry="12" fill="#0b1020" opacity="0.45"/>
+
+    <!-- LEGS (wide squatting leap pose) -->
+    <!-- Left leg (back) -->
+    <path d="M 80 250 L 52 290 L 56 325" fill="none" stroke="${BOB_SHORTS_D}" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 56 320 L 56 338" stroke="${SKIN_D}" stroke-width="22" stroke-linecap="round"/>
+    <path d="M 36 336 Q 30 350 48 350 L 76 350 Q 82 344 76 336 Z" fill="#ffffff" stroke="${INK}" stroke-width="2.4"/>
+    <path d="M 36 346 L 76 346" stroke="#2e5a9f" stroke-width="2.5"/>
+
+    <!-- Right leg (front, lunging forward) -->
+    <path d="M 160 250 L 186 286 L 192 325" fill="none" stroke="${BOB_SHORTS}" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 192 318 L 194 338" stroke="${SKIN}" stroke-width="24" stroke-linecap="round"/>
+    <path d="M 174 336 Q 168 350 186 350 L 216 350 Q 224 344 218 336 Z" fill="#ffffff" stroke="${INK}" stroke-width="2.4"/>
+    <path d="M 174 346 L 216 346" stroke="#2e5a9f" stroke-width="2.5"/>
+
+    <!-- BLUE SHORTS covering massive hips -->
+    <path d="M 64 220 Q 120 205 186 220 L 196 268 Q 120 286 54 268 Z" fill="${BOB_SHORTS}" stroke="${INK}" stroke-width="2.8"/>
+    <path d="M 120 226 L 120 274" stroke="${BOB_SHORTS_D}" stroke-width="2.6"/>
+
+    <!-- LEFT ARM (reaching forward menacingly/playfully with spread fingers) -->
+    <path d="M 68 140 Q 30 156 16 190" fill="none" stroke="${BOB_SHIRT}" stroke-width="26" stroke-linecap="round"/>
+    <path d="M 22 184 L 10 216" stroke="${SKIN}" stroke-width="20" stroke-linecap="round"/>
+    <g transform="translate(10 220)">
+      <circle cx="0" cy="0" r="11" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+      <path d="M -8 6 L -16 14 M -2 8 L -6 20 M 6 8 L 4 20 M 10 4 L 18 12" stroke="${SKIN}" stroke-width="5.5" stroke-linecap="round"/>
+      <path d="M -8 6 L -16 14 M -2 8 L -6 20 M 6 8 L 4 20 M 10 4 L 18 12" stroke="${INK}" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+    </g>
+
+    <!-- MASSIVE TORSO & BELLY (Huge round pot-belly) -->
+    <path d="M 62 130 Q 120 114 184 130 Q 212 180 188 234 Q 120 262 58 234 Q 34 180 62 130 Z" fill="url(#bobBelly)" stroke="${INK}" stroke-width="3"/>
+
+    <!-- Blue stripe across chest (Bob's signature) -->
+    <path d="M 54 150 Q 120 138 190 150 L 193 168 Q 120 156 52 168 Z" fill="${BOB_BAND}" stroke="${INK}" stroke-width="1.8"/>
+
+    <!-- Bold Black Number 7 on belly -->
+    <text x="122" y="218" text-anchor="middle" font-family="Arial Black, Impact, Arial" font-weight="900" font-size="46" fill="#14161f" stroke="#ffffff" stroke-width="1.5">7</text>
+
+    <!-- RIGHT ARM (raised high overhead, brandishing red tennis racket!) -->
+    <path d="M 180 134 Q 216 110 224 68" fill="none" stroke="${BOB_SHIRT}" stroke-width="26" stroke-linecap="round"/>
+    <path d="M 222 74 L 226 44" stroke="${SKIN}" stroke-width="20" stroke-linecap="round"/>
+    <ellipse cx="228" cy="40" rx="10" ry="8" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+
+    <!-- Red Tennis Racket in hand -->
+    <g transform="translate(228 38) rotate(32)">
+      <rect x="-6" y="-2" width="12" height="42" rx="4" fill="#2a2a2e" stroke="${INK}" stroke-width="2"/>
+      <line x1="-5" y1="10" x2="5" y2="10" stroke="#555" stroke-width="1.4"/>
+      <line x1="-5" y1="20" x2="5" y2="20" stroke="#555" stroke-width="1.4"/>
+      <polygon points="-6,-2 0,-14 6,-2" fill="${RACKET}" stroke="${INK}" stroke-width="2"/>
+      <ellipse cx="0" cy="-44" rx="26" ry="34" fill="#1c1f2e" opacity="0.15"/>
+      <ellipse cx="0" cy="-44" rx="26" ry="34" fill="none" stroke="${INK}" stroke-width="6"/>
+      <ellipse cx="0" cy="-44" rx="26" ry="34" fill="none" stroke="${RACKET}" stroke-width="3.6"/>
+      <g stroke="#ffffff" stroke-width="1" opacity="0.8">
+        <line x1="-14" y1="-44" x2="14" y2="-44"/>
+        <line x1="-20" y1="-30" x2="20" y2="-30"/>
+        <line x1="-20" y1="-58" x2="20" y2="-58"/>
+        <line x1="-12" y1="-68" x2="-12" y2="-20"/>
+        <line x1="0" y1="-76" x2="0" y2="-12"/>
+        <line x1="12" y1="-68" x2="12" y2="-20"/>
+      </g>
+    </g>
+
+    <!-- BOB'S HEAD (Jovial, wild, shouting face!) -->
+    <g transform="translate(122 74) rotate(4)">
+      <path d="M -26 24 Q 0 46 26 24 L 22 42 Q 0 54 -22 42 Z" fill="${SKIN_D}" stroke="${INK}" stroke-width="2"/>
+
+      <ellipse cx="0" cy="0" rx="42" ry="38" fill="url(#bobSkin)" stroke="${INK}" stroke-width="2.6"/>
+      <ellipse cx="-24" cy="10" rx="12" ry="7" fill="#f07c6c" opacity="0.4"/>
+      <ellipse cx="24" cy="10" rx="12" ry="7" fill="#f07c6c" opacity="0.4"/>
+
+      <!-- ears -->
+      <ellipse cx="-42" cy="-2" rx="7" ry="10" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+      <ellipse cx="42" cy="-2" rx="7" ry="10" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+
+      <!-- Wild brown hair -->
+      <path d="M -44 -16 Q -48 -44 0 -46 Q 48 -44 44 -16 Q 36 -28 26 -28 Q 16 -38 0 -36 Q -18 -38 -26 -28 Q -38 -28 -44 -16 Z" fill="${HAIR}" stroke="${INK}" stroke-width="2.4"/>
+
+      <!-- BLUE HEADBAND (Bob's trademark) -->
+      <path d="M -42 -14 Q 0 -22 42 -14 L 41 -2 Q 0 -10 -41 -2 Z" fill="${BOB_BAND}" stroke="${INK}" stroke-width="2.2"/>
+      <g transform="translate(-40 -8) rotate(-18)">
+        <polygon points="0,0 -16,-10 -22,2 -4,4" fill="${BOB_BAND}" stroke="${INK}" stroke-width="1.8"/>
+        <polygon points="0,0 -14,6 -20,18 -4,10" fill="${BOB_BAND_D}" stroke="${INK}" stroke-width="1.8"/>
+      </g>
+
+      <!-- WILD BULGING EYES (staring directly at Tom in jumping shock) -->
+      <!-- Left eye -->
+      <ellipse cx="-16" cy="-4" rx="12" ry="13" fill="#ffffff" stroke="${INK}" stroke-width="2.2"/>
+      <circle cx="-14" cy="-3" r="5.5" fill="#3a2212"/>
+      <circle cx="-14" cy="-3" r="3" fill="#000000"/>
+      <circle cx="-11" cy="-6" r="2.2" fill="#ffffff"/>
+
+      <!-- Right eye -->
+      <ellipse cx="16" cy="-4" rx="12" ry="13" fill="#ffffff" stroke="${INK}" stroke-width="2.2"/>
+      <circle cx="14" cy="-3" r="5.5" fill="#3a2212"/>
+      <circle cx="14" cy="-3" r="3" fill="#000000"/>
+      <circle cx="17" cy="-6" r="2.2" fill="#ffffff"/>
+
+      <!-- Raised expressive thick eyebrows -->
+      <path d="M -28 -20 Q -16 -26 -4 -18" fill="none" stroke="${HAIR_D}" stroke-width="4.8" stroke-linecap="round"/>
+      <path d="M 4 -18 Q 16 -26 28 -20" fill="none" stroke="${HAIR_D}" stroke-width="4.8" stroke-linecap="round"/>
+
+      <!-- Button round nose -->
+      <ellipse cx="0" cy="2" rx="6" ry="4.5" fill="${SKIN_D}" stroke="${INK}" stroke-width="1.8"/>
+
+      <!-- HUGE WIDE OPEN SHOUTING MOUTH ("BOO-O-O!") -->
+      <path d="M -22 12 Q 0 8 22 12 Q 24 34 0 36 Q -24 34 -22 12 Z" fill="#2d0808" stroke="${INK}" stroke-width="2.4"/>
+      <path d="M -16 13 Q 0 10 16 13 L 14 18 Q 0 16 -14 18 Z" fill="#ffffff" stroke="${INK}" stroke-width="1.4"/>
+      <ellipse cx="0" cy="28" rx="12" ry="7" fill="#e86372"/>
+    </g>
+    `;
+}
+sprite('cabin_bob_cabinet', 260, 360, 1.5, buildBobCabinet());
 
 // 3. Tom's tennis racket lying on the floor
 sprite('cabin_racket_floor', 120, 60, 2, `

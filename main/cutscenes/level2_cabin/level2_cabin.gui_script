@@ -53,18 +53,34 @@ function init(self)
     gui.set_adjust_mode(self.root, gui.ADJUST_FIT)
     gui.set_visible(self.root, false)
 
-    -- Background cabin room
+    -- Cabin room background
     self.room = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
     gui.set_texture(self.room, "level2_cabin")
     gui.play_flipbook(self.room, "cabin_room")
     gui.set_parent(self.room, self.root, false)
 
-    -- Animated fireplace flame (at hearth on left)
+    -- Heavy timber wardrobe in far-left position (closed initially)
+    -- Size: 240 x 540, base on floor planks at y = -234
+    self.wardrobe = gui.new_box_node(v3(-235, 36, 0), v3(240, 540, 0))
+    gui.set_texture(self.wardrobe, "level2_cabin")
+    gui.play_flipbook(self.wardrobe, "cabin_wardrobe_closed")
+    gui.set_parent(self.wardrobe, self.root, false)
+
+    -- Fat Bob #7 (hidden inside wardrobe initially, leaps out later)
+    -- Size: 260 x 360
+    self.bob = gui.new_box_node(v3(-180, -56, 0), v3(260, 360, 0))
+    gui.set_texture(self.bob, "level2_cabin")
+    gui.play_flipbook(self.bob, "cabin_bob_cabinet")
+    gui.set_parent(self.bob, self.root, false)
+    gui.set_visible(self.bob, false)
+
+    -- Animated fireplace flame (hidden behind wardrobe)
     self.fire = gui.new_box_node(v3(-282, -188, 0), v3(64, 64, 0))
     gui.set_texture(self.fire, "level2_cabin")
     gui.play_flipbook(self.fire, "cabin_fire_0")
     gui.set_scale(self.fire, v3(1.3, 1.3, 1))
     gui.set_parent(self.fire, self.root, false)
+    gui.set_visible(self.fire, false)
 
     -- Outside window burger silhouette
     -- Window is at x ~ +110, y ~ +220 relative to center (360, 640)
@@ -265,19 +281,80 @@ function init(self)
         -- Tom holds his breath in terror
         cs:wait(T.flinch_hold)
 
-        -- 10. Panting resumes quieter, Tom relaxes
+        -- 10. Panting resumes quieter, Tom relaxes slightly
         self.flinching = false
         cs:wait(T.panting_resume)
 
-        -- Fade out subtitles
+        -- Fade out first subtitle
         if self.subtitles_visible then
-            gui.animate(self.sub_panel, "color.w", 0, gui.EASING_INQUAD, 0.4)
+            gui.animate(self.sub_panel, "color.w", 0, gui.EASING_INQUAD, 0.3)
             self.subtitles_visible = false
         end
 
-        cs:wait(T.hold_after)
+        cs:wait(0.3)
 
-        -- 11. Fade to black
+        -- 11. SUDDEN JUMP SCARE: The wardrobe in the far-left position!
+        -- Tom has just calmed down slightly, when a suspicious rattle comes from inside the wardrobe...
+        play_sound("bolt_clack", 0.7)
+        play_sound("creak", 0.6)
+        -- Wardrobe rattles
+        gui.animate(self.wardrobe, "position.x", -231, gui.EASING_INOUTBOUNCE, 0.15, 0, function()
+            gui.set_position(self.wardrobe, v3(-235, 36, 0))
+        end)
+        cs:wait(T.wardrobe_rattle)
+
+        -- DOORS BURST WIDE OPEN WITH A VIOLENT CRACK!
+        play_sound("door_slam", 0.9)
+        play_sound("creak", 1.0)
+        gui.play_flipbook(self.wardrobe, "cabin_wardrobe_open")
+        gui.set_size(self.wardrobe, v3(280, 540, 0))
+
+        -- FAT BOB #7 LEAPS OUT OF THE WARDROBE BRANDISHING HIS RACKET!
+        gui.set_visible(self.bob, true)
+        gui.set_position(self.bob, v3(-210, -56, 0))
+        gui.set_scale(self.bob, v3(0.85, 0.85, 1))
+        gui.animate(self.bob, "position.x", -170, gui.EASING_OUTBACK, 0.22)
+        gui.animate(self.bob, "scale.x", 1.04, gui.EASING_OUTBACK, 0.22, 0, function()
+            gui.animate(self.bob, "scale.x", 1.0, gui.EASING_OUTQUAD, 0.1)
+        end)
+        gui.animate(self.bob, "scale.y", 1.04, gui.EASING_OUTBACK, 0.22, 0, function()
+            gui.animate(self.bob, "scale.y", 1.0, gui.EASING_OUTQUAD, 0.1)
+        end)
+        play_sound("growl", 0.8)
+        play_sound("whoosh", 1.0)
+
+        -- SCREEN SHAKE on jump scare!
+        self.shake_t = 0.55
+
+        -- TOM FREEZES IN ABSOLUTE HORROR, SCREAMING FOR HIS LIFE!
+        self.breathing_active = false
+        gui.set_visible(self.breath_puff, false)
+        gui.play_flipbook(self.tom_sit, "cabin_tom_terrified")
+        gui.animate(self.tom_sit, "position.x", 196, gui.EASING_OUTBOUNCE, 0.18)
+
+        -- Subtitles: BOB #7 yells "BOO! GOTCHA!"
+        gui.set_text(self.sub_speaker, L.t("l2cabin_speaker_bob") or "BOB #7")
+        gui.set_text(self.sub_text, L.t("l2cabin_line_bob") or "BOO! GOTCHA!")
+        gui.set_color(self.sub_speaker, v4(0.35, 0.72, 0.95, 1))
+        gui.set_visible(self.sub_panel, true)
+        set_alpha(self.sub_panel, 1)
+        self.subtitles_visible = true
+
+        cs:wait(0.85)
+
+        -- Tom screams in terror!
+        gui.set_text(self.sub_speaker, L.t("l2cabin_speaker") or "TOM")
+        gui.set_text(self.sub_text, L.t("l2cabin_line_scream") or "AAAAAAAAAAAAAGH!!!")
+        gui.set_color(self.sub_speaker, COL.text_gold)
+        self.shake_t = 0.35
+
+        cs:wait(T.scare_scream)
+
+        -- Fade out subtitles
+        gui.animate(self.sub_panel, "color.w", 0, gui.EASING_INQUAD, 0.3)
+        self.subtitles_visible = false
+
+        -- 12. Fade to black
         gui.animate(self.fader, "color.w", 1, gui.EASING_INOUTQUAD, T.fade_out)
         cs:wait(T.fade_out + 0.2)
 

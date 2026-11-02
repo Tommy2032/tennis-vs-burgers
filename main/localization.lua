@@ -121,6 +121,9 @@ local STRINGS = {
         -- Level 2 Cabin Cutscene (main/cutscenes/level2_cabin/)
         l2cabin_speaker  = "TOM",
         l2cabin_line_1   = "...I think I lost them.",
+        l2cabin_speaker_bob = "BOB #7",
+        l2cabin_line_bob    = "BOO! GOTCHA!",
+        l2cabin_line_scream = "AAAAAAAAAAAAAGH!!!",
         l2cabin_tbc_title = "TO BE CONTINUED",
         l2cabin_tbc_sub   = "Chapter 3 coming soon",
         l2cabin_btn_menu  = "MAIN MENU",
@@ -219,6 +222,9 @@ local STRINGS = {
         -- Level 2 Cabin Cutscene (main/cutscenes/level2_cabin/)
         l2cabin_speaker  = "ТОМ",
         l2cabin_line_1   = "...Кажется, оторвался.",
+        l2cabin_speaker_bob = "БОБ №7",
+        l2cabin_line_bob    = "БУ-У-У! ПОПАЛСЯ!",
+        l2cabin_line_scream = "А-А-А-А-А-А-А-А-А-А!!!",
         l2cabin_tbc_title = "ПРОДОЛЖЕНИЕ СЛЕДУЕТ",
         l2cabin_tbc_sub   = "Глава 3 скоро появится",
         l2cabin_btn_menu  = "В МЕНЮ",
