@@ -1019,50 +1019,21 @@ local function burgers_out_enter(self)
         RR = { car_to_world(self, 95, -45) },
     }
 
-    -- 3 doors open (driver door FL stays closed): FR, RL, RR
-    self.door_objs = {}
-    local door_items = {
-        { key = "FR", cfg = DC.FR },
-        { key = "RL", cfg = DC.RL },
-        { key = "RR", cfg = DC.RR },
-    }
-    for _, item in ipairs(door_items) do
-        local dcfg = item.cfg
-        local door_id = factory.create(DOOR_FACTORY, v3(dcfg.x, dcfg.y, 0.02), vmath.quat_rotation_z(0), nil, v3(1, 1, 1))
-        go.set_parent(door_id, self.car, false)
-        go.set_position(v3(dcfg.x, dcfg.y, 0.02), door_id)
-        go.set_scale(v3(1, 1, 1), door_id)
-        go.set(door_id, "euler.z", 0)
-        pcall(sprite.play_flipbook, msg.url(nil, door_id, "sprite"), hash(dcfg.anim))
-        self.door_objs[item.key] = { id = door_id, cfg = dcfg }
+    -- 3 doors disabled per user request (removed open doors visual glitch)
+    self.door_objs = nil
+end
+
+local function clear_doors(self)
+    if self.door_objs then
+        for _, dinfo in pairs(self.door_objs) do
+            if dinfo.id then pcall(go.delete, dinfo.id, true) end
+        end
+        self.door_objs = nil
     end
 end
 
 local function burgers_out_tick(self, k, dt)
     local DC = cfg.ESCAPE.DOORS
-
-    -- 1. Animate doors swinging open with acceleration, deceleration, and recoil bounce
-    if self.door_objs then
-        for key, dinfo in pairs(self.door_objs) do
-            local dcfg = dinfo.cfg
-            local dt_d = self.st_t - dcfg.delay
-            local angle = 0
-            if dt_d > 0 then
-                if dt_d < DC.OPEN_TIME then
-                    local u = dt_d / DC.OPEN_TIME
-                    local ku = 1 - (1 - u) * (1 - u) * (1 - u)
-                    angle = ku * DC.BOUNCE_ANGLE
-                elseif dt_d < DC.OPEN_TIME + DC.BOUNCE_TIME then
-                    local ub = (dt_d - DC.OPEN_TIME) / DC.BOUNCE_TIME
-                    local recoil = math.sin(ub * math.pi) * (DC.BOUNCE_ANGLE - DC.OPEN_ANGLE) * (1 - ub)
-                    angle = DC.OPEN_ANGLE + recoil
-                else
-                    angle = DC.OPEN_ANGLE
-                end
-            end
-            pcall(go.set, dinfo.id, "euler.z", dcfg.open_dir * angle)
-        end
-    end
 
     -- 2. Burger 1 (Repair burger): stands up from crouching position at FL wheel
     local u1 = clamp01(self.st_t / cfg.ESCAPE.WRENCH_BURGER.STAND_UP_TIME)
@@ -1371,7 +1342,8 @@ local function update_car(self, dt)
         self.car_y = self.car_y - self.scroll * dt
         if self.car_y < visual.VIEW_BOTTOM - 400 then
             self.car_phase = "gone"
-            pcall(go.delete, self.car)
+            clear_doors(self)
+            pcall(go.delete, self.car, true)
             self.car, self.cu = nil, nil
             pcall(factory.unload, CAR_FACTORY)
             return
@@ -1602,6 +1574,7 @@ function final(self)
             end
             self.active_hazards = nil
         end
+        clear_doors(self)
         tutorial_trail_stop(self)
         sfx.release("l1_engine_loop", "drive")
         rules.rt_clear()
@@ -1644,6 +1617,7 @@ function on_message(self, message_id, message, sender)
     -- the end of the level
     if message_id == hash("hero_down") then
         self.hero_down = true
+        clear_doors(self)
         tutorial_trail_stop(self)
         return
     end
