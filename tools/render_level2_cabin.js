@@ -667,66 +667,90 @@ sprite('cabin_door_closed', 130, 520, 1.5, buildDoor(true));
 // Front/three-quarter model matching the Level 1 hero (docs/art_style.md):
 // chunky rounded masses, ink outlines, toon shading lit from upper-left.
 
-// Head drawn facing the viewer, slight down-tilt. mood: 'pant_in' | 'pant_out'
-// | 'flinch' | 'grit'. sz = scale.
+// Head drawn facing the viewer, slight down-tilt, matching Tom from Cutscene 1 (render_intro.js):
+// natural lush brown wavy hair (NO headband!), soft skin gradient, realistic eyes, freckles, blush.
 function tomHeadF(mood, rot = 0, hx = 0, hy = 0) {
     const wide = mood === 'flinch' || mood === 'grit';
     const lid = (mood === 'pant_in' || mood === 'pant_out');
-    const eyeRy = wide ? 12 : 11, irisR = wide ? 3.4 : 4.6;
-    const irisDY = wide ? 0 : 2.2;
-    const browLift = mood === 'flinch' ? -9 : (mood === 'grit' ? -5 : 3);
+    const eyeRy = wide ? 13 : 11;
+    const irisR = wide ? 3.6 : 4.4;
+    const irisDY = wide ? 0 : 2.0;
+    const browLift = mood === 'flinch' ? -8 : (mood === 'grit' ? -4 : 2);
+    const browTilt = mood === 'flinch' ? -6 : 0;
     const mouth = {
-        pant_in: `<ellipse cx="0" cy="21" rx="10.5" ry="8.5" fill="#3a1010" stroke="${INK}" stroke-width="2.2"/><ellipse cx="0.5" cy="24" rx="6" ry="3.6" fill="#e0606b"/>`,
-        pant_out: `<ellipse cx="0" cy="20" rx="8.5" ry="6.5" fill="#3a1010" stroke="${INK}" stroke-width="2.2"/><ellipse cx="0.5" cy="22.5" rx="5" ry="3" fill="#e0606b"/>`,
-        flinch: `<rect x="-9" y="16.5" width="18" height="7" rx="3.4" fill="#fff" stroke="${INK}" stroke-width="2"/><line x1="-7" y1="20" x2="7" y2="20" stroke="${INK}" stroke-width="1.3"/>`,
-        grit: `<rect x="-9.5" y="16" width="19" height="8" rx="3.6" fill="#fff" stroke="${INK}" stroke-width="2.2"/><line x1="-7.5" y1="20" x2="7.5" y2="20" stroke="${INK}" stroke-width="1.4"/>`
+        pant_in: `
+          <path d="M -11 18 Q 0 13 11 18 Q 12 28 0 29 Q -12 28 -11 18 Z" fill="#2d0d0d" stroke="${INK}" stroke-width="2"/>
+          <path d="M -7 18 Q 0 15 7 18" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+          <ellipse cx="0" cy="25" rx="6.5" ry="3.8" fill="#e0626c"/>
+        `,
+        pant_out: `
+          <ellipse cx="0" cy="21" rx="9" ry="7" fill="#2d0d0d" stroke="${INK}" stroke-width="2"/>
+          <ellipse cx="0" cy="23.5" rx="5.5" ry="3.2" fill="#d85b66"/>
+        `,
+        flinch: `
+          <rect x="-11" y="17" width="22" height="8.5" rx="3.5" fill="#fdfdf8" stroke="${INK}" stroke-width="2.2"/>
+          <line x1="-9" y1="21.2" x2="9" y2="21.2" stroke="${INK}" stroke-width="1.4"/>
+          <line x1="-3" y1="18" x2="-3" y2="25" stroke="#ccc5b2" stroke-width="1.2"/>
+          <line x1="3" y1="18" x2="3" y2="25" stroke="#ccc5b2" stroke-width="1.2"/>
+        `,
+        grit: `
+          <rect x="-10" y="17" width="20" height="7.5" rx="3" fill="#fdfdf8" stroke="${INK}" stroke-width="2.2"/>
+          <line x1="-8" y1="20.7" x2="8" y2="20.7" stroke="${INK}" stroke-width="1.4"/>
+        `
     }[mood];
     const sweat = (mood === 'pant_in' || mood === 'flinch' || mood === 'grit') ? `
-      <path d="M 34 -14 q 4.5 9 2.5 12.5 q -3 3.5 -5.5 -0.5 q -1 -4.5 3 -12 Z" fill="#bfe4ff" stroke="#3a6a8a" stroke-width="1.2"/>
-      <path d="M -36 -6 q 4 8 2 11 q -3 3 -5 -0.5 q -1 -4 3 -10.5 Z" fill="#bfe4ff" stroke="#3a6a8a" stroke-width="1.2"/>` : '';
+      <path d="M 33 -10 q 4 8 2 11 q -3 3 -5 -0.5 q -1 -4 3 -10.5 Z" fill="#bfe4ff" stroke="#3a6a8a" stroke-width="1.2"/>
+      <path d="M -34 -4 q 3.5 7 1.8 10 q -2.5 3 -4.5 -0.5 q -1 -4 2.7 -9.5 Z" fill="#bfe4ff" stroke="#3a6a8a" stroke-width="1.2"/>` : '';
     return `
     <g transform="translate(${hx} ${hy}) rotate(${rot})">
-      <!-- back hair -->
-      <ellipse cx="2" cy="-22" rx="43" ry="32" fill="${HAIR}" stroke="${INK}" stroke-width="2.4"/>
-      <circle cx="-36" cy="-16" r="13" fill="${HAIR}" stroke="${INK}" stroke-width="2.2"/>
-      <circle cx="38" cy="-14" r="13" fill="${HAIR}" stroke="${INK}" stroke-width="2.2"/>
-      <!-- ears -->
-      <ellipse cx="-41" cy="2" rx="7.5" ry="10.5" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
-      <ellipse cx="41" cy="2" rx="7.5" ry="10.5" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
-      <path d="M -42 0 q 3 3 0 6 M 42 0 q -3 3 0 6" stroke="${SKIN_D}" stroke-width="1.6" fill="none"/>
-      <!-- face -->
-      <ellipse cx="0" cy="0" rx="40" ry="43" fill="${SKIN}" stroke="${INK}" stroke-width="2.6"/>
-      <path d="M -34 20 Q 0 46 34 20 Q 22 40 0 41 Q -22 40 -34 20 Z" fill="${SKIN_D}" opacity="0.38"/>
-      <ellipse cx="-22" cy="10" rx="8.5" ry="5" fill="#f07060" opacity="0.35"/>
-      <ellipse cx="22" cy="10" rx="8.5" ry="5" fill="#f07060" opacity="0.35"/>
-      <!-- eyes -->
-      ${[[-16], [16]].map(([ex]) => `
-        <ellipse cx="${ex}" cy="-4" rx="10" ry="${eyeRy}" fill="#fff" stroke="${INK}" stroke-width="2.2"/>
-        <circle cx="${ex + (lid ? 0 : 0.5)}" cy="${-4 + irisDY}" r="${irisR}" fill="#4d2f19"/>
-        <circle cx="${ex + 2}" cy="${-6 + irisDY}" r="1.7" fill="#fff"/>
-        ${lid ? `<path d="M ${ex - 10.5} -8 Q ${ex} -1 ${ex + 10.5} -8 L ${ex + 10.5} -15 L ${ex - 10.5} -15 Z" fill="${SKIN}" stroke="${INK}" stroke-width="1.8"/>
-                 <path d="M ${ex - 8} ${8 + (mood === 'pant_in' ? 2 : 0)} Q ${ex} ${11 + (mood === 'pant_in' ? 2 : 0)} ${ex + 8} ${8 + (mood === 'pant_in' ? 2 : 0)}" fill="none" stroke="${SKIN_D}" stroke-width="1.6"/>` : ''}`).join('')}
-      <!-- brows -->
-      <path d="M -27 -19 Q -16 ${-15 + browLift} -5 -18" fill="none" stroke="${HAIR_D}" stroke-width="4.6" stroke-linecap="round"/>
-      <path d="M 5 -18 Q 16 ${-15 + browLift} 27 -19" fill="none" stroke="${HAIR_D}" stroke-width="4.6" stroke-linecap="round"/>
-      <!-- nose -->
-      <path d="M 1 4 Q -1 10 3 11.5" fill="none" stroke="${SKIN_D}" stroke-width="2.6" stroke-linecap="round"/>
+      <!-- back hair mass -->
+      <path d="M -42 -10 Q -46 -38 0 -44 Q 46 -38 42 -10 Q 44 14 36 24 Q 28 8 26 -6 Q 0 -12 -26 -6 Q -28 8 -36 24 Q -44 14 -42 -10 Z" fill="${HAIR}" stroke="${INK}" stroke-width="2.4"/>
+      <!-- ears with realistic helix -->
+      <ellipse cx="-40" cy="3" rx="8" ry="12" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+      <path d="M -41 -2 Q -38 3 -41 8" stroke="${SKIN_D}" stroke-width="2" fill="none"/>
+      <ellipse cx="40" cy="3" rx="8" ry="12" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+      <path d="M 41 -2 Q 38 3 41 8" stroke="${SKIN_D}" stroke-width="2" fill="none"/>
+      <!-- face contoured oval with smooth skin tone -->
+      <ellipse cx="0" cy="0" rx="39" ry="43" fill="${SKIN}" stroke="${INK}" stroke-width="2.5"/>
+      <path d="M -34 18 Q 0 46 34 18 Q 22 41 0 42 Q -22 41 -34 18 Z" fill="${SKIN_D}" opacity="0.45"/>
+      <!-- warm rosy cheeks -->
+      <ellipse cx="-21" cy="11" rx="10" ry="6" fill="#f07c6c" opacity="0.36"/>
+      <ellipse cx="21" cy="11" rx="10" ry="6" fill="#f07c6c" opacity="0.36"/>
+      <!-- freckles on cheeks and nose bridge (matching Cutscene 1) -->
+      <g fill="#b9764e" opacity="0.65">
+        <circle cx="-16" cy="7" r="1.3"/><circle cx="-21" cy="12" r="1.1"/><circle cx="-13" cy="13" r="1.2"/>
+        <circle cx="16" cy="7" r="1.3"/><circle cx="21" cy="12" r="1.1"/><circle cx="13" cy="13" r="1.2"/>
+        <circle cx="0" cy="6" r="1.2"/><circle cx="-3" cy="8" r="1.1"/><circle cx="4" cy="8" r="1.1"/>
+      </g>
+      <!-- realistic eyes -->
+      ${[[-16, -1], [16, 1]].map(([ex, dir]) => `
+        <ellipse cx="${ex}" cy="-4" rx="9.5" ry="${eyeRy}" fill="#fff" stroke="${INK}" stroke-width="2.2"/>
+        <ellipse cx="${ex + (dir * 0.5)}" cy="${-4 + irisDY}" rx="${irisR}" ry="${irisR * 1.05}" fill="#4d2f19"/>
+        <circle cx="${ex + (dir * 0.5)}" cy="${-4 + irisDY}" r="${irisR * 0.55}" fill="#1a1008"/>
+        <circle cx="${ex + 1.8}" cy="${-6 + irisDY}" r="1.6" fill="#fff"/>
+        <circle cx="${ex - 1.4}" cy="${-2 + irisDY}" r="0.8" fill="#fff" opacity="0.7"/>
+        ${lid ? `
+          <path d="M ${ex - 10} -7 Q ${ex} 0 ${ex + 10} -7 L ${ex + 10} -14 L ${ex - 10} -14 Z" fill="${SKIN}" stroke="${INK}" stroke-width="1.8"/>
+          <path d="M ${ex - 8} 7 Q ${ex} 10 ${ex + 8} 7" fill="none" stroke="${SKIN_D}" stroke-width="1.6"/>
+        ` : ''}
+      `).join('')}
+      <!-- thick realistic eyebrows with texture -->
+      <g stroke="${HAIR_D}" stroke-linecap="round" fill="none">
+        <path d="M -26 ${-17 + browLift} Q -15 ${-14 + browLift + browTilt} -5 ${-16 + browLift}" stroke-width="4.8"/>
+        <path d="M 5 ${-16 + browLift} Q 15 ${-14 + browLift - browTilt} 26 ${-17 + browLift}" stroke-width="4.8"/>
+        <path d="M -24 ${-19 + browLift} l 4 2 M -16 ${-18 + browLift} l 4 2 M 12 ${-18 + browLift} l 4 -2 M 20 ${-19 + browLift} l 4 -2" stroke-width="1.5" opacity="0.6"/>
+      </g>
+      <!-- defined nose with highlight -->
+      <path d="M 1 0 Q -2 8 2 10 Q 5 11 6 9" fill="none" stroke="${SKIN_D}" stroke-width="2.6" stroke-linecap="round"/>
+      <ellipse cx="2" cy="7" rx="2" ry="3.5" fill="#fff" opacity="0.3"/>
       <!-- mouth -->
       ${mouth}
       ${sweat}
-      <!-- fringe curls on the forehead -->
-      <circle cx="-26" cy="-32" r="12" fill="${HAIR}" stroke="${INK}" stroke-width="2.2"/>
-      <circle cx="-9" cy="-39" r="13" fill="${HAIR}" stroke="${INK}" stroke-width="2.2"/>
-      <circle cx="9" cy="-39" r="13" fill="${HAIR}" stroke="${INK}" stroke-width="2.2"/>
-      <circle cx="26" cy="-32" r="12" fill="${HAIR}" stroke="${INK}" stroke-width="2.2"/>
-      <path d="M -30 -34 q 6 -5 12 -2 M -4 -42 q 6 -4 12 -1 M 12 -40 q 6 -3 11 1" fill="none" stroke="${HAIR_L}" stroke-width="2.2" stroke-linecap="round"/>
-      <!-- headband with knot and tails -->
-      <path d="M -39 -14 Q 0 -30 39 -14" fill="none" stroke="${INK}" stroke-width="14.5" stroke-linecap="round"/>
-      <path d="M -39 -14 Q 0 -30 39 -14" fill="none" stroke="${HEADBAND}" stroke-width="10" stroke-linecap="round"/>
-      <path d="M -36 -17 Q 0 -31 36 -17" fill="none" stroke="${lit(HEADBAND)}" stroke-width="2.6" stroke-linecap="round"/>
-      <circle cx="39" cy="-13" r="5.4" fill="${HEADBAND}" stroke="${INK}" stroke-width="2"/>
-      <path d="M 42 -10 L 56 2 L 46 4 Z" fill="${HEADBAND}" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>
-      <path d="M 40 -8 L 50 10 L 41 9 Z" fill="${HEADBAND_D}" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>
+      <!-- front hair: natural locks matching Cutscene 1 (no headband!) -->
+      <path d="M -40 -12 Q -38 -44 0 -46 Q 38 -44 40 -12 Q 36 -28 26 -30 Q 30 -16 22 -14 Q 18 -32 4 -34 Q 8 -22 -2 -20 Q -8 -34 -22 -30 Q -18 -18 -26 -16 Q -34 -28 -40 -12 Z" fill="${HAIR}" stroke="${INK}" stroke-width="2.4"/>
+      <!-- hair highlights and depth strands -->
+      <path d="M -30 -36 Q -15 -42 15 -40 M -22 -30 Q 0 -36 22 -32 M -12 -24 Q 4 -28 16 -24" stroke="${HAIR_L}" stroke-width="2.8" fill="none" stroke-linecap="round" opacity="0.85"/>
+      <path d="M -36 -26 Q -30 -34 -18 -34 M 20 -34 Q 30 -32 34 -24" stroke="${HAIR_D}" stroke-width="2.4" fill="none"/>
     </g>`;
 }
 
@@ -770,6 +794,48 @@ sprite('cabin_tom_slam', 200, 320, 1.5, `
   ${tomHeadF('grit', -18, 90, 46)}
 `);
 
+// 1b. Tom sliding down the door: knees bent, back resting against wood, feet planted on floor.
+function buildTomSlide() {
+    return `
+  <ellipse cx="106" cy="276" rx="86" ry="10" fill="#0b1020" opacity="0.36"/>
+  <!-- far leg bent in deep crouch -->
+  <path d="M 124 200 L 92 232 L 116 270" fill="none" stroke="${SHORTS_D}" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 116 270 L 112 274" stroke="${SKIN_D}" stroke-width="14" stroke-linecap="round"/>
+  <g transform="translate(114 276) rotate(6)">
+    <path d="M -8 -8 Q -13 6 -8 11 L 26 11 Q 36 9 32 0 Q 24 -6 12 -8 Z" fill="#e8e8e2" stroke="${INK}" stroke-width="2.2"/>
+    <path d="M -6 9 L 28 9" stroke="#d8423a" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
+  <!-- near leg bent forward supporting body -->
+  <path d="M 114 206 L 68 238 L 88 274" fill="none" stroke="${SHORTS}" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 88 274 L 84 278" stroke="${SKIN}" stroke-width="15" stroke-linecap="round"/>
+  <g transform="translate(86 280) rotate(-4)">
+    <path d="M -8 -8 Q -13 6 -8 11 L 28 11 Q 38 9 34 0 Q 26 -6 14 -8 Z" fill="#f4f4ef" stroke="${INK}" stroke-width="2.2"/>
+    <path d="M -6 9 L 30 9" stroke="#d8423a" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M -2 -6 q 8 -2 14 0" stroke="#c9c9c2" stroke-width="1.8" fill="none"/>
+  </g>
+  <!-- shorts -->
+  <path d="M 100 186 Q 126 178 148 188 L 150 216 Q 124 228 98 218 Z" fill="${SHORTS}" stroke="${INK}" stroke-width="2.6"/>
+  <path d="M 104 192 Q 126 184 144 192" fill="none" stroke="${SHORTS_L}" stroke-width="2" opacity="0.7"/>
+  <!-- torso descending against the door -->
+  <g transform="translate(136 150) rotate(8)">
+    <path d="M -28 -44 Q 0 -54 26 -44 L 32 44 Q 0 54 -30 44 Z" fill="${SHIRT}" stroke="${INK}" stroke-width="2.6"/>
+    <path d="M -24 -16 Q 0 -6 28 -18 M -26 14 Q 0 24 30 12" fill="none" stroke="${SHIRT_D}" stroke-width="2.4"/>
+    <text x="-8" y="8" font-family="Arial Black, Arial" font-weight="900" font-size="24" fill="#c8453a" opacity="0.55">7</text>
+  </g>
+  <!-- hands sliding down the door -->
+  <path d="M 148 126 L 186 138" stroke="${SHIRT}" stroke-width="19" stroke-linecap="round"/>
+  <path d="M 186 138 L 206 144" stroke="${SKIN}" stroke-width="14" stroke-linecap="round"/>
+  <ellipse cx="210" cy="146" rx="9" ry="11" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+  <path d="M 132 144 L 176 158" stroke="${SHIRT_D}" stroke-width="17" stroke-linecap="round"/>
+  <path d="M 176 158 L 198 164" stroke="${SKIN_D}" stroke-width="13" stroke-linecap="round"/>
+  <ellipse cx="202" cy="166" rx="8.5" ry="10.5" fill="${SKIN_D}" stroke="${INK}" stroke-width="2"/>
+  <!-- neck + head leaning back against door -->
+  <rect x="126" y="82" width="18" height="20" rx="6" fill="${SKIN_D}" stroke="${INK}" stroke-width="2"/>
+  ${tomHeadF('pant_in', -10, 134, 56)}
+  `;
+}
+sprite('cabin_tom_slide', 220, 290, 1.5, buildTomSlide());
+
 // 2. Tom slid down the door, sitting on the floor. Back against the door (right
 // side of the sprite), legs stretched out. inhale/exhale/flinch variants.
 function buildTomFloor(mood) {
@@ -781,7 +847,7 @@ function buildTomFloor(mood) {
     const headDY = inhale ? -5 : (exhale ? 3 : (flinch ? 5 : 0));
     const headRot = flinch ? -13 : -9;
     return `
-    <ellipse cx="128" cy="266" rx="108" ry="10" fill="#0b1020" opacity="0.34"/>
+    <ellipse cx="128" cy="266" rx="108" ry="10" fill="#0b1020" opacity="0.38"/>
     <!-- far leg -->
     <path d="M 186 216 Q 140 226 96 240" fill="none" stroke="${SHORTS_D}" stroke-width="24" stroke-linecap="round"/>
     <path d="M 96 240 L 64 247" stroke="${SKIN_D}" stroke-width="15" stroke-linecap="round"/>
@@ -991,6 +1057,7 @@ function tomSide(p) {
     const torso =
         toon(multi(ell(130, H[1] - 36, 40, 47), ell(156, H[1] - 22, 25, 27)), SHIRT) +
         `<path d="M104 ${H[1] - 40} Q128 ${H[1] - 28} 150 ${H[1] - 44} M112 ${H[1] - 18} Q136 ${H[1] - 8} 162 ${H[1] - 14}" stroke="${SHIRT_D}" stroke-width="2.4" fill="none" stroke-linecap="round"/>` +
+        `<text x="124" y="${H[1] - 22}" font-family="Arial Black, Arial" font-weight="900" font-size="24" fill="#c8453a" opacity="0.6" transform="rotate(-6 124 ${H[1] - 22})">7</text>` +
         toon(ell(132, H[1] - 6, 41, 19), SHORTS) +
         `<path d="M96 ${H[1] - 12} Q132 ${H[1] - 2} 170 ${H[1] - 12}" stroke="${SHORTS_D}" stroke-width="2.2" fill="none"/>`;
     const C = [146, H[1] - 114 + (p.headDY || 0)];
@@ -1004,12 +1071,14 @@ function tomSide(p) {
     const head =
         toon(ell(C[0] - 20, C[1] + 3, 8, 11), SKIN_D, 1.8) +
         toon(multi(ell(C[0], C[1], 31, 33), ell(C[0] + 29, C[1] + 6, 7.5, 7)), SKIN) +
-        `<ellipse cx="${C[0] + 10}" cy="${C[1] + 12}" rx="9" ry="5.5" fill="#f07060" opacity="0.4"/>` +
-        toon(multi(...[[-18, -26, 13], [-4, -33, 14], [11, -30, 12], [-26, -12, 11], [-27, 4, 9], [20, -26, 9]].map(([x, y, r]) => ell(C[0] + x, C[1] + y, r, r * 0.92))), HAIR, 2) +
-        `<path d="M${C[0] - 33} ${C[1] - 11} Q${C[0] - 2} ${C[1] - 28} ${C[0] + 31} ${C[1] - 12}" fill="none" stroke="${INK}" stroke-width="14" stroke-linecap="round"/>` +
-        `<path d="M${C[0] - 33} ${C[1] - 11} Q${C[0] - 2} ${C[1] - 28} ${C[0] + 31} ${C[1] - 12}" fill="none" stroke="${HEADBAND}" stroke-width="9.6" stroke-linecap="round"/>` +
-        `<path d="M${C[0] - 31} ${C[1] - 9} Q${C[0] - 2} ${C[1] - 25} ${C[0] + 28} ${C[1] - 10}" fill="none" stroke="${lit(HEADBAND)}" stroke-width="2.4" stroke-linecap="round"/>` +
-        `<path d="M${C[0] - 31} ${C[1] - 8} l-16 ${6 + (p.tail || 0)} l3 -10 Z M${C[0] - 31} ${C[1] - 10} l-15 -6 l5 -6 Z" fill="${HEADBAND}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>` +
+        `<ellipse cx="${C[0] + 10}" cy="${C[1] + 12}" rx="9" ry="5.5" fill="#f07060" opacity="0.38"/>` +
+        `<g fill="#b9764e" opacity="0.65"><circle cx="${C[0] + 18}" cy="${C[1] + 9}" r="1.3"/><circle cx="${C[0] + 24}" cy="${C[1] + 11}" r="1.1"/><circle cx="${C[0] + 14}" cy="${C[1] + 13}" r="1.1"/></g>` +
+        // Natural brown hair matching Cutscene 1 (no headband)
+        toon(multi(...[[-18, -26, 15], [-4, -34, 16], [12, -31, 14], [-26, -12, 13], [-27, 4, 11], [22, -24, 11]].map(([x, y, r]) => ell(C[0] + x, C[1] + y, r, r * 0.95))), HAIR, 2) +
+        `<path d="M${C[0] - 32} ${C[1] - 16} Q${C[0] - 6} ${C[1] - 38} ${C[0] + 26} ${C[1] - 18} Q${C[0] + 12} ${C[1] - 28} ${C[0] - 10} ${C[1] - 26} Z" fill="${HAIR_L}" opacity="0.85"/>` +
+        `<path d="M${C[0] - 24} ${C[1] - 6} Q${C[0] - 8} ${C[1] - 22} ${C[0] + 20} ${C[1] - 14}" stroke="${HAIR_L}" stroke-width="2.8" fill="none" stroke-linecap="round"/>` +
+        `<path d="M${C[0] - 30} ${C[1] - 4} Q${C[0] - 16} ${C[1] - 14} ${C[0] + 6} ${C[1] - 10}" stroke="${HAIR_D}" stroke-width="2.2" fill="none"/>` +
+        `<path d="M${C[0] - 10} ${C[1] - 36} Q${C[0] + 10} ${C[1] - 32} ${C[0] + 26} ${C[1] - 14}" stroke="${HAIR_L}" stroke-width="2.4" fill="none" stroke-linecap="round"/>` +
         `<ellipse cx="${C[0] + 14}" cy="${C[1] + (wide ? -1 : 0)}" rx="${wide ? 8.5 : 7.5}" ry="${wide ? 11 : 9}" fill="#fff" stroke="${INK}" stroke-width="2.2"/>` +
         `<circle cx="${C[0] + 17.5}" cy="${C[1] + 1}" r="${wide ? 3.4 : 4.4}" fill="#4d2f19"/><circle cx="${C[0] + 18.5}" cy="${C[1] - 1}" r="1.5" fill="#fff"/>` +
         `<path d="M${C[0] + 3} ${C[1] - 13 + g * 3} Q${C[0] + 14} ${C[1] - 19 + g * 6} ${C[0] + 26} ${C[1] - 10 - g * 4}" stroke="${HAIR_D}" stroke-width="4.4" fill="none" stroke-linecap="round"/>` +

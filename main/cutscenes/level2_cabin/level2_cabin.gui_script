@@ -76,36 +76,43 @@ function init(self)
     set_alpha(self.burger_shadow, 0)
 
     -- Cabin heavy timber door (right side)
-    -- Door frame is at x ~ 275 (around x=635 on screen), y ~ -15 (around y=625)
-    self.door = gui.new_box_node(v3(275, -50, 0), v3(130, 520, 0))
+    -- Door frame is at x ~ 274, threshold at y ~ -232
+    self.door = gui.new_box_node(v3(274, 28, 0), v3(130, 520, 0))
     gui.set_texture(self.door, "level2_cabin")
     gui.play_flipbook(self.door, "cabin_door_open")
     gui.set_parent(self.door, self.root, false)
 
     -- Tom Character Nodes:
-    -- 1. Tom Slamming Door
-    self.tom_slam = gui.new_box_node(v3(205, -70, 0), v3(200, 320, 0))
+    -- 1. Tom Slamming Door (standing braced against door, feet on threshold)
+    self.tom_slam = gui.new_box_node(v3(205, -86, 0), v3(200, 320, 0))
     gui.set_texture(self.tom_slam, "level2_cabin")
     gui.play_flipbook(self.tom_slam, "cabin_tom_slam")
     gui.set_parent(self.tom_slam, self.root, false)
     gui.set_visible(self.tom_slam, false)
 
-    -- 2. Tom Sitting against door (Exhausted Inhale / Exhale / Flinch)
-    self.tom_sit = gui.new_box_node(v3(190, -170, 0), v3(250, 280, 0))
+    -- 1b. Tom Sliding down door (knees bending, back against door, feet on floor)
+    self.tom_slide = gui.new_box_node(v3(198, -98, 0), v3(220, 290, 0))
+    gui.set_texture(self.tom_slide, "level2_cabin")
+    gui.play_flipbook(self.tom_slide, "cabin_tom_slide")
+    gui.set_parent(self.tom_slide, self.root, false)
+    gui.set_visible(self.tom_slide, false)
+
+    -- 2. Tom Sitting against door (Exhausted Inhale / Exhale / Flinch, butt firmly on floor planks)
+    self.tom_sit = gui.new_box_node(v3(190, -118, 0), v3(250, 280, 0))
     gui.set_texture(self.tom_sit, "level2_cabin")
     gui.play_flipbook(self.tom_sit, "cabin_tom_exhausted_0")
     gui.set_parent(self.tom_sit, self.root, false)
     gui.set_visible(self.tom_sit, false)
 
-    -- 3. Dropped Tennis Racket on Floor
-    self.racket = gui.new_box_node(v3(20, -275, 0), v3(120, 60, 0))
+    -- 3. Dropped Tennis Racket on Floor beside him
+    self.racket = gui.new_box_node(v3(55, -248, 0), v3(120, 60, 0))
     gui.set_texture(self.racket, "level2_cabin")
     gui.play_flipbook(self.racket, "cabin_racket_floor")
     gui.set_parent(self.racket, self.root, false)
     gui.set_visible(self.racket, false)
 
     -- 4. Cold Breath Steam Puff
-    self.breath_puff = gui.new_box_node(v3(256, -100, 0), v3(80, 40, 0))
+    self.breath_puff = gui.new_box_node(v3(262, -48, 0), v3(80, 40, 0))
     gui.set_texture(self.breath_puff, "level2_cabin")
     gui.play_flipbook(self.breath_puff, "cabin_breath_puff")
     gui.set_parent(self.breath_puff, self.root, false)
@@ -198,16 +205,22 @@ function init(self)
         end
         cs:wait(T.bolt_latch)
 
-        -- 5. Tom slowly slides down door to sit on floor
+        -- 5. Tom slides down door to sit on floor
         gui.set_visible(self.tom_slam, false)
-        gui.set_visible(self.tom_sit, true)
-        gui.set_position(self.tom_sit, v3(190, -110, 0))
+        gui.set_visible(self.tom_slide, true)
+        gui.set_position(self.tom_slide, v3(198, -94, 0))
         play_sound("creak", 0.5)
-        gui.animate(self.tom_sit, "position.y", -170, gui.EASING_INOUTQUAD, T.slide_down)
-        cs:wait(T.slide_down)
+        gui.animate(self.tom_slide, "position.y", -106, gui.EASING_INQUAD, T.slide_down * 0.45)
+        cs:wait(T.slide_down * 0.45)
 
-        -- 6. Racket dropped beside him
+        gui.set_visible(self.tom_slide, false)
+        gui.set_visible(self.tom_sit, true)
+        gui.set_position(self.tom_sit, v3(190, -118, 0))
+        cs:wait(T.slide_down * 0.55)
+
+        -- 6. Racket dropped beside him on the floor
         gui.set_visible(self.racket, true)
+        gui.set_position(self.racket, v3(55, -248, 0))
         play_sound("racket_drop", 0.6)
         cs:wait(T.racket_drop)
 
@@ -363,7 +376,7 @@ function update(self, dt)
             set_alpha(self.breath_puff, puff_alpha)
             local puff_scale = 0.8 + 0.4 * (-s)
             gui.set_scale(self.breath_puff, v3(puff_scale, puff_scale, 1))
-            gui.set_position(self.breath_puff, v3(256 - (-s) * 12, -100 - (-s) * 6, 0))
+            gui.set_position(self.breath_puff, v3(252 - (-s) * 12, -50 - (-s) * 6, 0))
         else
             set_alpha(self.breath_puff, 0)
         end

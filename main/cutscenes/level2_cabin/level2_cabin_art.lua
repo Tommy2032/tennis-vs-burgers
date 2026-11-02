@@ -13,6 +13,7 @@ return {
         cabin_door_open           = { w = 130, h = 520, res = 1.5 },
         cabin_door_closed         = { w = 130, h = 520, res = 1.5 },
         cabin_tom_slam            = { w = 200, h = 320, res = 1.5 },
+        cabin_tom_slide           = { w = 220, h = 290, res = 1.5 },
         cabin_tom_exhausted_0     = { w = 250, h = 280, res = 1.5 },
         cabin_tom_exhausted_1     = { w = 250, h = 280, res = 1.5 },
         cabin_tom_flinch          = { w = 250, h = 280, res = 1.5 },
