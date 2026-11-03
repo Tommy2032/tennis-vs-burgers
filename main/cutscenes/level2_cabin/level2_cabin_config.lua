@@ -68,6 +68,8 @@ M.AUDIO = {
     growl = 0.55,
     whoosh = 0.8, rattle = 0.9, step = 0.5, skid = 0.8,
     racket_drop = 0.55,
+    bob_boo = 1.0,
+    tom_scream = 1.0,
 }
 
 M.COLORS = {

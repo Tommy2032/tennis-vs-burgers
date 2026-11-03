@@ -20,3 +20,18 @@ Sound Attribution and Licenses for Level 2 Cabin Cutscene
 3. Door Slam, Bolt Clack, Wood Creak, Thumps, Growl, Racket Drop
    - Derived / adapted from existing project sound effects (Level 1 and Level 2)
    - Processed with acoustic lowpass muffling and timing for cabin door occlusion.
+
+
+4. Bob's "BOO!" (l2cabin_bob_boo.wav)
+   - Source: Freesound sound #187108 ("Scary 'Boo!' / 05")
+   - Author: unfa (https://freesound.org/people/unfa/)
+   - URL: https://freesound.org/s/187108/
+   - License: Creative Commons 0 (CC0 1.0 Universal - Public Domain Dedication)
+     http://creativecommons.org/publicdomain/zero/1.0/
+
+5. Tom's Terrified Scream (l2cabin_tom_scream.wav)
+   - Source: Freesound sound #697439 ("Short scream sfx.wav")
+   - Author: NiGo.13 (https://freesound.org/people/NiGo.13/)
+   - URL: https://freesound.org/s/697439/
+   - License: Creative Commons 0 (CC0 1.0 Universal - Public Domain Dedication)
+     http://creativecommons.org/publicdomain/zero/1.0/

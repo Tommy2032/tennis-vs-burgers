@@ -273,7 +273,7 @@ function init(self)
         gui.play_flipbook(self.wardrobe, "cabin_wardrobe_open")
         gui.set_size(self.wardrobe, v3(280, 540, 0))
 
-        -- FAT BOB #7 LEAPS OUT OF THE WARDROBE BRANDISHING HIS RACKET!
+        -- FAT BOB #7 LEAPS OUT OF THE WARDROBE!
         gui.set_visible(self.bob, true)
         gui.set_position(self.bob, v3(-210, -56, 0))
         gui.set_scale(self.bob, v3(0.85, 0.85, 1))
@@ -284,8 +284,9 @@ function init(self)
         gui.animate(self.bob, "scale.y", 1.04, gui.EASING_OUTBACK, 0.22, 0, function()
             gui.animate(self.bob, "scale.y", 1.0, gui.EASING_OUTQUAD, 0.1)
         end)
-        play_sound("growl", 0.8)
-        play_sound("whoosh", 1.0)
+        -- Bob shouts "BOO!"
+        play_sound("bob_boo", 1.0)
+        play_sound("whoosh", 0.8)
 
         -- SCREEN SHAKE on jump scare!
         self.shake_t = 0.55
@@ -304,13 +305,14 @@ function init(self)
         set_alpha(self.sub_panel, 1)
         self.subtitles_visible = true
 
-        cs:wait(0.85)
+        cs:wait(0.4)
 
         -- Tom screams in terror!
+        play_sound("tom_scream", 1.0)
         gui.set_text(self.sub_speaker, L.t("l2cabin_speaker") or "TOM")
         gui.set_text(self.sub_text, L.t("l2cabin_line_scream") or "AAAAAAAAAAAAAGH!!!")
         gui.set_color(self.sub_speaker, COL.text_gold)
-        self.shake_t = 0.35
+        self.shake_t = 0.45
 
         cs:wait(T.scare_scream)
 
@@ -444,4 +446,6 @@ end
 function final(self)
     stop_sound("fireplace")
     stop_sound("breathing")
+    stop_sound("tom_scream")
+    stop_sound("bob_boo")
 end
