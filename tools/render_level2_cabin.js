@@ -1137,7 +1137,7 @@ sprite('cabin_wardrobe_closed', 240, 540, 1.5, buildWardrobe(false));
 sprite('cabin_wardrobe_open', 280, 540, 1.5, buildWardrobe(true));
 
 // ══════════════════════════════════════════════════════════════════════════════
-// FAT BOB #7 — BURSTING OUT OF THE WARDROBE!
+// FAT BOB #7 — BURSTING OUT OF THE WARDROBE AIMING AT TOM!
 // ══════════════════════════════════════════════════════════════════════════════
 function buildBobCabinet() {
     return `
@@ -1155,7 +1155,7 @@ function buildBobCabinet() {
 
     <!-- motion lines behind Bob as he leaps out -->
     <g stroke="#ffffff" stroke-width="2.5" opacity="0.6" stroke-linecap="round">
-      <line x1="28" y1="120" x2="68" y2="135"/>
+      <line x1="24" y1="120" x2="64" y2="135"/>
       <line x1="16" y1="170" x2="56" y2="180"/>
       <line x1="22" y1="230" x2="60" y2="238"/>
     </g>
@@ -1180,15 +1180,6 @@ function buildBobCabinet() {
     <path d="M 64 220 Q 120 205 186 220 L 196 268 Q 120 286 54 268 Z" fill="${BOB_SHORTS}" stroke="${INK}" stroke-width="2.8"/>
     <path d="M 120 226 L 120 274" stroke="${BOB_SHORTS_D}" stroke-width="2.6"/>
 
-    <!-- LEFT ARM (reaching forward menacingly/playfully with spread fingers) -->
-    <path d="M 68 140 Q 30 156 16 190" fill="none" stroke="${BOB_SHIRT}" stroke-width="26" stroke-linecap="round"/>
-    <path d="M 22 184 L 10 216" stroke="${SKIN}" stroke-width="20" stroke-linecap="round"/>
-    <g transform="translate(10 220)">
-      <circle cx="0" cy="0" r="11" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
-      <path d="M -8 6 L -16 14 M -2 8 L -6 20 M 6 8 L 4 20 M 10 4 L 18 12" stroke="${SKIN}" stroke-width="5.5" stroke-linecap="round"/>
-      <path d="M -8 6 L -16 14 M -2 8 L -6 20 M 6 8 L 4 20 M 10 4 L 18 12" stroke="${INK}" stroke-width="1.8" stroke-linecap="round" fill="none"/>
-    </g>
-
     <!-- MASSIVE TORSO & BELLY (Huge round pot-belly) -->
     <path d="M 62 130 Q 120 114 184 130 Q 212 180 188 234 Q 120 262 58 234 Q 34 180 62 130 Z" fill="url(#bobBelly)" stroke="${INK}" stroke-width="3"/>
 
@@ -1198,31 +1189,48 @@ function buildBobCabinet() {
     <!-- Bold Black Number 7 on belly -->
     <text x="122" y="218" text-anchor="middle" font-family="Arial Black, Impact, Arial" font-weight="900" font-size="46" fill="#14161f" stroke="#ffffff" stroke-width="1.5">7</text>
 
-    <!-- RIGHT ARM (raised high overhead, brandishing red tennis racket!) -->
-    <path d="M 180 134 Q 216 110 224 68" fill="none" stroke="${BOB_SHIRT}" stroke-width="26" stroke-linecap="round"/>
-    <path d="M 222 74 L 226 44" stroke="${SKIN}" stroke-width="20" stroke-linecap="round"/>
-    <ellipse cx="228" cy="40" rx="10" ry="8" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+    <!-- FORESTER'S HUNTING PIECE AIMED DIRECTLY RIGHT AT TOM -->
+    <g id="hunting_piece">
+      <!-- wooden walnut stock and buttplate -->
+      <path d="M 88 152 Q 106 142 134 140 L 152 144 L 150 162 L 126 168 Q 98 174 86 166 Z" fill="#5c381e" stroke="${INK}" stroke-width="2.2"/>
+      <path d="M 85 152 L 87 166" stroke="#252830" stroke-width="4.5" stroke-linecap="round"/>
+      <line x1="96" y1="154" x2="132" y2="152" stroke="#784b28" stroke-width="2" opacity="0.6"/>
 
-    <!-- Red Tennis Racket in hand -->
-    <g transform="translate(228 38) rotate(32)">
-      <rect x="-6" y="-2" width="12" height="42" rx="4" fill="#2a2a2e" stroke="${INK}" stroke-width="2"/>
-      <line x1="-5" y1="10" x2="5" y2="10" stroke="#555" stroke-width="1.4"/>
-      <line x1="-5" y1="20" x2="5" y2="20" stroke="#555" stroke-width="1.4"/>
-      <polygon points="-6,-2 0,-14 6,-2" fill="${RACKET}" stroke="${INK}" stroke-width="2"/>
-      <ellipse cx="0" cy="-44" rx="26" ry="34" fill="#1c1f2e" opacity="0.15"/>
-      <ellipse cx="0" cy="-44" rx="26" ry="34" fill="none" stroke="${INK}" stroke-width="6"/>
-      <ellipse cx="0" cy="-44" rx="26" ry="34" fill="none" stroke="${RACKET}" stroke-width="3.6"/>
-      <g stroke="#ffffff" stroke-width="1" opacity="0.8">
-        <line x1="-14" y1="-44" x2="14" y2="-44"/>
-        <line x1="-20" y1="-30" x2="20" y2="-30"/>
-        <line x1="-20" y1="-58" x2="20" y2="-58"/>
-        <line x1="-12" y1="-68" x2="-12" y2="-20"/>
-        <line x1="0" y1="-76" x2="0" y2="-12"/>
-        <line x1="12" y1="-68" x2="12" y2="-20"/>
-      </g>
+      <!-- trigger guard & trigger -->
+      <path d="M 132 160 Q 138 172 146 162" fill="none" stroke="#252830" stroke-width="2.2"/>
+      <line x1="139" y1="162" x2="141" y2="167" stroke="#252830" stroke-width="1.8"/>
+
+      <!-- lock & receiver mechanism (dark blued steel) -->
+      <rect x="146" y="136" width="24" height="20" rx="3" fill="#323742" stroke="${INK}" stroke-width="2"/>
+      <circle cx="154" cy="144" r="2.5" fill="#c49339"/>
+      <!-- cocked hammer -->
+      <path d="M 148 136 Q 146 126 152 124" fill="none" stroke="#252830" stroke-width="3" stroke-linecap="round"/>
+
+      <!-- wooden fore-end grip under barrels -->
+      <path d="M 168 144 L 216 144 L 212 156 L 168 156 Z" fill="#5c381e" stroke="${INK}" stroke-width="2"/>
+
+      <!-- long twin blued-steel barrels extending forward right toward Tom -->
+      <rect x="168" y="135" width="94" height="13" rx="1.5" fill="#2d333e" stroke="${INK}" stroke-width="2.4"/>
+      <!-- top reflection highlights -->
+      <line x1="172" y1="137" x2="258" y2="137" stroke="#687387" stroke-width="1.8" opacity="0.9"/>
+      <line x1="172" y1="142" x2="258" y2="142" stroke="#485366" stroke-width="1.2"/>
+      <!-- muzzle rib and front bead sight -->
+      <circle cx="260" cy="133" r="1.8" fill="#c49339" stroke="${INK}" stroke-width="1"/>
+      <ellipse cx="262" cy="141" rx="2" ry="6" fill="#1c2028" stroke="${INK}" stroke-width="1.6"/>
     </g>
 
-    <!-- BOB'S HEAD (Jovial, wild, shouting face!) -->
+    <!-- RIGHT HAND (clutching grip & trigger) -->
+    <path d="M 162 126 Q 144 134 136 150" fill="none" stroke="${BOB_SHIRT}" stroke-width="24" stroke-linecap="round"/>
+    <ellipse cx="138" cy="154" rx="9" ry="8" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+    <path d="M 134 150 Q 142 152 146 158" fill="none" stroke="${SKIN_D}" stroke-width="3" stroke-linecap="round"/>
+
+    <!-- LEFT ARM & HAND (supporting fore-end grip from below) -->
+    <path d="M 72 138 Q 110 178 186 166" fill="none" stroke="${BOB_SHIRT}" stroke-width="24" stroke-linecap="round"/>
+    <ellipse cx="194" cy="156" rx="9" ry="8" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+    <path d="M 190 152 Q 196 150 202 154" fill="none" stroke="${SKIN}" stroke-width="4" stroke-linecap="round"/>
+    <path d="M 190 152 Q 196 150 202 154" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/>
+
+    <!-- BOB'S HEAD (Jovial, wild, squinting aim shouting face!) -->
     <g transform="translate(122 74) rotate(4)">
       <path d="M -26 24 Q 0 46 26 24 L 22 42 Q 0 54 -22 42 Z" fill="${SKIN_D}" stroke="${INK}" stroke-width="2"/>
 
@@ -1244,27 +1252,24 @@ function buildBobCabinet() {
         <polygon points="0,0 -14,6 -20,18 -4,10" fill="${BOB_BAND_D}" stroke="${INK}" stroke-width="1.8"/>
       </g>
 
-      <!-- WILD BULGING EYES (staring directly at Tom in jumping shock) -->
-      <!-- Left eye -->
-      <ellipse cx="-16" cy="-4" rx="12" ry="13" fill="#ffffff" stroke="${INK}" stroke-width="2.2"/>
-      <circle cx="-14" cy="-3" r="5.5" fill="#3a2212"/>
-      <circle cx="-14" cy="-3" r="3" fill="#000000"/>
-      <circle cx="-11" cy="-6" r="2.2" fill="#ffffff"/>
+      <!-- EYES: Left eye squinting aiming along barrel, Right eye bulging wide! -->
+      <!-- Left eye (squinting down the sights) -->
+      <ellipse cx="-16" cy="-4" rx="11" ry="6" fill="#ffffff" stroke="${INK}" stroke-width="2.2"/>
+      <circle cx="-14" cy="-4" r="3.5" fill="#3a2212"/>
+      <circle cx="-14" cy="-4" r="2" fill="#000000"/>
+      <line x1="-24" y1="-7" x2="-8" y2="-3" stroke="${HAIR_D}" stroke-width="4.5" stroke-linecap="round"/>
 
-      <!-- Right eye -->
+      <!-- Right eye (wide open, locked on Tom) -->
       <ellipse cx="16" cy="-4" rx="12" ry="13" fill="#ffffff" stroke="${INK}" stroke-width="2.2"/>
-      <circle cx="14" cy="-3" r="5.5" fill="#3a2212"/>
-      <circle cx="14" cy="-3" r="3" fill="#000000"/>
-      <circle cx="17" cy="-6" r="2.2" fill="#ffffff"/>
-
-      <!-- Raised expressive thick eyebrows -->
-      <path d="M -28 -20 Q -16 -26 -4 -18" fill="none" stroke="${HAIR_D}" stroke-width="4.8" stroke-linecap="round"/>
+      <circle cx="15" cy="-3" r="5.5" fill="#3a2212"/>
+      <circle cx="15" cy="-3" r="3" fill="#000000"/>
+      <circle cx="18" cy="-6" r="2.2" fill="#ffffff"/>
       <path d="M 4 -18 Q 16 -26 28 -20" fill="none" stroke="${HAIR_D}" stroke-width="4.8" stroke-linecap="round"/>
 
       <!-- Button round nose -->
       <ellipse cx="0" cy="2" rx="6" ry="4.5" fill="${SKIN_D}" stroke="${INK}" stroke-width="1.8"/>
 
-      <!-- HUGE WIDE OPEN SHOUTING MOUTH ("BOO-O-O!") -->
+      <!-- HUGE WIDE OPEN SHOUTING MOUTH ("FREEZE! / BOO-O-O!") -->
       <path d="M -22 12 Q 0 8 22 12 Q 24 34 0 36 Q -24 34 -22 12 Z" fill="#2d0808" stroke="${INK}" stroke-width="2.4"/>
       <path d="M -16 13 Q 0 10 16 13 L 14 18 Q 0 16 -14 18 Z" fill="#ffffff" stroke="${INK}" stroke-width="1.4"/>
       <ellipse cx="0" cy="28" rx="12" ry="7" fill="#e86372"/>

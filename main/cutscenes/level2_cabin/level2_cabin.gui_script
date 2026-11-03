@@ -82,15 +82,6 @@ function init(self)
     gui.set_parent(self.fire, self.root, false)
     gui.set_visible(self.fire, false)
 
-    -- Outside window burger silhouette
-    -- Window is at x ~ +110, y ~ +220 relative to center (360, 640)
-    self.burger_shadow = gui.new_box_node(v3(20, 220, 0), v3(160, 180, 0))
-    gui.set_texture(self.burger_shadow, "level2_cabin")
-    gui.play_flipbook(self.burger_shadow, "cabin_burger_silhouette")
-    gui.set_parent(self.burger_shadow, self.root, false)
-    gui.set_visible(self.burger_shadow, false)
-    set_alpha(self.burger_shadow, 0)
-
     -- Cabin heavy timber door (right side)
     -- Door frame is at x ~ 274, threshold at y ~ -232
     self.door = gui.new_box_node(v3(274, 28, 0), v3(130, 520, 0))
@@ -120,14 +111,7 @@ function init(self)
     gui.set_parent(self.tom_sit, self.root, false)
     gui.set_visible(self.tom_sit, false)
 
-    -- 3. Dropped Tennis Racket on Floor beside him
-    self.racket = gui.new_box_node(v3(55, -248, 0), v3(120, 60, 0))
-    gui.set_texture(self.racket, "level2_cabin")
-    gui.play_flipbook(self.racket, "cabin_racket_floor")
-    gui.set_parent(self.racket, self.root, false)
-    gui.set_visible(self.racket, false)
-
-    -- 4. Cold Breath Steam Puff
+    -- Cold Breath Steam Puff
     self.breath_puff = gui.new_box_node(v3(262, -48, 0), v3(80, 40, 0))
     gui.set_texture(self.breath_puff, "level2_cabin")
     gui.play_flipbook(self.breath_puff, "cabin_breath_puff")
@@ -155,12 +139,13 @@ function init(self)
     gui.set_pivot(self.sub_text, gui.PIVOT_W)
     gui.set_parent(self.sub_text, self.sub_panel, false)
 
-    -- Skip Hint ("Tap to skip")
-    self.skip_hint = gui.new_text_node(v3(0, -580, 0), L.t("l2cabin_skip") or "Tap to skip")
+    -- Skip Hint (disabled)
+    self.skip_hint = gui.new_text_node(v3(0, -580, 0), "")
     gui.set_font(self.skip_hint, "ui")
     gui.set_scale(self.skip_hint, v3(0.55, 0.55, 1))
-    gui.set_color(self.skip_hint, v4(1, 1, 1, 0.45))
+    gui.set_color(self.skip_hint, v4(1, 1, 1, 0))
     gui.set_parent(self.skip_hint, self.root, false)
+    gui.set_visible(self.skip_hint, false)
 
     -- Fullscreen Fader
     self.fader = gui.new_box_node(v3(0, 0, 0), v3(2000, 2000, 0))
@@ -234,13 +219,7 @@ function init(self)
         gui.set_position(self.tom_sit, v3(190, -118, 0))
         cs:wait(T.slide_down * 0.55)
 
-        -- 6. Racket dropped beside him on the floor
-        gui.set_visible(self.racket, true)
-        gui.set_position(self.racket, v3(55, -248, 0))
-        play_sound("racket_drop", 0.6)
-        cs:wait(T.racket_drop)
-
-        -- 7. Heavy breathing starts loud!
+        -- Heavy breathing starts
         play_sound("breathing", 1.0)
         self.breathing_active = true
 
@@ -255,17 +234,7 @@ function init(self)
 
         cs:wait(T.panting_initial)
 
-        -- 8. Outside: Monster burger shadow passes window + muffled growl!
-        gui.set_visible(self.burger_shadow, true)
-        gui.set_position(self.burger_shadow, v3(30, 220, 0))
-        set_alpha(self.burger_shadow, 0)
-        gui.animate(self.burger_shadow, "color.w", 0.88, gui.EASING_OUTQUAD, 0.5)
-        gui.animate(self.burger_shadow, "position.x", 120, gui.EASING_INOUTQUAD, T.burger_pass)
-        play_sound("growl", 0.45)
-
-        cs:wait(T.burger_pass * 0.5)
-
-        -- 9. Sudden THUMPS on the door!
+        -- Sudden muffled thumps on the outer door
         play_sound("door_thumps", 0.9)
         self.shake_t = 0.35
         -- Tom flinches and freezes!
@@ -273,12 +242,7 @@ function init(self)
         gui.play_flipbook(self.tom_sit, "cabin_tom_flinch")
         cs:wait(T.door_thumps)
 
-        -- Burger shadow drifts away outside window
-        gui.animate(self.burger_shadow, "color.w", 0, gui.EASING_INQUAD, 0.8, 0, function()
-            gui.set_visible(self.burger_shadow, false)
-        end)
-
-        -- Tom holds his breath in terror
+        -- Tom holds his breath
         cs:wait(T.flinch_hold)
 
         -- 10. Panting resumes quieter, Tom relaxes slightly
@@ -471,12 +435,6 @@ function on_input(self, action_id, action)
                     stop_sound("breathing")
                     msg.post(LOADER, "show_menu")
                 end)
-                return true
-            end
-        else
-            -- Tap to skip
-            if self.cs and self.cs:is_playing() then
-                self.cs:skip()
                 return true
             end
         end

@@ -155,11 +155,12 @@ function init(self)
         self.streaks[i] = { node = n, y = -600 + ((i * 211) % 1200), x0 = ((i * 137) % 500) - 250, len = len, k = 0.5 + (i % 5) * 0.25 }
     end
 
-    self.skip_hint = gui.new_text_node(v3(0, -580, 0), L.t("l2cabin_skip") or "Tap to skip")
+    self.skip_hint = gui.new_text_node(v3(0, -580, 0), "")
     gui.set_font(self.skip_hint, "ui")
     gui.set_scale(self.skip_hint, v3(0.55, 0.55, 1))
-    gui.set_color(self.skip_hint, v4(1, 1, 1, 0.4))
+    gui.set_color(self.skip_hint, v4(1, 1, 1, 0))
     gui.set_parent(self.skip_hint, r, false)
+    gui.set_visible(self.skip_hint, false)
 
     self.fader = gui.new_box_node(v3(0, 0, 0), v3(2200, 2200, 0))
     gui.set_color(self.fader, v4(0, 0, 0, 0))
@@ -486,11 +487,7 @@ function update(self, dt)
 end
 
 function on_input(self, action_id, action)
-    if self.done then return false end
-    if action_id == hash("touch") and action.pressed then
-        handoff(self, true)
-        return true
-    end
+    return false
 end
 
 function final(self) end
