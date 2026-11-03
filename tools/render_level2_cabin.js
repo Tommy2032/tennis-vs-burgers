@@ -24,7 +24,7 @@ const SHIRT = '#ece8de', SHIRT_D = '#bdb5a5';
 const SHORTS = '#1f5a36', SHORTS_D = '#153e25', SHORTS_L = '#2e7a4b';
 const HAIR = '#5b3a20', HAIR_D = '#3d2615', HAIR_L = '#784d2b';
 const HEADBAND = '#43c3b1', HEADBAND_D = '#2a887b';
-const BOB_BAND = '#5bb8ee', BOB_BAND_D = '#2c7fb8';
+const BOB_BAND = '#5bb8ee', BOB_BAND_D = '#2c7fb8', BOB_BAND_L = '#8cd3ff';
 const BOB_SHORTS = '#2e5a9f', BOB_SHORTS_D = '#1c3968', BOB_SHORTS_L = '#4a7ec9';
 const BOB_SHIRT = '#f5f3ec', BOB_SHIRT_D = '#c8c2b5';
 const RACKET = '#d8413a', RACKET_GRIP = '#2a2a2e', RACKET_STRINGS = '#f4f0cf';
@@ -584,7 +584,6 @@ function buildCabinRoom() {
     ${props}
     ${window_}
     ${doorArea}
-    ${table}
     ${basket}
 
     <!-- lighting: warm wash from the hearth -->
@@ -674,13 +673,13 @@ sprite('cabin_door_closed', 130, 520, 1.5, buildDoor(true));
 // Head drawn facing the viewer, slight down-tilt, matching Tom from Cutscene 1 (render_intro.js):
 // natural lush brown wavy hair (NO headband!), soft skin gradient, realistic eyes, freckles, blush.
 function tomHeadF(mood, rot = 0, hx = 0, hy = 0) {
-    const wide = mood === 'flinch' || mood === 'grit';
+    const wide = mood === 'flinch' || mood === 'grit' || mood === 'confused';
     const lid = (mood === 'pant_in' || mood === 'pant_out');
     const eyeRy = wide ? 13 : 11;
     const irisR = wide ? 3.6 : 4.4;
     const irisDY = wide ? 0 : 2.0;
-    const browLift = mood === 'flinch' ? -8 : (mood === 'grit' ? -4 : 2);
-    const browTilt = mood === 'flinch' ? -6 : 0;
+    const browLift = mood === 'flinch' ? -8 : (mood === 'grit' ? -4 : (mood === 'confused' ? -6 : 2));
+    const browTilt = mood === 'flinch' ? -6 : (mood === 'confused' ? 5 : 0);
     const mouth = {
         pant_in: `
           <path d="M -11 18 Q 0 13 11 18 Q 12 28 0 29 Q -12 28 -11 18 Z" fill="#2d0d0d" stroke="${INK}" stroke-width="2"/>
@@ -700,9 +699,14 @@ function tomHeadF(mood, rot = 0, hx = 0, hy = 0) {
         grit: `
           <rect x="-10" y="17" width="20" height="7.5" rx="3" fill="#fdfdf8" stroke="${INK}" stroke-width="2.2"/>
           <line x1="-8" y1="20.7" x2="8" y2="20.7" stroke="${INK}" stroke-width="1.4"/>
+        `,
+        confused: `
+          <ellipse cx="0" cy="21" rx="6" ry="7" fill="#2d0d0d" stroke="${INK}" stroke-width="2"/>
+          <path d="M -4 17 Q 0 15 4 17" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <ellipse cx="0" cy="24" rx="3.5" ry="2" fill="#d85b66"/>
         `
     }[mood];
-    const sweat = (mood === 'pant_in' || mood === 'flinch' || mood === 'grit') ? `
+    const sweat = (mood === 'pant_in' || mood === 'flinch' || mood === 'grit' || mood === 'confused') ? `
       <path d="M 33 -10 q 4 8 2 11 q -3 3 -5 -0.5 q -1 -4 3 -10.5 Z" fill="#bfe4ff" stroke="#3a6a8a" stroke-width="1.2"/>
       <path d="M -34 -4 q 3.5 7 1.8 10 q -2.5 3 -4.5 -0.5 q -1 -4 2.7 -9.5 Z" fill="#bfe4ff" stroke="#3a6a8a" stroke-width="1.2"/>` : '';
     return `
@@ -996,165 +1000,8 @@ function buildTomTerrified() {
     `;
 }
 sprite('cabin_tom_terrified', 250, 280, 1.5, buildTomTerrified());
-
-// 2b. Tom sitting on floor, scream has stopped, blinking in utter confusion & bewilderment
-function buildTomConfused() {
-    return `
-    <!-- contact shadow -->
-    <ellipse cx="140" cy="265" rx="90" ry="12" fill="#0b1020" opacity="0.38"/>
-
-    <!-- far leg stretched on floor -->
-    <path d="M 148 198 L 84 218 L 18 244" fill="none" stroke="${SHORTS_D}" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M 18 244 L 8 250" stroke="${SKIN_D}" stroke-width="14" stroke-linecap="round"/>
-    <g transform="translate(10 252) rotate(14)">
-      <path d="M -8 -8 Q -13 6 -8 11 L 26 11 Q 36 9 32 0 Q 24 -6 12 -8 Z" fill="#e8e8e2" stroke="${INK}" stroke-width="2.2"/>
-      <path d="M -6 9 L 28 9" stroke="#d8423a" stroke-width="2.6" stroke-linecap="round"/>
-    </g>
-
-    <!-- near leg drawn up, knee raised -->
-    <path d="M 152 208 L 108 190 L 82 250" fill="none" stroke="${SHORTS}" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M 82 250 L 78 258" stroke="${SKIN}" stroke-width="15" stroke-linecap="round"/>
-    <g transform="translate(80 260) rotate(2)">
-      <path d="M -8 -8 Q -13 6 -8 11 L 28 11 Q 38 9 34 0 Q 26 -6 14 -8 Z" fill="#f4f4ef" stroke="${INK}" stroke-width="2.2"/>
-      <path d="M -6 9 L 30 9" stroke="#d8423a" stroke-width="2.6" stroke-linecap="round"/>
-    </g>
-
-    <!-- shorts -->
-    <path d="M 136 186 Q 166 180 196 186 L 198 224 Q 166 238 132 226 Z" fill="${SHORTS}" stroke="${INK}" stroke-width="2.6"/>
-
-    <!-- torso resting against door, relaxing slightly -->
-    <path d="M 156 106 Q 190 96 224 106 L 226 204 Q 190 216 154 204 Z" fill="${SHIRT}" stroke="${INK}" stroke-width="2.6"/>
-
-    <!-- LEFT ARM & HAND (lowered to brace against floor) -->
-    <path d="M 162 118 Q 136 150 120 195" fill="none" stroke="${SHIRT}" stroke-width="19" stroke-linecap="round"/>
-    <path d="M 120 195 L 114 212" stroke="${SKIN}" stroke-width="13" stroke-linecap="round"/>
-    <ellipse cx="112" cy="216" rx="8" ry="9" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
-
-    <!-- RIGHT ARM & HAND (resting on drawn-up knee in bewilderment) -->
-    <path d="M 216 118 Q 186 145 142 165" fill="none" stroke="${SHIRT}" stroke-width="20" stroke-linecap="round"/>
-    <path d="M 142 165 L 126 172" stroke="${SKIN}" stroke-width="14" stroke-linecap="round"/>
-    <ellipse cx="122" cy="174" rx="8" ry="8" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
-
-    <!-- neck -->
-    <rect x="180" y="82" width="18" height="22" rx="6" fill="${SKIN_D}" stroke="${INK}" stroke-width="2"/>
-
-    <!-- TOM'S HEAD — SHOCKED & UTTERLY CONFUSED -->
-    <g transform="translate(188 54) rotate(-3)">
-      <!-- hair relaxing from spike -->
-      <path d="M -42 -12 Q -42 -44 0 -48 Q 42 -44 42 -12 Q 38 -28 28 -28 Q 18 -36 0 -34 Q -16 -36 -24 -26 Q -36 -26 -42 -12 Z" fill="${HAIR}" stroke="${INK}" stroke-width="2.4"/>
-      <!-- ears -->
-      <ellipse cx="-40" cy="3" rx="8" ry="12" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
-      <ellipse cx="40" cy="3" rx="8" ry="12" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
-      <!-- face -->
-      <ellipse cx="0" cy="0" rx="39" ry="43" fill="${SKIN}" stroke="${INK}" stroke-width="2.5"/>
-      <ellipse cx="-20" cy="11" rx="9" ry="6" fill="#f07c6c" opacity="0.3"/>
-      <ellipse cx="20" cy="11" rx="9" ry="6" fill="#f07c6c" opacity="0.3"/>
-
-      <!-- Wide baffled eyes, staring left at Bob -->
-      <ellipse cx="-16" cy="-4" rx="10.5" ry="12" fill="#ffffff" stroke="${INK}" stroke-width="2.2"/>
-      <circle cx="-19" cy="-3" r="4.2" fill="#4d2f19"/>
-      <circle cx="-19" cy="-3" r="2.2" fill="#1a1008"/>
-      <circle cx="-17" cy="-6" r="1.5" fill="#ffffff"/>
-
-      <ellipse cx="16" cy="-4" rx="10.5" ry="12" fill="#ffffff" stroke="${INK}" stroke-width="2.2"/>
-      <circle cx="13" cy="-3" r="4.2" fill="#4d2f19"/>
-      <circle cx="13" cy="-3" r="2.2" fill="#1a1008"/>
-      <circle cx="15" cy="-6" r="1.5" fill="#ffffff"/>
-
-      <!-- Asymmetrical quizzical eyebrows (one cocked high, one furrowed) -->
-      <path d="M -26 -20 Q -16 -28 -5 -22" fill="none" stroke="${HAIR_D}" stroke-width="4.4" stroke-linecap="round"/>
-      <path d="M 5 -15 Q 16 -17 26 -14" fill="none" stroke="${HAIR_D}" stroke-width="4.4" stroke-linecap="round"/>
-
-      <!-- nose -->
-      <path d="M 1 -2 Q -2 6 2 8 Q 5 9 6 7" fill="none" stroke="${SKIN_D}" stroke-width="2.6" stroke-linecap="round"/>
-
-      <!-- Slack-jawed perplexed mouth ("...huh?") -->
-      <ellipse cx="0" cy="20" rx="6.5" ry="8" fill="#2d0808" stroke="${INK}" stroke-width="2"/>
-      <path d="M -5 16 Q 0 14 5 16" stroke="#ffffff" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-      <ellipse cx="0" cy="23" rx="4" ry="2.5" fill="#e0626c"/>
-
-      <!-- Sweatdrop on cheek -->
-      <ellipse cx="-22" cy="0" rx="2.5" ry="4" fill="#a2dcff"/>
-    </g>
-    `;
-}
-sprite('cabin_tom_confused', 250, 280, 1.5, buildTomConfused());
-
-// 2c. Tom halfway rising from the floor (crouched rising pose, pushing off knee & floor)
-function buildTomRise() {
-    return `
-    <!-- Contact shadow -->
-    <ellipse cx="106" cy="274" rx="76" ry="10" fill="#0b1020" opacity="0.36"/>
-
-    <!-- Far leg pushing up from floor -->
-    <path d="M 120 186 L 126 230 L 120 266" fill="none" stroke="${SHORTS_D}" stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M 120 266 L 118 272" stroke="${SKIN_D}" stroke-width="13" stroke-linecap="round"/>
-    <g transform="translate(116 274) rotate(-2)">
-      <path d="M 8 -8 Q 13 6 8 11 L -26 11 Q -36 9 -32 0 Q -24 -6 -12 -8 Z" fill="#e8e8e2" stroke="${INK}" stroke-width="2.2"/>
-      <path d="M 6 9 L -28 9" stroke="#d8423a" stroke-width="2.6" stroke-linecap="round"/>
-    </g>
-
-    <!-- Near leg bent deep, foot firmly planted on floor -->
-    <path d="M 98 188 L 68 224 L 84 266" fill="none" stroke="${SHORTS}" stroke-width="23" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M 84 266 L 82 272" stroke="${SKIN}" stroke-width="14" stroke-linecap="round"/>
-    <g transform="translate(80 274) rotate(4)">
-      <path d="M 8 -8 Q 13 6 8 11 L -28 11 Q -38 9 -34 0 Q -26 -6 -14 -8 Z" fill="#f4f4ef" stroke="${INK}" stroke-width="2.2"/>
-      <path d="M 6 9 L -30 9" stroke="#d8423a" stroke-width="2.6" stroke-linecap="round"/>
-    </g>
-
-    <!-- Shorts -->
-    <path d="M 82 170 Q 112 164 142 172 L 144 204 Q 112 216 78 204 Z" fill="${SHORTS}" stroke="${INK}" stroke-width="2.6"/>
-
-    <!-- Torso rising forward at slight angle -->
-    <g transform="rotate(8 112 130)">
-      <path d="M 82 82 Q 112 76 142 82 L 144 172 Q 112 180 80 172 Z" fill="${SHIRT}" stroke="${INK}" stroke-width="2.6"/>
-      <path d="M 86 112 Q 112 120 138 110 M 85 142 Q 112 150 139 138" fill="none" stroke="${SHIRT_D}" stroke-width="2.2"/>
-    </g>
-
-    <!-- LEFT ARM (braced behind for balance) -->
-    <path d="M 136 98 L 152 136 L 146 168" fill="none" stroke="${SHIRT_D}" stroke-width="16" stroke-linecap="round"/>
-    <ellipse cx="144" cy="172" rx="6" ry="8" fill="${SKIN_D}" stroke="${INK}" stroke-width="1.8"/>
-
-    <!-- RIGHT ARM (hand pressing on knee to push body up) -->
-    <path d="M 88 96 Q 66 126 74 158" fill="none" stroke="${SHIRT}" stroke-width="18" stroke-linecap="round"/>
-    <path d="M 74 158 L 72 174" stroke="${SKIN}" stroke-width="13" stroke-linecap="round"/>
-    <g transform="translate(70 176) rotate(-20)">
-      <ellipse cx="0" cy="0" rx="7" ry="8" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
-      <path d="M -3 3 L -5 8 M 0 4 L 0 9 M 3 3 L 5 8" stroke="${INK}" stroke-width="1.2" stroke-linecap="round"/>
-    </g>
-
-    <!-- Neck -->
-    <rect x="100" y="68" width="16" height="18" rx="5" fill="${SKIN_D}" stroke="${INK}" stroke-width="2"/>
-
-    <!-- TOM'S HEAD (tilted up looking cautiously at Bob, starting to relax) -->
-    <g transform="translate(108 46) rotate(-2)">
-      <path d="M -42 -10 Q -46 -38 0 -44 Q 46 -38 42 -10 Q 44 14 36 24 Q 28 8 26 -6 Q 0 -12 -26 -6 Q -28 8 -36 24 Q -44 14 -42 -10 Z" fill="${HAIR}" stroke="${INK}" stroke-width="2.4"/>
-      <ellipse cx="-40" cy="3" rx="8" ry="12" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
-      <ellipse cx="40" cy="3" rx="8" ry="12" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
-      <ellipse cx="0" cy="0" rx="39" ry="43" fill="${SKIN}" stroke="${INK}" stroke-width="2.5"/>
-      <ellipse cx="-21" cy="11" rx="10" ry="6" fill="#f07c6c" opacity="0.32"/>
-      <ellipse cx="21" cy="11" rx="10" ry="6" fill="#f07c6c" opacity="0.32"/>
-
-      <!-- Eyes looking across at Bob -->
-      <ellipse cx="-16" cy="-4" rx="9" ry="11" fill="#fff" stroke="${INK}" stroke-width="2.2"/>
-      <circle cx="-18" cy="-3" r="4.2" fill="#4d2f19"/><circle cx="-18" cy="-3" r="2.2" fill="#1a1008"/><circle cx="-16" cy="-5" r="1.5" fill="#fff"/>
-      <ellipse cx="15" cy="-4" rx="9" ry="11" fill="#fff" stroke="${INK}" stroke-width="2.2"/>
-      <circle cx="13" cy="-3" r="4.2" fill="#4d2f19"/><circle cx="13" cy="-3" r="2.2" fill="#1a1008"/><circle cx="15" cy="-5" r="1.5" fill="#fff"/>
-
-      <!-- Soft, cautious eyebrows -->
-      <path d="M -24 -16 Q -15 -20 -6 -16" fill="none" stroke="${HAIR_D}" stroke-width="4.2" stroke-linecap="round"/>
-      <path d="M 6 -16 Q 15 -20 24 -16" fill="none" stroke="${HAIR_D}" stroke-width="4.2" stroke-linecap="round"/>
-
-      <path d="M 1 0 Q -2 8 2 10 Q 5 11 6 9" fill="none" stroke="${SKIN_D}" stroke-width="2.6" stroke-linecap="round"/>
-      <!-- Mouth softly parted in cautious sigh -->
-      <path d="M -7 18 Q 0 22 7 18" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/>
-
-      <path d="M -40 -12 Q -38 -44 0 -46 Q 38 -44 40 -12 Q 36 -28 26 -30 Q 30 -16 22 -14 Q 18 -32 4 -34 Q 8 -22 -2 -20 Q -8 -34 -22 -30 Q -18 -18 -26 -16 Q -34 -28 -40 -12 Z" fill="${HAIR}" stroke="${INK}" stroke-width="2.4"/>
-      <path d="M -30 -36 Q -15 -42 15 -40 M -22 -30 Q 0 -36 22 -32" stroke="${HAIR_L}" stroke-width="2.8" fill="none" stroke-linecap="round" opacity="0.85"/>
-    </g>
-    `;
-}
-sprite('cabin_tom_rise', 220, 290, 1.5, buildTomRise());
+// Confused / bewildered seated Tom looking at Bob with tea (anatomically identical to exhausted floor frames)
+sprite('cabin_tom_confused', 250, 280, 1.5, buildTomFloor('confused'));
 
 // ══════════════════════════════════════════════════════════════════════════════
 // CABIN WARDROBE (HEAVY TIMBER CUPBOARD IN FAR-LEFT POSITION)
@@ -1375,15 +1222,18 @@ function buildBobCabinet() {
     </g>
 
     <!-- RIGHT HAND (clutching grip & trigger) -->
-    <path d="M 162 126 Q 144 134 136 150" fill="none" stroke="${BOB_SHIRT}" stroke-width="24" stroke-linecap="round"/>
+    <path d="M 174 126 Q 164 135 156 142" fill="none" stroke="${BOB_SHIRT}" stroke-width="24" stroke-linecap="round"/>
+    <ellipse cx="156" cy="142" rx="12" ry="5" fill="${BOB_SHIRT_D}" stroke="${INK}" stroke-width="1.4"/>
+    <path d="M 156 142 L 140 152" fill="none" stroke="${SKIN}" stroke-width="19" stroke-linecap="round"/>
     <ellipse cx="138" cy="154" rx="9" ry="8" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
     <path d="M 134 150 Q 142 152 146 158" fill="none" stroke="${SKIN_D}" stroke-width="3" stroke-linecap="round"/>
 
     <!-- LEFT ARM & HAND (supporting fore-end grip from below) -->
-    <path d="M 72 138 Q 110 178 186 166" fill="none" stroke="${BOB_SHIRT}" stroke-width="24" stroke-linecap="round"/>
-    <ellipse cx="194" cy="156" rx="9" ry="8" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
-    <path d="M 190 152 Q 196 150 202 154" fill="none" stroke="${SKIN}" stroke-width="4" stroke-linecap="round"/>
-    <path d="M 190 152 Q 196 150 202 154" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M 68 132 Q 90 148 108 152" fill="none" stroke="${BOB_SHIRT}" stroke-width="24" stroke-linecap="round"/>
+    <ellipse cx="108" cy="152" rx="12" ry="5" fill="${BOB_SHIRT_D}" stroke="${INK}" stroke-width="1.4"/>
+    <path d="M 108 152 Q 144 172 188 166" fill="none" stroke="${SKIN}" stroke-width="19" stroke-linecap="round"/>
+    <ellipse cx="192" cy="158" rx="10" ry="8" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+    <path d="M 188 153 Q 196 151 202 155" fill="none" stroke="${SKIN_D}" stroke-width="3.5" stroke-linecap="round"/>
 
     <!-- BOB'S HEAD (Jovial, wild, squinting aim shouting face!) -->
     <g transform="translate(122 74) rotate(4)">
@@ -1400,11 +1250,12 @@ function buildBobCabinet() {
       <!-- Wild brown hair -->
       <path d="M -44 -16 Q -48 -44 0 -46 Q 48 -44 44 -16 Q 36 -28 26 -28 Q 16 -38 0 -36 Q -18 -38 -26 -28 Q -38 -28 -44 -16 Z" fill="${HAIR}" stroke="${INK}" stroke-width="2.4"/>
 
-      <!-- BLUE HEADBAND (Bob's trademark) -->
-      <path d="M -42 -14 Q 0 -22 42 -14 L 41 -2 Q 0 -10 -41 -2 Z" fill="${BOB_BAND}" stroke="${INK}" stroke-width="2.2"/>
-      <g transform="translate(-40 -8) rotate(-18)">
-        <polygon points="0,0 -16,-10 -22,2 -4,4" fill="${BOB_BAND}" stroke="${INK}" stroke-width="1.8"/>
-        <polygon points="0,0 -14,6 -20,18 -4,10" fill="${BOB_BAND_D}" stroke="${INK}" stroke-width="1.8"/>
+      <!-- BLUE HEADBAND (Bob's trademark - placed on upper forehead) -->
+      <path d="M -41 -34 Q 0 -38 41 -34 L 41 -24 Q 0 -28 -41 -24 Z" fill="${BOB_BAND}" stroke="${INK}" stroke-width="2.2"/>
+      <line x1="-39" y1="-29" x2="39" y2="-29" stroke="${BOB_BAND_L}" stroke-width="1.6" opacity="0.6"/>
+      <g transform="translate(-40 -28) rotate(-16)">
+        <polygon points="0,0 -14,-8 -18,2 -3,3" fill="${BOB_BAND}" stroke="${INK}" stroke-width="1.8"/>
+        <polygon points="0,0 -12,6 -17,16 -3,9" fill="${BOB_BAND_D}" stroke="${INK}" stroke-width="1.8"/>
       </g>
 
       <!-- EYES: Left eye squinting aiming along barrel, Right eye bulging wide! -->
@@ -1412,14 +1263,14 @@ function buildBobCabinet() {
       <ellipse cx="-16" cy="-4" rx="11" ry="6" fill="#ffffff" stroke="${INK}" stroke-width="2.2"/>
       <circle cx="-14" cy="-4" r="3.5" fill="#3a2212"/>
       <circle cx="-14" cy="-4" r="2" fill="#000000"/>
-      <line x1="-24" y1="-7" x2="-8" y2="-3" stroke="${HAIR_D}" stroke-width="4.5" stroke-linecap="round"/>
+      <line x1="-24" y1="-14" x2="-8" y2="-10" stroke="${HAIR_D}" stroke-width="4.5" stroke-linecap="round"/>
 
       <!-- Right eye (wide open, locked on Tom) -->
       <ellipse cx="16" cy="-4" rx="12" ry="13" fill="#ffffff" stroke="${INK}" stroke-width="2.2"/>
       <circle cx="15" cy="-3" r="5.5" fill="#3a2212"/>
       <circle cx="15" cy="-3" r="3" fill="#000000"/>
       <circle cx="18" cy="-6" r="2.2" fill="#ffffff"/>
-      <path d="M 4 -18 Q 16 -26 28 -20" fill="none" stroke="${HAIR_D}" stroke-width="4.8" stroke-linecap="round"/>
+      <path d="M 4 -16 Q 16 -23 28 -17" fill="none" stroke="${HAIR_D}" stroke-width="4.8" stroke-linecap="round"/>
 
       <!-- Button round nose -->
       <ellipse cx="0" cy="2" rx="6" ry="4.5" fill="${SKIN_D}" stroke="${INK}" stroke-width="1.8"/>
@@ -1487,31 +1338,48 @@ function buildBobStand(pose) {
     <text x="124" y="206" text-anchor="middle" font-family="Arial Black, Impact, Arial" font-weight="900" font-size="44" fill="#14161f" stroke="#ffffff" stroke-width="1.5">7</text>
 
     <!-- LEFT ARM: Holding a warm mug of tea -->
-    <path d="M 68 132 Q 52 164 82 176" fill="none" stroke="${BOB_SHIRT}" stroke-width="24" stroke-linecap="round"/>
-    <ellipse cx="84" cy="178" rx="8" ry="7" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+    <!-- Sleeve -->
+    <path d="M 64 124 Q 48 140 50 156 L 70 156 Q 68 140 76 128 Z" fill="${BOB_SHIRT}" stroke="${INK}" stroke-width="2.4"/>
+    <line x1="50" y1="156" x2="70" y2="156" stroke="${BOB_SHIRT_D}" stroke-width="2"/>
+    <!-- Forearm in skin tone curving to hold mug -->
+    <path d="M 60 156 Q 60 182 86 186" fill="none" stroke="${SKIN}" stroke-width="20" stroke-linecap="round"/>
     <!-- Ceramic tea mug -->
-    <rect x="84" y="162" width="20" height="24" rx="3" fill="#8c4b26" stroke="${INK}" stroke-width="2"/>
-    <path d="M 104 166 Q 112 173 104 180" fill="none" stroke="#8c4b26" stroke-width="2.6" stroke-linecap="round"/>
-    <ellipse cx="94" cy="163" rx="8" ry="2.6" fill="#4d2410"/>
+    <rect x="86" y="166" width="24" height="28" rx="4" fill="#8c4b26" stroke="${INK}" stroke-width="2.2"/>
+    <path d="M 110 172 Q 120 180 110 188" fill="none" stroke="#8c4b26" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M 110 172 Q 120 180 110 188" fill="none" stroke="${INK}" stroke-width="1.4" stroke-linecap="round"/>
+    <ellipse cx="98" cy="167" rx="10" ry="3.5" fill="#4a2410" stroke="${INK}" stroke-width="1.8"/>
+    <ellipse cx="98" cy="167" rx="7" ry="2" fill="#753c1d"/>
     <!-- Rising gentle steam curls -->
-    <path d="M 91 157 Q 94 149 91 142 M 97 156 Q 100 147 97 140" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity="0.6"/>
+    <path d="M 94 161 Q 97 152 93 145 M 102 160 Q 106 150 102 143" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" opacity="0.75"/>
+    <!-- Hand wrapped around mug -->
+    <circle cx="86" cy="184" r="9" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+    <path d="M 88 178 L 95 180 M 89 184 L 96 186 M 88 190 L 94 191" stroke="${SKIN_D}" stroke-width="2.5" stroke-linecap="round"/>
 
     <!-- RIGHT ARM -->
     ${!isHandshake ? `
     <!-- Friendly calming gesture ("don't be afraid") -->
-    <path d="M 176 132 Q 204 142 196 170" fill="none" stroke="${BOB_SHIRT}" stroke-width="24" stroke-linecap="round"/>
-    <g transform="translate(196 170) rotate(12)">
+    <!-- Sleeve -->
+    <path d="M 184 124 Q 200 140 198 156 L 178 156 Q 180 140 172 128 Z" fill="${BOB_SHIRT}" stroke="${INK}" stroke-width="2.4"/>
+    <line x1="178" y1="156" x2="198" y2="156" stroke="${BOB_SHIRT_D}" stroke-width="2"/>
+    <!-- Forearm in skin tone -->
+    <path d="M 188 156 Q 202 170 206 182" fill="none" stroke="${SKIN}" stroke-width="20" stroke-linecap="round"/>
+    <!-- Hand in friendly gesture -->
+    <g transform="translate(208 184) rotate(10)">
       <ellipse cx="0" cy="0" rx="9" ry="11" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
       <path d="M -4 -8 L -2 -14 M 0 -8 L 2 -15 M 4 -7 L 6 -13" stroke="${SKIN}" stroke-width="3" stroke-linecap="round"/>
       <path d="M -4 -8 L -2 -14 M 0 -8 L 2 -15 M 4 -7 L 6 -13" stroke="${INK}" stroke-width="1.2" stroke-linecap="round"/>
     </g>` : `
     <!-- Extended arm reaching forward to Tom for handshake! -->
-    <path d="M 174 132 Q 186 142 176 156" fill="none" stroke="${BOB_SHIRT}" stroke-width="24" stroke-linecap="round"/>
-    <path d="M 176 156 L 180 160" stroke="${SKIN}" stroke-width="16" stroke-linecap="round"/>
-    <g transform="translate(180 160)">
-      <ellipse cx="0" cy="0" rx="9" ry="8" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
-      <path d="M -2 -4 Q 5 -2 7 2 Q 5 6 -1 5" fill="none" stroke="${SKIN_D}" stroke-width="3" stroke-linecap="round"/>
-      <path d="M -4 -2 L 3 -1 M -4 1 L 4 2 M -4 4 L 2 5" stroke="${INK}" stroke-width="1.4" stroke-linecap="round"/>
+    <!-- Sleeve -->
+    <path d="M 184 124 Q 198 138 200 152 L 180 154 Q 178 140 172 128 Z" fill="${BOB_SHIRT}" stroke="${INK}" stroke-width="2.4"/>
+    <line x1="180" y1="154" x2="200" y2="152" stroke="${BOB_SHIRT_D}" stroke-width="2"/>
+    <!-- Forearm reaching forward to Tom -->
+    <path d="M 190 153 Q 212 156 230 158" fill="none" stroke="${SKIN}" stroke-width="20" stroke-linecap="round"/>
+    <!-- Hand reaching out -->
+    <g transform="translate(234 158)">
+      <ellipse cx="0" cy="0" rx="10" ry="9" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+      <path d="M 0 -5 Q 7 -3 9 2 Q 7 7 -1 6" fill="none" stroke="${SKIN_D}" stroke-width="3" stroke-linecap="round"/>
+      <path d="M -4 -3 L 5 -2 M -4 0 L 7 1 M -4 3 L 5 4" stroke="${INK}" stroke-width="1.5" stroke-linecap="round"/>
     </g>`}
 
     <!-- BOB'S HEAD (Jovial, warm, friendly smile) -->
@@ -1528,11 +1396,12 @@ function buildBobStand(pose) {
       <!-- Wild brown hair -->
       <path d="M -44 -16 Q -48 -44 0 -46 Q 48 -44 44 -16 Q 36 -28 26 -28 Q 16 -38 0 -36 Q -18 -38 -26 -28 Q -38 -28 -44 -16 Z" fill="${HAIR}" stroke="${INK}" stroke-width="2.4"/>
 
-      <!-- BLUE HEADBAND (Bob's trademark) -->
-      <path d="M -42 -14 Q 0 -22 42 -14 L 41 -2 Q 0 -10 -41 -2 Z" fill="${BOB_BAND}" stroke="${INK}" stroke-width="2.2"/>
-      <g transform="translate(-40 -8) rotate(-18)">
-        <polygon points="0,0 -16,-10 -22,2 -4,4" fill="${BOB_BAND}" stroke="${INK}" stroke-width="1.8"/>
-        <polygon points="0,0 -14,6 -20,18 -4,10" fill="${BOB_BAND_D}" stroke="${INK}" stroke-width="1.8"/>
+      <!-- BLUE HEADBAND (Bob's trademark - placed on upper forehead) -->
+      <path d="M -41 -34 Q 0 -38 41 -34 L 41 -24 Q 0 -28 -41 -24 Z" fill="${BOB_BAND}" stroke="${INK}" stroke-width="2.2"/>
+      <line x1="-39" y1="-29" x2="39" y2="-29" stroke="${BOB_BAND_L}" stroke-width="1.6" opacity="0.6"/>
+      <g transform="translate(-40 -28) rotate(-16)">
+        <polygon points="0,0 -14,-8 -18,2 -3,3" fill="${BOB_BAND}" stroke="${INK}" stroke-width="1.8"/>
+        <polygon points="0,0 -12,6 -17,16 -3,9" fill="${BOB_BAND_D}" stroke="${INK}" stroke-width="1.8"/>
       </g>
 
       <!-- Warm, friendly, welcoming eyes -->
@@ -1547,8 +1416,8 @@ function buildBobStand(pose) {
       <circle cx="19" cy="-5" r="1.6" fill="#ffffff"/>
 
       <!-- Friendly rounded eyebrows -->
-      <path d="M -24 -16 Q -16 -23 -8 -16" fill="none" stroke="${HAIR_D}" stroke-width="4.2" stroke-linecap="round"/>
-      <path d="M 8 -16 Q 16 -23 24 -16" fill="none" stroke="${HAIR_D}" stroke-width="4.2" stroke-linecap="round"/>
+      <path d="M -24 -15 Q -16 -21 -8 -15" fill="none" stroke="${HAIR_D}" stroke-width="4.2" stroke-linecap="round"/>
+      <path d="M 8 -15 Q 16 -21 24 -15" fill="none" stroke="${HAIR_D}" stroke-width="4.2" stroke-linecap="round"/>
 
       <!-- Button round nose -->
       <ellipse cx="0" cy="2" rx="6" ry="4.5" fill="${SKIN_D}" stroke="${INK}" stroke-width="1.8"/>
@@ -1606,9 +1475,9 @@ function buildTomStand(pose) {
     <path d="M 92 140 L 104 142" stroke="${SKIN}" stroke-width="13" stroke-linecap="round"/>
     <ellipse cx="108" cy="142" rx="7" ry="8" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>` : `
     <!-- Reaching forward to Bob to shake hands! -->
-    <path d="M 86 94 Q 74 104 68 112" fill="none" stroke="${SHIRT}" stroke-width="18" stroke-linecap="round"/>
-    <path d="M 68 112 L 60 116" stroke="${SKIN}" stroke-width="14" stroke-linecap="round"/>
-    <g transform="translate(60 116)">
+    <path d="M 86 94 Q 66 116 50 135" fill="none" stroke="${SHIRT}" stroke-width="18" stroke-linecap="round"/>
+    <path d="M 50 135 L 34 148" stroke="${SKIN}" stroke-width="14" stroke-linecap="round"/>
+    <g transform="translate(32 150)">
       <ellipse cx="0" cy="0" rx="8" ry="7" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
       <path d="M 0 -3 Q -5 -2 -7 2 Q -5 6 0 5" fill="none" stroke="${SKIN_D}" stroke-width="2.6" stroke-linecap="round"/>
       <path d="M 2 -2 L -4 -1 M 2 1 L -5 2 M 2 3 L -3 4" stroke="${INK}" stroke-width="1.2" stroke-linecap="round"/>

@@ -19,7 +19,6 @@ return {
         cabin_tom_flinch          = { w = 250, h = 280, res = 1.5 },
         cabin_tom_terrified       = { w = 250, h = 280, res = 1.5 },
         cabin_tom_confused        = { w = 250, h = 280, res = 1.5 },
-        cabin_tom_rise            = { w = 220, h = 290, res = 1.5 },
         cabin_wardrobe_closed     = { w = 240, h = 540, res = 1.5 },
         cabin_wardrobe_open       = { w = 280, h = 540, res = 1.5 },
         cabin_bob_cabinet         = { w = 260, h = 360, res = 1.5 },
