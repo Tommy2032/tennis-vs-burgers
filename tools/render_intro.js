@@ -445,8 +445,7 @@ layer('intro_tom_torso', [160, 776, 340, 240], 1, `
   <g stroke="#b3ab99" stroke-width="2" fill="none" opacity=".75" stroke-linecap="round">
     <path d="M250 900 Q262 940 252 990"/><path d="M410 890 Q398 930 412 990"/><path d="M290 960 Q330 976 372 960"/>
   </g>
-  <path d="M228 864 Q240 840 280 830" stroke="#fff" stroke-width="5" fill="none" opacity=".8" stroke-linecap="round"/>
-  <text x="352" y="902" font-family="Arial Black, Arial" font-weight="900" font-size="46" fill="#c8453a" opacity=".55" transform="rotate(-6 352 902)">7</text>`);
+  <path d="M228 864 Q240 840 280 830" stroke="#fff" stroke-width="5" fill="none" opacity=".8" stroke-linecap="round"/>`);
 
 function arm(mirror) {
     const body = `

@@ -784,7 +784,6 @@ sprite('cabin_tom_slam', 200, 320, 1.5, `
     <path d="M 58 96 Q 84 86 108 96 L 116 196 Q 86 208 56 196 Z" fill="${SHIRT}" stroke="${INK}" stroke-width="2.6"/>
     <path d="M 62 128 Q 86 138 112 126 M 60 158 Q 86 168 114 156" fill="none" stroke="${SHIRT_D}" stroke-width="2.4"/>
     <path d="M 58 96 Q 84 88 108 96 L 107 106 Q 84 98 59 106 Z" fill="${shd(SHIRT)}" opacity="0.6"/>
-    <text x="76" y="150" font-family="Arial Black, Arial" font-weight="900" font-size="24" fill="#c8453a" opacity="0.55" transform="rotate(-4 76 150)">7</text>
   </g>
   <!-- arms extended to the door -->
   <path d="M 100 104 L 148 94" stroke="${SHIRT}" stroke-width="20" stroke-linecap="round"/>
@@ -824,7 +823,6 @@ function buildTomSlide() {
   <g transform="translate(136 150) rotate(8)">
     <path d="M -28 -44 Q 0 -54 26 -44 L 32 44 Q 0 54 -30 44 Z" fill="${SHIRT}" stroke="${INK}" stroke-width="2.6"/>
     <path d="M -24 -16 Q 0 -6 28 -18 M -26 14 Q 0 24 30 12" fill="none" stroke="${SHIRT_D}" stroke-width="2.4"/>
-    <text x="-8" y="8" font-family="Arial Black, Arial" font-weight="900" font-size="24" fill="#c8453a" opacity="0.55">7</text>
   </g>
   <!-- hands sliding down the door -->
   <path d="M 148 126 L 186 138" stroke="${SHIRT}" stroke-width="19" stroke-linecap="round"/>
@@ -876,7 +874,6 @@ function buildTomFloor(mood) {
     <g transform="translate(196 200) scale(1 ${chest}) translate(-196 -200)">
       <path d="M 158 ${100 + shoulderY} Q 192 ${88 + shoulderY} 226 ${100 + shoulderY} L 232 202 Q 196 214 158 202 Z" fill="${SHIRT}" stroke="${INK}" stroke-width="2.6"/>
       <path d="M 162 ${128 + shoulderY} Q 194 ${140 + shoulderY} 228 ${126 + shoulderY} M 160 ${162 + shoulderY} Q 194 ${174 + shoulderY} 230 ${160 + shoulderY}" fill="none" stroke="${SHIRT_D}" stroke-width="2.6"/>
-      <text x="181" y="${156 + shoulderY}" font-family="Arial Black, Arial" font-weight="900" font-size="30" fill="#c8453a" opacity="0.6" transform="rotate(-5 181 ${156 + shoulderY})">7</text>
     </g>
     <!-- near arm draped down to the floor -->
     <path d="M 226 ${106 + shoulderY} Q 240 ${150 + shoulderY} 234 196 L 236 232" fill="none" stroke="${SHIRT}" stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/>
@@ -932,7 +929,6 @@ function buildTomTerrified() {
 
     <!-- torso recoiling hard back against door -->
     <path d="M 162 104 Q 196 92 230 104 L 234 204 Q 196 216 160 204 Z" fill="${SHIRT}" stroke="${INK}" stroke-width="2.6"/>
-    <text x="184" y="160" font-family="Arial Black, Arial" font-weight="900" font-size="30" fill="#c8453a" opacity="0.6" transform="rotate(-5 184 160)">7</text>
 
     <!-- LEFT ARM & HAND (flung up toward Bob in defensive horror) -->
     <path d="M 168 110 Q 130 110 110 134" fill="none" stroke="${SHIRT}" stroke-width="21" stroke-linecap="round"/>
@@ -1448,7 +1444,6 @@ function tomSide(p) {
     const torso =
         toon(multi(ell(130, H[1] - 36, 40, 47), ell(156, H[1] - 22, 25, 27)), SHIRT) +
         `<path d="M104 ${H[1] - 40} Q128 ${H[1] - 28} 150 ${H[1] - 44} M112 ${H[1] - 18} Q136 ${H[1] - 8} 162 ${H[1] - 14}" stroke="${SHIRT_D}" stroke-width="2.4" fill="none" stroke-linecap="round"/>` +
-        `<text x="124" y="${H[1] - 22}" font-family="Arial Black, Arial" font-weight="900" font-size="24" fill="#c8453a" opacity="0.6" transform="rotate(-6 124 ${H[1] - 22})">7</text>` +
         toon(ell(132, H[1] - 6, 41, 19), SHORTS) +
         `<path d="M96 ${H[1] - 12} Q132 ${H[1] - 2} 170 ${H[1] - 12}" stroke="${SHORTS_D}" stroke-width="2.2" fill="none"/>`;
     const C = [146, H[1] - 114 + (p.headDY || 0)];
