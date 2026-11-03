@@ -44,6 +44,12 @@ images {
   image: "/assets/cutscenes/level2_cabin/cabin_tom_terrified.png"
 }
 images {
+  image: "/assets/cutscenes/level2_cabin/cabin_tom_confused.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/cabin_tom_rise.png"
+}
+images {
   image: "/assets/cutscenes/level2_cabin/cabin_wardrobe_closed.png"
 }
 images {

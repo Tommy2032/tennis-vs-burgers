@@ -29,6 +29,50 @@ local function stop_sound(name)
     pcall(sound.stop, SFX .. "snd_" .. name)
 end
 
+local function utf8_sub(s, n)
+    local i = 1
+    local count = 0
+    while i <= #s and count < n do
+        local b = string.byte(s, i)
+        if b < 128 then i = i + 1
+        elseif b < 224 then i = i + 2
+        elseif b < 240 then i = i + 3
+        else i = i + 4 end
+        count = count + 1
+    end
+    return string.sub(s, 1, i - 1)
+end
+
+local function utf8_len(s)
+    local i = 1
+    local count = 0
+    while i <= #s do
+        local b = string.byte(s, i)
+        if b < 128 then i = i + 1
+        elseif b < 224 then i = i + 2
+        elseif b < 240 then i = i + 3
+        else i = i + 4 end
+        count = count + 1
+    end
+    return count
+end
+
+local function typewrite(cs, text_node, full_text, speed)
+    local total = utf8_len(full_text)
+    for c = 1, total do
+        gui.set_text(text_node, utf8_sub(full_text, c))
+        local sub = utf8_sub(full_text, c)
+        local last_ch = string.sub(sub, -1)
+        if last_ch == "." or last_ch == "?" or last_ch == "!" or last_ch == "\n" then
+            cs:wait(speed * 3.5)
+        elseif last_ch == "," or last_ch == ":" or last_ch == ";" then
+            cs:wait(speed * 2.0)
+        else
+            cs:wait(speed)
+        end
+    end
+end
+
 function init(self)
     msg.post(".", "acquire_input_focus")
     self.time = 0
@@ -41,6 +85,10 @@ function init(self)
     self.shake_t = 0
     self.in_tbc = false
     self.subtitles_visible = false
+    self.shouts_active = false
+    self.shout_pulse = 0
+    self.bob_shout_shown = false
+    self.tom_shout_shown = false
 
     -- Check if already seen before
     self.has_seen = pcall(function()
@@ -147,6 +195,55 @@ function init(self)
     gui.set_color(self.sub_text, COL.white)
     gui.set_pivot(self.sub_text, gui.PIVOT_W)
     gui.set_parent(self.sub_text, self.sub_panel, false)
+
+    -- Dual Shout Windows (for the simultaneous Boo! and Aaaagh! moment with glowing borders)
+    -- 1. Bob's Shout Window (Upper-Left, Electric Blue illumination)
+    self.shout_bob_glow = gui.new_box_node(v3(-120, -360, 0), v3(434, 106, 0))
+    gui.set_color(self.shout_bob_glow, v4(0.2, 0.65, 1.0, 0.85))
+    gui.set_parent(self.shout_bob_glow, self.root, false)
+    gui.set_visible(self.shout_bob_glow, false)
+
+    self.shout_bob_box = gui.new_box_node(v3(0, 0, 0), v3(424, 96, 0))
+    gui.set_color(self.shout_bob_box, v4(0.04, 0.07, 0.16, 0.94))
+    gui.set_parent(self.shout_bob_box, self.shout_bob_glow, false)
+
+    self.shout_bob_speaker = gui.new_text_node(v3(-196, 26, 0), "")
+    gui.set_font(self.shout_bob_speaker, "bold")
+    gui.set_scale(self.shout_bob_speaker, v3(0.52, 0.52, 1))
+    gui.set_color(self.shout_bob_speaker, v4(0.4, 0.85, 1.0, 1))
+    gui.set_pivot(self.shout_bob_speaker, gui.PIVOT_W)
+    gui.set_parent(self.shout_bob_speaker, self.shout_bob_box, false)
+
+    self.shout_bob_text = gui.new_text_node(v3(-196, -12, 0), "")
+    gui.set_font(self.shout_bob_text, "bold")
+    gui.set_scale(self.shout_bob_text, v3(0.85, 0.85, 1))
+    gui.set_color(self.shout_bob_text, COL.white)
+    gui.set_pivot(self.shout_bob_text, gui.PIVOT_W)
+    gui.set_parent(self.shout_bob_text, self.shout_bob_box, false)
+
+    -- 2. Tom's Shout Window (Lower-Right, Fiery Red/Orange alarm illumination)
+    self.shout_tom_glow = gui.new_box_node(v3(120, -475, 0), v3(454, 106, 0))
+    gui.set_color(self.shout_tom_glow, v4(1.0, 0.32, 0.22, 0.85))
+    gui.set_parent(self.shout_tom_glow, self.root, false)
+    gui.set_visible(self.shout_tom_glow, false)
+
+    self.shout_tom_box = gui.new_box_node(v3(0, 0, 0), v3(444, 96, 0))
+    gui.set_color(self.shout_tom_box, v4(0.18, 0.04, 0.05, 0.94))
+    gui.set_parent(self.shout_tom_box, self.shout_tom_glow, false)
+
+    self.shout_tom_speaker = gui.new_text_node(v3(-206, 26, 0), "")
+    gui.set_font(self.shout_tom_speaker, "bold")
+    gui.set_scale(self.shout_tom_speaker, v3(0.52, 0.52, 1))
+    gui.set_color(self.shout_tom_speaker, COL.text_gold)
+    gui.set_pivot(self.shout_tom_speaker, gui.PIVOT_W)
+    gui.set_parent(self.shout_tom_speaker, self.shout_tom_box, false)
+
+    self.shout_tom_text = gui.new_text_node(v3(-206, -12, 0), "")
+    gui.set_font(self.shout_tom_text, "bold")
+    gui.set_scale(self.shout_tom_text, v3(0.82, 0.82, 1))
+    gui.set_color(self.shout_tom_text, COL.white)
+    gui.set_pivot(self.shout_tom_text, gui.PIVOT_W)
+    gui.set_parent(self.shout_tom_text, self.shout_tom_box, false)
 
     -- Skip Hint (disabled)
     self.skip_hint = gui.new_text_node(v3(0, -580, 0), "")
@@ -300,30 +397,52 @@ function init(self)
         -- SCREEN SHAKE on jump scare!
         self.shake_t = 0.55
 
+        -- 1. FIRST SHOUT WINDOW: BOB / FAT GUY ILLUMINATES ON SCREEN WITH ELECTRIC BLUE GLOW
+        gui.set_text(self.shout_bob_speaker, L.t("l2cabin_speaker_fatguy") or "FAT GUY FROM THE WARDROBE")
+        gui.set_text(self.shout_bob_text, L.t("l2cabin_line_bob") or "BOO-O-O! GOTCHA!")
+        gui.set_scale(self.shout_bob_glow, v3(0.4, 0.4, 1))
+        gui.set_visible(self.shout_bob_glow, true)
+        set_alpha(self.shout_bob_glow, 1)
+        gui.animate(self.shout_bob_glow, "scale", v3(1.0, 1.0, 1), gui.EASING_OUTBACK, 0.18)
+        self.bob_shout_shown = true
+        self.shouts_active = true
+
+        cs:wait(0.28)
+
         -- TOM FREEZES IN ABSOLUTE HORROR, SCREAMING FOR HIS LIFE!
         self.breathing_active = false
         gui.set_visible(self.breath_puff, false)
         gui.play_flipbook(self.tom_sit, "cabin_tom_terrified")
         gui.animate(self.tom_sit, "position.x", 196, gui.EASING_OUTBOUNCE, 0.18)
 
-        -- Subtitles: BOB #7 yells "BOO! GOTCHA!"
-        gui.set_text(self.sub_speaker, L.t("l2cabin_speaker_bob") or "BOB #7")
-        gui.set_text(self.sub_text, L.t("l2cabin_line_bob") or "BOO! GOTCHA!")
-        gui.set_color(self.sub_speaker, v4(0.35, 0.72, 0.95, 1))
-        gui.set_visible(self.sub_panel, true)
-        set_alpha(self.sub_panel, 1)
-        self.subtitles_visible = true
-
-        cs:wait(0.4)
-
         -- Tom screams in terror!
         play_sound("tom_scream", 1.0)
-        gui.set_text(self.sub_speaker, L.t("l2cabin_speaker") or "TOM")
-        gui.set_text(self.sub_text, L.t("l2cabin_line_scream") or "AAAAAAAAAAAAAGH!!!")
-        gui.set_color(self.sub_speaker, COL.text_gold)
-        self.shake_t = 0.45
+        self.shake_t = 0.55
 
+        -- 2. SECOND SHOUT WINDOW: TOM'S SCREAM ILLUMINATES ON SCREEN (SIMULTANEOUS WITH BOB'S!)
+        gui.set_text(self.shout_tom_speaker, L.t("l2cabin_speaker") or "TOM")
+        gui.set_text(self.shout_tom_text, L.t("l2cabin_line_scream") or "AAAAAAAAAAAAAGH!!!")
+        gui.set_scale(self.shout_tom_glow, v3(0.4, 0.4, 1))
+        gui.set_visible(self.shout_tom_glow, true)
+        set_alpha(self.shout_tom_glow, 1)
+        gui.animate(self.shout_tom_glow, "scale", v3(1.0, 1.0, 1), gui.EASING_OUTBACK, 0.18)
+        self.tom_shout_shown = true
+
+        -- BOTH SHOUT WINDOWS ARE SIMULTANEOUSLY VISIBLE AND ILLUMINATED DURING THE SCREAM!
         cs:wait(T.scare_scream)
+
+        -- Both shout windows smoothly pop down and fade out together
+        gui.animate(self.shout_bob_glow, "scale", v3(0.7, 0.7, 1), gui.EASING_INQUAD, 0.22)
+        gui.animate(self.shout_bob_glow, "color.w", 0, gui.EASING_INQUAD, 0.22)
+        gui.animate(self.shout_tom_glow, "scale", v3(0.7, 0.7, 1), gui.EASING_INQUAD, 0.22)
+        gui.animate(self.shout_tom_glow, "color.w", 0, gui.EASING_INQUAD, 0.22, 0, function()
+            gui.set_visible(self.shout_bob_glow, false)
+            gui.set_visible(self.shout_tom_glow, false)
+            self.shouts_active = false
+            self.bob_shout_shown = false
+            self.tom_shout_shown = false
+        end)
+        cs:wait(0.25)
 
         -- 12. FAT GUY CALMS TOM DOWN & OFFERS TEA
         -- Bob lowers hunting piece, stands friendly and smiles warmly with a mug of tea
@@ -333,38 +452,59 @@ function init(self)
 
         -- Subtitles: "FAT GUY FROM THE WARDROBE"
         gui.set_text(self.sub_speaker, L.t("l2cabin_speaker_fatguy") or "FAT GUY FROM THE WARDROBE")
-        gui.set_text(self.sub_text, L.t("l2cabin_line_calm") or "Don't be afraid. You locked the door, right?\nYou're safe here... Care for some tea?")
+        gui.set_text(self.sub_text, "")
         gui.set_color(self.sub_speaker, v4(0.35, 0.72, 0.95, 1))
         gui.set_visible(self.sub_panel, true)
-        gui.animate(self.sub_panel, "color.w", 0.85, gui.EASING_OUTQUAD, 0.3)
+        gui.animate(self.sub_panel, "color.w", 0.85, gui.EASING_OUTQUAD, 0.25)
         self.subtitles_visible = true
 
-        cs:wait(3.5)
+        -- Play cartoon mumble speech sound for Bob
+        play_sound("bob_talk", 0.95)
 
-        -- 13. TOM CALMS DOWN AND STANDS UP
-        gui.play_flipbook(self.tom_sit, "cabin_tom_exhausted_1")
-        cs:wait(0.5)
+        -- Tom's scream stops immediately: mouth closes, blinking in complete shock & confusion
+        gui.play_flipbook(self.tom_sit, "cabin_tom_confused")
 
-        -- Tom gets up on his feet
+        -- Bob's speech appears slowly via typewriter effect!
+        local calm_line = L.t("l2cabin_line_calm") or "Don't be afraid. You locked the door, right?\nYou're safe here... Care for some tea?"
+        typewrite(cs, self.sub_text, calm_line, 0.038)
+
+        -- Hold after speech for reading
+        cs:wait(1.2)
+
+        -- 13. TOM SLOWLY AND REALISTICALLY RISES FROM THE FLOOR
+        -- Step 1: Tom shifts weight forward, pushes off knee and floor in a rising crouch
         gui.set_visible(self.tom_sit, false)
         gui.set_visible(self.tom_stand, true)
-        gui.set_position(self.tom_stand, v3(190, -95, 0))
+        gui.set_position(self.tom_stand, v3(190, -112, 0))
+        gui.play_flipbook(self.tom_stand, "cabin_tom_rise")
+        play_sound("step", 0.35)
+        gui.animate(self.tom_stand, "position.y", -102, gui.EASING_INOUTQUAD, 0.7)
+        cs:wait(0.75)
+
+        -- Step 2: Tom straightens legs and stands up in full height
         gui.play_flipbook(self.tom_stand, "cabin_tom_stand")
+        gui.animate(self.tom_stand, "position.y", -95, gui.EASING_OUTQUAD, 0.35)
         play_sound("step", 0.4)
-        cs:wait(0.6)
+        cs:wait(0.4)
+
+        -- Step 3: Tom takes a deep, visible breath of relief (chest expands slightly, shoulders relax)
+        gui.animate(self.tom_stand, "scale.y", 1.035, gui.EASING_INOUTSINE, 0.45, 0, function()
+            gui.animate(self.tom_stand, "scale.y", 1.0, gui.EASING_INOUTSINE, 0.45)
+        end)
+        cs:wait(0.9)
 
         -- Fade out first dialogue
         gui.animate(self.sub_panel, "color.w", 0, gui.EASING_INQUAD, 0.25)
         self.subtitles_visible = false
-        cs:wait(0.25)
+        cs:wait(0.2)
 
         -- 14. THEY WALK TOWARDS EACH OTHER TO THE CENTER
         play_sound("step", 0.6)
-        gui.animate(self.bob, "position.x", -50, gui.EASING_INOUTQUAD, 1.2)
-        gui.animate(self.tom_stand, "position.x", 50, gui.EASING_INOUTQUAD, 1.2)
+        gui.animate(self.bob, "position.x", -50, gui.EASING_INOUTQUAD, 1.25)
+        gui.animate(self.tom_stand, "position.x", 50, gui.EASING_INOUTQUAD, 1.25)
         cs:wait(0.6)
         play_sound("step", 0.5)
-        cs:wait(0.65)
+        cs:wait(0.7)
 
         -- 15. HANDSHAKE IN THE CENTER
         gui.play_flipbook(self.bob, "cabin_bob_handshake")
@@ -373,13 +513,16 @@ function init(self)
 
         -- 16. BOB INTRODUCES HIMSELF: "MY NAME IS BOB."
         gui.set_text(self.sub_speaker, L.t("l2cabin_speaker_bob") or "BOB")
-        gui.set_text(self.sub_text, L.t("l2cabin_line_bob_name") or "My name is Bob.")
+        gui.set_text(self.sub_text, "")
         gui.set_color(self.sub_speaker, v4(0.35, 0.72, 0.95, 1))
         gui.set_visible(self.sub_panel, true)
-        gui.animate(self.sub_panel, "color.w", 0.85, gui.EASING_OUTQUAD, 0.25)
+        gui.animate(self.sub_panel, "color.w", 0.85, gui.EASING_OUTQUAD, 0.2)
         self.subtitles_visible = true
 
-        cs:wait(2.6)
+        local name_line = L.t("l2cabin_line_bob_name") or "My name is Bob."
+        typewrite(cs, self.sub_text, name_line, 0.045)
+
+        cs:wait(2.2)
 
         -- Fade out subtitles
         gui.animate(self.sub_panel, "color.w", 0, gui.EASING_INQUAD, 0.3)
@@ -396,8 +539,13 @@ function init(self)
     self.cs:on_skip(function(cs)
         -- Quick skip transition
         stop_sound("breathing")
+        stop_sound("tom_scream")
+        stop_sound("bob_boo")
+        stop_sound("bob_talk")
         self.breathing_active = false
         if self.subtitles_visible then gui.set_visible(self.sub_panel, false) end
+        gui.set_visible(self.shout_bob_glow, false)
+        gui.set_visible(self.shout_tom_glow, false)
         gui.animate(self.fader, "color.w", 1, gui.EASING_OUTQUAD, T.skip_fade)
         cs:wait(T.skip_fade + 0.1)
         show_tbc(self)
@@ -466,6 +614,20 @@ function update(self, dt)
         gui.set_position(self.root, v3(360, 640, 0))
     end
 
+    -- Dual shout windows illumination pulse
+    if self.shouts_active then
+        self.shout_pulse = self.shout_pulse + dt * 14
+        local p = (math.sin(self.shout_pulse) + 1) * 0.5
+        if self.bob_shout_shown then
+            local a = 0.55 + 0.45 * p
+            gui.set_color(self.shout_bob_glow, v4(0.2, 0.7, 1.0, a))
+        end
+        if self.tom_shout_shown then
+            local a2 = 0.55 + 0.45 * math.sin(self.shout_pulse + 1.5)
+            gui.set_color(self.shout_tom_glow, v4(1.0, 0.28, 0.2, a2))
+        end
+    end
+
     -- Heavy Breathing Chest Heave & Breath Steam Puff
     if self.breathing_active and not self.flinching then
         -- Breathing cycle: slows down gradually from 1.2s to 2.2s per breath
@@ -513,4 +675,5 @@ function final(self)
     stop_sound("breathing")
     stop_sound("tom_scream")
     stop_sound("bob_boo")
+    stop_sound("bob_talk")
 end

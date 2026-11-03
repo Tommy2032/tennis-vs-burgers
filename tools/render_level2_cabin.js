@@ -997,6 +997,165 @@ function buildTomTerrified() {
 }
 sprite('cabin_tom_terrified', 250, 280, 1.5, buildTomTerrified());
 
+// 2b. Tom sitting on floor, scream has stopped, blinking in utter confusion & bewilderment
+function buildTomConfused() {
+    return `
+    <!-- contact shadow -->
+    <ellipse cx="140" cy="265" rx="90" ry="12" fill="#0b1020" opacity="0.38"/>
+
+    <!-- far leg stretched on floor -->
+    <path d="M 148 198 L 84 218 L 18 244" fill="none" stroke="${SHORTS_D}" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 18 244 L 8 250" stroke="${SKIN_D}" stroke-width="14" stroke-linecap="round"/>
+    <g transform="translate(10 252) rotate(14)">
+      <path d="M -8 -8 Q -13 6 -8 11 L 26 11 Q 36 9 32 0 Q 24 -6 12 -8 Z" fill="#e8e8e2" stroke="${INK}" stroke-width="2.2"/>
+      <path d="M -6 9 L 28 9" stroke="#d8423a" stroke-width="2.6" stroke-linecap="round"/>
+    </g>
+
+    <!-- near leg drawn up, knee raised -->
+    <path d="M 152 208 L 108 190 L 82 250" fill="none" stroke="${SHORTS}" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 82 250 L 78 258" stroke="${SKIN}" stroke-width="15" stroke-linecap="round"/>
+    <g transform="translate(80 260) rotate(2)">
+      <path d="M -8 -8 Q -13 6 -8 11 L 28 11 Q 38 9 34 0 Q 26 -6 14 -8 Z" fill="#f4f4ef" stroke="${INK}" stroke-width="2.2"/>
+      <path d="M -6 9 L 30 9" stroke="#d8423a" stroke-width="2.6" stroke-linecap="round"/>
+    </g>
+
+    <!-- shorts -->
+    <path d="M 136 186 Q 166 180 196 186 L 198 224 Q 166 238 132 226 Z" fill="${SHORTS}" stroke="${INK}" stroke-width="2.6"/>
+
+    <!-- torso resting against door, relaxing slightly -->
+    <path d="M 156 106 Q 190 96 224 106 L 226 204 Q 190 216 154 204 Z" fill="${SHIRT}" stroke="${INK}" stroke-width="2.6"/>
+
+    <!-- LEFT ARM & HAND (lowered to brace against floor) -->
+    <path d="M 162 118 Q 136 150 120 195" fill="none" stroke="${SHIRT}" stroke-width="19" stroke-linecap="round"/>
+    <path d="M 120 195 L 114 212" stroke="${SKIN}" stroke-width="13" stroke-linecap="round"/>
+    <ellipse cx="112" cy="216" rx="8" ry="9" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+
+    <!-- RIGHT ARM & HAND (resting on drawn-up knee in bewilderment) -->
+    <path d="M 216 118 Q 186 145 142 165" fill="none" stroke="${SHIRT}" stroke-width="20" stroke-linecap="round"/>
+    <path d="M 142 165 L 126 172" stroke="${SKIN}" stroke-width="14" stroke-linecap="round"/>
+    <ellipse cx="122" cy="174" rx="8" ry="8" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+
+    <!-- neck -->
+    <rect x="180" y="82" width="18" height="22" rx="6" fill="${SKIN_D}" stroke="${INK}" stroke-width="2"/>
+
+    <!-- TOM'S HEAD — SHOCKED & UTTERLY CONFUSED -->
+    <g transform="translate(188 54) rotate(-3)">
+      <!-- hair relaxing from spike -->
+      <path d="M -42 -12 Q -42 -44 0 -48 Q 42 -44 42 -12 Q 38 -28 28 -28 Q 18 -36 0 -34 Q -16 -36 -24 -26 Q -36 -26 -42 -12 Z" fill="${HAIR}" stroke="${INK}" stroke-width="2.4"/>
+      <!-- ears -->
+      <ellipse cx="-40" cy="3" rx="8" ry="12" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+      <ellipse cx="40" cy="3" rx="8" ry="12" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+      <!-- face -->
+      <ellipse cx="0" cy="0" rx="39" ry="43" fill="${SKIN}" stroke="${INK}" stroke-width="2.5"/>
+      <ellipse cx="-20" cy="11" rx="9" ry="6" fill="#f07c6c" opacity="0.3"/>
+      <ellipse cx="20" cy="11" rx="9" ry="6" fill="#f07c6c" opacity="0.3"/>
+
+      <!-- Wide baffled eyes, staring left at Bob -->
+      <ellipse cx="-16" cy="-4" rx="10.5" ry="12" fill="#ffffff" stroke="${INK}" stroke-width="2.2"/>
+      <circle cx="-19" cy="-3" r="4.2" fill="#4d2f19"/>
+      <circle cx="-19" cy="-3" r="2.2" fill="#1a1008"/>
+      <circle cx="-17" cy="-6" r="1.5" fill="#ffffff"/>
+
+      <ellipse cx="16" cy="-4" rx="10.5" ry="12" fill="#ffffff" stroke="${INK}" stroke-width="2.2"/>
+      <circle cx="13" cy="-3" r="4.2" fill="#4d2f19"/>
+      <circle cx="13" cy="-3" r="2.2" fill="#1a1008"/>
+      <circle cx="15" cy="-6" r="1.5" fill="#ffffff"/>
+
+      <!-- Asymmetrical quizzical eyebrows (one cocked high, one furrowed) -->
+      <path d="M -26 -20 Q -16 -28 -5 -22" fill="none" stroke="${HAIR_D}" stroke-width="4.4" stroke-linecap="round"/>
+      <path d="M 5 -15 Q 16 -17 26 -14" fill="none" stroke="${HAIR_D}" stroke-width="4.4" stroke-linecap="round"/>
+
+      <!-- nose -->
+      <path d="M 1 -2 Q -2 6 2 8 Q 5 9 6 7" fill="none" stroke="${SKIN_D}" stroke-width="2.6" stroke-linecap="round"/>
+
+      <!-- Slack-jawed perplexed mouth ("...huh?") -->
+      <ellipse cx="0" cy="20" rx="6.5" ry="8" fill="#2d0808" stroke="${INK}" stroke-width="2"/>
+      <path d="M -5 16 Q 0 14 5 16" stroke="#ffffff" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <ellipse cx="0" cy="23" rx="4" ry="2.5" fill="#e0626c"/>
+
+      <!-- Sweatdrop on cheek -->
+      <ellipse cx="-22" cy="0" rx="2.5" ry="4" fill="#a2dcff"/>
+    </g>
+    `;
+}
+sprite('cabin_tom_confused', 250, 280, 1.5, buildTomConfused());
+
+// 2c. Tom halfway rising from the floor (crouched rising pose, pushing off knee & floor)
+function buildTomRise() {
+    return `
+    <!-- Contact shadow -->
+    <ellipse cx="106" cy="274" rx="76" ry="10" fill="#0b1020" opacity="0.36"/>
+
+    <!-- Far leg pushing up from floor -->
+    <path d="M 120 186 L 126 230 L 120 266" fill="none" stroke="${SHORTS_D}" stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 120 266 L 118 272" stroke="${SKIN_D}" stroke-width="13" stroke-linecap="round"/>
+    <g transform="translate(116 274) rotate(-2)">
+      <path d="M 8 -8 Q 13 6 8 11 L -26 11 Q -36 9 -32 0 Q -24 -6 -12 -8 Z" fill="#e8e8e2" stroke="${INK}" stroke-width="2.2"/>
+      <path d="M 6 9 L -28 9" stroke="#d8423a" stroke-width="2.6" stroke-linecap="round"/>
+    </g>
+
+    <!-- Near leg bent deep, foot firmly planted on floor -->
+    <path d="M 98 188 L 68 224 L 84 266" fill="none" stroke="${SHORTS}" stroke-width="23" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 84 266 L 82 272" stroke="${SKIN}" stroke-width="14" stroke-linecap="round"/>
+    <g transform="translate(80 274) rotate(4)">
+      <path d="M 8 -8 Q 13 6 8 11 L -28 11 Q -38 9 -34 0 Q -26 -6 -14 -8 Z" fill="#f4f4ef" stroke="${INK}" stroke-width="2.2"/>
+      <path d="M 6 9 L -30 9" stroke="#d8423a" stroke-width="2.6" stroke-linecap="round"/>
+    </g>
+
+    <!-- Shorts -->
+    <path d="M 82 170 Q 112 164 142 172 L 144 204 Q 112 216 78 204 Z" fill="${SHORTS}" stroke="${INK}" stroke-width="2.6"/>
+
+    <!-- Torso rising forward at slight angle -->
+    <g transform="rotate(8 112 130)">
+      <path d="M 82 82 Q 112 76 142 82 L 144 172 Q 112 180 80 172 Z" fill="${SHIRT}" stroke="${INK}" stroke-width="2.6"/>
+      <path d="M 86 112 Q 112 120 138 110 M 85 142 Q 112 150 139 138" fill="none" stroke="${SHIRT_D}" stroke-width="2.2"/>
+    </g>
+
+    <!-- LEFT ARM (braced behind for balance) -->
+    <path d="M 136 98 L 152 136 L 146 168" fill="none" stroke="${SHIRT_D}" stroke-width="16" stroke-linecap="round"/>
+    <ellipse cx="144" cy="172" rx="6" ry="8" fill="${SKIN_D}" stroke="${INK}" stroke-width="1.8"/>
+
+    <!-- RIGHT ARM (hand pressing on knee to push body up) -->
+    <path d="M 88 96 Q 66 126 74 158" fill="none" stroke="${SHIRT}" stroke-width="18" stroke-linecap="round"/>
+    <path d="M 74 158 L 72 174" stroke="${SKIN}" stroke-width="13" stroke-linecap="round"/>
+    <g transform="translate(70 176) rotate(-20)">
+      <ellipse cx="0" cy="0" rx="7" ry="8" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+      <path d="M -3 3 L -5 8 M 0 4 L 0 9 M 3 3 L 5 8" stroke="${INK}" stroke-width="1.2" stroke-linecap="round"/>
+    </g>
+
+    <!-- Neck -->
+    <rect x="100" y="68" width="16" height="18" rx="5" fill="${SKIN_D}" stroke="${INK}" stroke-width="2"/>
+
+    <!-- TOM'S HEAD (tilted up looking cautiously at Bob, starting to relax) -->
+    <g transform="translate(108 46) rotate(-2)">
+      <path d="M -42 -10 Q -46 -38 0 -44 Q 46 -38 42 -10 Q 44 14 36 24 Q 28 8 26 -6 Q 0 -12 -26 -6 Q -28 8 -36 24 Q -44 14 -42 -10 Z" fill="${HAIR}" stroke="${INK}" stroke-width="2.4"/>
+      <ellipse cx="-40" cy="3" rx="8" ry="12" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+      <ellipse cx="40" cy="3" rx="8" ry="12" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+      <ellipse cx="0" cy="0" rx="39" ry="43" fill="${SKIN}" stroke="${INK}" stroke-width="2.5"/>
+      <ellipse cx="-21" cy="11" rx="10" ry="6" fill="#f07c6c" opacity="0.32"/>
+      <ellipse cx="21" cy="11" rx="10" ry="6" fill="#f07c6c" opacity="0.32"/>
+
+      <!-- Eyes looking across at Bob -->
+      <ellipse cx="-16" cy="-4" rx="9" ry="11" fill="#fff" stroke="${INK}" stroke-width="2.2"/>
+      <circle cx="-18" cy="-3" r="4.2" fill="#4d2f19"/><circle cx="-18" cy="-3" r="2.2" fill="#1a1008"/><circle cx="-16" cy="-5" r="1.5" fill="#fff"/>
+      <ellipse cx="15" cy="-4" rx="9" ry="11" fill="#fff" stroke="${INK}" stroke-width="2.2"/>
+      <circle cx="13" cy="-3" r="4.2" fill="#4d2f19"/><circle cx="13" cy="-3" r="2.2" fill="#1a1008"/><circle cx="15" cy="-5" r="1.5" fill="#fff"/>
+
+      <!-- Soft, cautious eyebrows -->
+      <path d="M -24 -16 Q -15 -20 -6 -16" fill="none" stroke="${HAIR_D}" stroke-width="4.2" stroke-linecap="round"/>
+      <path d="M 6 -16 Q 15 -20 24 -16" fill="none" stroke="${HAIR_D}" stroke-width="4.2" stroke-linecap="round"/>
+
+      <path d="M 1 0 Q -2 8 2 10 Q 5 11 6 9" fill="none" stroke="${SKIN_D}" stroke-width="2.6" stroke-linecap="round"/>
+      <!-- Mouth softly parted in cautious sigh -->
+      <path d="M -7 18 Q 0 22 7 18" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/>
+
+      <path d="M -40 -12 Q -38 -44 0 -46 Q 38 -44 40 -12 Q 36 -28 26 -30 Q 30 -16 22 -14 Q 18 -32 4 -34 Q 8 -22 -2 -20 Q -8 -34 -22 -30 Q -18 -18 -26 -16 Q -34 -28 -40 -12 Z" fill="${HAIR}" stroke="${INK}" stroke-width="2.4"/>
+      <path d="M -30 -36 Q -15 -42 15 -40 M -22 -30 Q 0 -36 22 -32" stroke="${HAIR_L}" stroke-width="2.8" fill="none" stroke-linecap="round" opacity="0.85"/>
+    </g>
+    `;
+}
+sprite('cabin_tom_rise', 220, 290, 1.5, buildTomRise());
+
 // ══════════════════════════════════════════════════════════════════════════════
 // CABIN WARDROBE (HEAVY TIMBER CUPBOARD IN FAR-LEFT POSITION)
 // ══════════════════════════════════════════════════════════════════════════════

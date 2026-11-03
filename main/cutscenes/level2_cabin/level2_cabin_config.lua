@@ -70,6 +70,7 @@ M.AUDIO = {
     racket_drop = 0.55,
     bob_boo = 1.0,
     tom_scream = 1.0,
+    bob_talk = 0.9,
 }
 
 M.COLORS = {
