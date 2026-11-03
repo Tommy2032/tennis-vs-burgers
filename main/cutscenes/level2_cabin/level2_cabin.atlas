@@ -53,6 +53,18 @@ images {
   image: "/assets/cutscenes/level2_cabin/cabin_bob_cabinet.png"
 }
 images {
+  image: "/assets/cutscenes/level2_cabin/cabin_bob_friendly.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/cabin_bob_handshake.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/cabin_tom_stand.png"
+}
+images {
+  image: "/assets/cutscenes/level2_cabin/cabin_tom_handshake.png"
+}
+images {
   image: "/assets/cutscenes/level2_cabin/cabin_racket_floor.png"
 }
 images {

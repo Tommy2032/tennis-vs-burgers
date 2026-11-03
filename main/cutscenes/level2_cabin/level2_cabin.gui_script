@@ -111,6 +111,13 @@ function init(self)
     gui.set_parent(self.tom_sit, self.root, false)
     gui.set_visible(self.tom_sit, false)
 
+    -- 3. Tom Standing up / Walking / Handshake (athletic upright, white shirt without #7)
+    self.tom_stand = gui.new_box_node(v3(190, -95, 0), v3(220, 290, 0))
+    gui.set_texture(self.tom_stand, "level2_cabin")
+    gui.play_flipbook(self.tom_stand, "cabin_tom_stand")
+    gui.set_parent(self.tom_stand, self.root, false)
+    gui.set_visible(self.tom_stand, false)
+
     -- Cold Breath Steam Puff
     self.breath_puff = gui.new_box_node(v3(262, -48, 0), v3(80, 40, 0))
     gui.set_texture(self.breath_puff, "level2_cabin")
@@ -120,21 +127,23 @@ function init(self)
     set_alpha(self.breath_puff, 0)
 
     -- Subtitles Panel (Cutscene 1 style)
-    self.sub_panel = gui.new_box_node(v3(0, -420, 0), v3(640, 110, 0))
+    self.sub_panel = gui.new_box_node(v3(0, -420, 0), v3(640, 130, 0))
     gui.set_color(self.sub_panel, COL.subtitle_bg)
     gui.set_parent(self.sub_panel, self.root, false)
     gui.set_visible(self.sub_panel, false)
 
-    self.sub_speaker = gui.new_text_node(v3(-290, 26, 0), "")
+    self.sub_speaker = gui.new_text_node(v3(-290, 36, 0), "")
     gui.set_font(self.sub_speaker, "bold")
     gui.set_scale(self.sub_speaker, v3(0.55, 0.55, 1))
     gui.set_color(self.sub_speaker, COL.text_gold)
     gui.set_pivot(self.sub_speaker, gui.PIVOT_W)
     gui.set_parent(self.sub_speaker, self.sub_panel, false)
 
-    self.sub_text = gui.new_text_node(v3(-290, -12, 0), "")
+    self.sub_text = gui.new_text_node(v3(-290, -10, 0), "")
     gui.set_font(self.sub_text, "ui")
     gui.set_scale(self.sub_text, v3(0.72, 0.72, 1))
+    gui.set_line_break(self.sub_text, true)
+    gui.set_size(self.sub_text, v3(800, 80, 0))
     gui.set_color(self.sub_text, COL.white)
     gui.set_pivot(self.sub_text, gui.PIVOT_W)
     gui.set_parent(self.sub_text, self.sub_panel, false)
@@ -316,11 +325,67 @@ function init(self)
 
         cs:wait(T.scare_scream)
 
+        -- 12. FAT GUY CALMS TOM DOWN & OFFERS TEA
+        -- Bob lowers hunting piece, stands friendly and smiles warmly with a mug of tea
+        gui.play_flipbook(self.bob, "cabin_bob_friendly")
+        gui.set_size(self.bob, v3(260, 340, 0))
+        gui.set_position(self.bob, v3(-170, -76, 0))
+
+        -- Subtitles: "FAT GUY FROM THE WARDROBE"
+        gui.set_text(self.sub_speaker, L.t("l2cabin_speaker_fatguy") or "FAT GUY FROM THE WARDROBE")
+        gui.set_text(self.sub_text, L.t("l2cabin_line_calm") or "Don't be afraid. You locked the door, right?\nYou're safe here... Care for some tea?")
+        gui.set_color(self.sub_speaker, v4(0.35, 0.72, 0.95, 1))
+        gui.set_visible(self.sub_panel, true)
+        gui.animate(self.sub_panel, "color.w", 0.85, gui.EASING_OUTQUAD, 0.3)
+        self.subtitles_visible = true
+
+        cs:wait(3.5)
+
+        -- 13. TOM CALMS DOWN AND STANDS UP
+        gui.play_flipbook(self.tom_sit, "cabin_tom_exhausted_1")
+        cs:wait(0.5)
+
+        -- Tom gets up on his feet
+        gui.set_visible(self.tom_sit, false)
+        gui.set_visible(self.tom_stand, true)
+        gui.set_position(self.tom_stand, v3(190, -95, 0))
+        gui.play_flipbook(self.tom_stand, "cabin_tom_stand")
+        play_sound("step", 0.4)
+        cs:wait(0.6)
+
+        -- Fade out first dialogue
+        gui.animate(self.sub_panel, "color.w", 0, gui.EASING_INQUAD, 0.25)
+        self.subtitles_visible = false
+        cs:wait(0.25)
+
+        -- 14. THEY WALK TOWARDS EACH OTHER TO THE CENTER
+        play_sound("step", 0.6)
+        gui.animate(self.bob, "position.x", -50, gui.EASING_INOUTQUAD, 1.2)
+        gui.animate(self.tom_stand, "position.x", 50, gui.EASING_INOUTQUAD, 1.2)
+        cs:wait(0.6)
+        play_sound("step", 0.5)
+        cs:wait(0.65)
+
+        -- 15. HANDSHAKE IN THE CENTER
+        gui.play_flipbook(self.bob, "cabin_bob_handshake")
+        gui.play_flipbook(self.tom_stand, "cabin_tom_handshake")
+        cs:wait(0.4)
+
+        -- 16. BOB INTRODUCES HIMSELF: "MY NAME IS BOB."
+        gui.set_text(self.sub_speaker, L.t("l2cabin_speaker_bob") or "BOB")
+        gui.set_text(self.sub_text, L.t("l2cabin_line_bob_name") or "My name is Bob.")
+        gui.set_color(self.sub_speaker, v4(0.35, 0.72, 0.95, 1))
+        gui.set_visible(self.sub_panel, true)
+        gui.animate(self.sub_panel, "color.w", 0.85, gui.EASING_OUTQUAD, 0.25)
+        self.subtitles_visible = true
+
+        cs:wait(2.6)
+
         -- Fade out subtitles
         gui.animate(self.sub_panel, "color.w", 0, gui.EASING_INQUAD, 0.3)
         self.subtitles_visible = false
 
-        -- 12. Fade to black
+        -- 17. Fade to black
         gui.animate(self.fader, "color.w", 1, gui.EASING_INOUTQUAD, T.fade_out)
         cs:wait(T.fade_out + 0.2)
 

@@ -1274,6 +1274,233 @@ function buildBobCabinet() {
 }
 sprite('cabin_bob_cabinet', 260, 360, 1.5, buildBobCabinet());
 
+// 2b. Fat Bob standing poses: friendly explanation & handshake
+function buildBobStand(pose) {
+    const isHandshake = pose === 'handshake';
+    return `
+    <defs>
+      <linearGradient id="bobBelly_${pose}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ffffff"/>
+        <stop offset="60%" stop-color="#f5f2ea"/>
+        <stop offset="100%" stop-color="#d5cec0"/>
+      </linearGradient>
+      <linearGradient id="bobSkin_${pose}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#f5caa4"/>
+        <stop offset="100%" stop-color="#d79c72"/>
+      </linearGradient>
+    </defs>
+
+    <!-- Ground Contact Shadow -->
+    <ellipse cx="130" cy="326" rx="88" ry="12" fill="#0b1020" opacity="0.4"/>
+
+    <!-- Hunting piece set safely leaning in background (only in friendly pose) -->
+    ${!isHandshake ? `
+    <g id="safe_piece" transform="translate(34 160) rotate(-10)">
+      <path d="M 0 135 L 16 135 L 14 105 L 6 85 L 0 85 Z" fill="#5c381e" stroke="${INK}" stroke-width="2"/>
+      <rect x="3" y="15" width="8" height="75" rx="1.5" fill="#2d333e" stroke="${INK}" stroke-width="2"/>
+      <circle cx="7" cy="14" r="1.5" fill="#c49339"/>
+    </g>` : ''}
+
+    <!-- LEGS: Solid, wide, jovial stance -->
+    <!-- Left leg (back) -->
+    <path d="M 88 235 L 82 280 L 80 312" fill="none" stroke="${BOB_SHORTS_D}" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 80 308 L 80 322" stroke="${SKIN_D}" stroke-width="22" stroke-linecap="round"/>
+    <path d="M 60 320 Q 54 332 72 332 L 98 332 Q 104 326 98 320 Z" fill="#ffffff" stroke="${INK}" stroke-width="2.4"/>
+    <path d="M 60 328 L 98 328" stroke="#2e5a9f" stroke-width="2.5"/>
+
+    <!-- Right leg (front) -->
+    <path d="M 158 235 L 164 280 L 166 312" fill="none" stroke="${BOB_SHORTS}" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 166 308 L 166 322" stroke="${SKIN}" stroke-width="22" stroke-linecap="round"/>
+    <path d="M 146 320 Q 140 332 158 332 L 186 332 Q 192 326 186 320 Z" fill="#ffffff" stroke="${INK}" stroke-width="2.4"/>
+    <path d="M 146 328 L 186 328" stroke="#2e5a9f" stroke-width="2.5"/>
+
+    <!-- BLUE SHORTS covering massive hips -->
+    <path d="M 64 206 Q 124 195 184 206 L 192 254 Q 124 270 60 254 Z" fill="${BOB_SHORTS}" stroke="${INK}" stroke-width="2.8"/>
+    <path d="M 124 212 L 124 260" stroke="${BOB_SHORTS_D}" stroke-width="2.6"/>
+
+    <!-- MASSIVE POT-BELLY TORSO -->
+    <path d="M 64 122 Q 124 106 184 122 Q 212 172 188 224 Q 124 250 60 224 Q 36 172 64 122 Z" fill="url(#bobBelly_${pose})" stroke="${INK}" stroke-width="3"/>
+
+    <!-- Blue stripe across chest -->
+    <path d="M 56 142 Q 124 130 192 142 L 194 160 Q 124 148 54 160 Z" fill="${BOB_BAND}" stroke="${INK}" stroke-width="1.8"/>
+
+    <!-- Bold Black Number 7 on belly -->
+    <text x="124" y="206" text-anchor="middle" font-family="Arial Black, Impact, Arial" font-weight="900" font-size="44" fill="#14161f" stroke="#ffffff" stroke-width="1.5">7</text>
+
+    <!-- LEFT ARM: Holding a warm mug of tea -->
+    <path d="M 68 132 Q 52 164 82 176" fill="none" stroke="${BOB_SHIRT}" stroke-width="24" stroke-linecap="round"/>
+    <ellipse cx="84" cy="178" rx="8" ry="7" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+    <!-- Ceramic tea mug -->
+    <rect x="84" y="162" width="20" height="24" rx="3" fill="#8c4b26" stroke="${INK}" stroke-width="2"/>
+    <path d="M 104 166 Q 112 173 104 180" fill="none" stroke="#8c4b26" stroke-width="2.6" stroke-linecap="round"/>
+    <ellipse cx="94" cy="163" rx="8" ry="2.6" fill="#4d2410"/>
+    <!-- Rising gentle steam curls -->
+    <path d="M 91 157 Q 94 149 91 142 M 97 156 Q 100 147 97 140" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity="0.6"/>
+
+    <!-- RIGHT ARM -->
+    ${!isHandshake ? `
+    <!-- Friendly calming gesture ("don't be afraid") -->
+    <path d="M 176 132 Q 204 142 196 170" fill="none" stroke="${BOB_SHIRT}" stroke-width="24" stroke-linecap="round"/>
+    <g transform="translate(196 170) rotate(12)">
+      <ellipse cx="0" cy="0" rx="9" ry="11" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+      <path d="M -4 -8 L -2 -14 M 0 -8 L 2 -15 M 4 -7 L 6 -13" stroke="${SKIN}" stroke-width="3" stroke-linecap="round"/>
+      <path d="M -4 -8 L -2 -14 M 0 -8 L 2 -15 M 4 -7 L 6 -13" stroke="${INK}" stroke-width="1.2" stroke-linecap="round"/>
+    </g>` : `
+    <!-- Extended arm reaching forward to Tom for handshake! -->
+    <path d="M 174 132 Q 186 142 176 156" fill="none" stroke="${BOB_SHIRT}" stroke-width="24" stroke-linecap="round"/>
+    <path d="M 176 156 L 180 160" stroke="${SKIN}" stroke-width="16" stroke-linecap="round"/>
+    <g transform="translate(180 160)">
+      <ellipse cx="0" cy="0" rx="9" ry="8" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+      <path d="M -2 -4 Q 5 -2 7 2 Q 5 6 -1 5" fill="none" stroke="${SKIN_D}" stroke-width="3" stroke-linecap="round"/>
+      <path d="M -4 -2 L 3 -1 M -4 1 L 4 2 M -4 4 L 2 5" stroke="${INK}" stroke-width="1.4" stroke-linecap="round"/>
+    </g>`}
+
+    <!-- BOB'S HEAD (Jovial, warm, friendly smile) -->
+    <g transform="translate(124 72) rotate(2)">
+      <path d="M -24 24 Q 0 46 24 24 L 20 42 Q 0 54 -20 42 Z" fill="${SKIN_D}" stroke="${INK}" stroke-width="2"/>
+      <ellipse cx="0" cy="0" rx="42" ry="38" fill="url(#bobSkin_${pose})" stroke="${INK}" stroke-width="2.6"/>
+      <ellipse cx="-24" cy="10" rx="12" ry="7" fill="#f07c6c" opacity="0.4"/>
+      <ellipse cx="24" cy="10" rx="12" ry="7" fill="#f07c6c" opacity="0.4"/>
+
+      <!-- ears -->
+      <ellipse cx="-42" cy="-2" rx="7" ry="10" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+      <ellipse cx="42" cy="-2" rx="7" ry="10" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+
+      <!-- Wild brown hair -->
+      <path d="M -44 -16 Q -48 -44 0 -46 Q 48 -44 44 -16 Q 36 -28 26 -28 Q 16 -38 0 -36 Q -18 -38 -26 -28 Q -38 -28 -44 -16 Z" fill="${HAIR}" stroke="${INK}" stroke-width="2.4"/>
+
+      <!-- BLUE HEADBAND (Bob's trademark) -->
+      <path d="M -42 -14 Q 0 -22 42 -14 L 41 -2 Q 0 -10 -41 -2 Z" fill="${BOB_BAND}" stroke="${INK}" stroke-width="2.2"/>
+      <g transform="translate(-40 -8) rotate(-18)">
+        <polygon points="0,0 -16,-10 -22,2 -4,4" fill="${BOB_BAND}" stroke="${INK}" stroke-width="1.8"/>
+        <polygon points="0,0 -14,6 -20,18 -4,10" fill="${BOB_BAND_D}" stroke="${INK}" stroke-width="1.8"/>
+      </g>
+
+      <!-- Warm, friendly, welcoming eyes -->
+      <ellipse cx="-16" cy="-4" rx="10" ry="10" fill="#ffffff" stroke="${INK}" stroke-width="2.2"/>
+      <circle cx="-14" cy="-3" r="4.6" fill="#3a2212"/>
+      <circle cx="-14" cy="-3" r="2.4" fill="#000000"/>
+      <circle cx="-12" cy="-5" r="1.6" fill="#ffffff"/>
+
+      <ellipse cx="16" cy="-4" rx="10" ry="10" fill="#ffffff" stroke="${INK}" stroke-width="2.2"/>
+      <circle cx="17" cy="-3" r="4.6" fill="#3a2212"/>
+      <circle cx="17" cy="-3" r="2.4" fill="#000000"/>
+      <circle cx="19" cy="-5" r="1.6" fill="#ffffff"/>
+
+      <!-- Friendly rounded eyebrows -->
+      <path d="M -24 -16 Q -16 -23 -8 -16" fill="none" stroke="${HAIR_D}" stroke-width="4.2" stroke-linecap="round"/>
+      <path d="M 8 -16 Q 16 -23 24 -16" fill="none" stroke="${HAIR_D}" stroke-width="4.2" stroke-linecap="round"/>
+
+      <!-- Button round nose -->
+      <ellipse cx="0" cy="2" rx="6" ry="4.5" fill="${SKIN_D}" stroke="${INK}" stroke-width="1.8"/>
+
+      <!-- WIDE JOVIAL SMILE -->
+      <path d="M -18 13 Q 0 25 18 13 Q 16 29 0 30 Q -16 29 -18 13 Z" fill="#2d0808" stroke="${INK}" stroke-width="2.2"/>
+      <path d="M -14 14 Q 0 11 14 14 L 12 18 Q 0 16 -12 18 Z" fill="#ffffff" stroke="${INK}" stroke-width="1.2"/>
+      <ellipse cx="0" cy="24" rx="8" ry="4" fill="#e86372"/>
+    </g>
+    `;
+}
+sprite('cabin_bob_friendly', 260, 340, 1.5, buildBobStand('friendly'));
+sprite('cabin_bob_handshake', 260, 340, 1.5, buildBobStand('handshake'));
+
+// 2c. Tom standing poses: standing relieved & handshake
+function buildTomStand(pose) {
+    const isHandshake = pose === 'handshake';
+    return `
+    <!-- Ground Contact Shadow -->
+    <ellipse cx="110" cy="274" rx="72" ry="9" fill="#0b1020" opacity="0.36"/>
+
+    <!-- LEGS (Athletic standing stance facing left) -->
+    <!-- Far leg (right) -->
+    <path d="M 124 182 L 130 226 L 128 262" fill="none" stroke="${SHORTS_D}" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 128 262 L 126 268" stroke="${SKIN_D}" stroke-width="13" stroke-linecap="round"/>
+    <g transform="translate(124 270) rotate(-4)">
+      <path d="M 8 -8 Q 13 6 8 11 L -26 11 Q -36 9 -32 0 Q -24 -6 -12 -8 Z" fill="#e8e8e2" stroke="${INK}" stroke-width="2.2"/>
+      <path d="M 6 9 L -28 9" stroke="#d8423a" stroke-width="2.6" stroke-linecap="round"/>
+    </g>
+
+    <!-- Near leg (left) -->
+    <path d="M 94 184 L 86 228 L 84 264" fill="none" stroke="${SHORTS}" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 84 264 L 82 270" stroke="${SKIN}" stroke-width="14" stroke-linecap="round"/>
+    <g transform="translate(80 272) rotate(4)">
+      <path d="M 8 -8 Q 13 6 8 11 L -28 11 Q -38 9 -34 0 Q -26 -6 -14 -8 Z" fill="#f4f4ef" stroke="${INK}" stroke-width="2.2"/>
+      <path d="M 6 9 L -30 9" stroke="#d8423a" stroke-width="2.6" stroke-linecap="round"/>
+    </g>
+
+    <!-- SHORTS -->
+    <path d="M 78 168 Q 110 160 142 168 L 144 196 Q 110 208 76 196 Z" fill="${SHORTS}" stroke="${INK}" stroke-width="2.6"/>
+    <path d="M 82 174 Q 110 166 138 174" fill="none" stroke="${SHORTS_L}" stroke-width="2" opacity="0.7"/>
+
+    <!-- TORSO: Clean white athletic t-shirt (NO number 7!) -->
+    <path d="M 80 82 Q 110 76 140 82 L 142 172 Q 110 180 78 172 Z" fill="${SHIRT}" stroke="${INK}" stroke-width="2.6"/>
+    <path d="M 84 112 Q 110 120 136 110 M 83 142 Q 110 150 137 138" fill="none" stroke="${SHIRT_D}" stroke-width="2.2"/>
+
+    <!-- LEFT ARM (back) -->
+    <path d="M 134 92 L 146 130 L 142 162" fill="none" stroke="${SHIRT_D}" stroke-width="16" stroke-linecap="round"/>
+    <ellipse cx="142" cy="168" rx="6" ry="8" fill="${SKIN_D}" stroke="${INK}" stroke-width="1.8"/>
+
+    <!-- RIGHT ARM (front) -->
+    ${!isHandshake ? `
+    <!-- Standing, catching breath / relaxed hand on chest -->
+    <path d="M 86 94 Q 70 122 92 140" fill="none" stroke="${SHIRT}" stroke-width="18" stroke-linecap="round"/>
+    <path d="M 92 140 L 104 142" stroke="${SKIN}" stroke-width="13" stroke-linecap="round"/>
+    <ellipse cx="108" cy="142" rx="7" ry="8" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>` : `
+    <!-- Reaching forward to Bob to shake hands! -->
+    <path d="M 86 94 Q 74 104 68 112" fill="none" stroke="${SHIRT}" stroke-width="18" stroke-linecap="round"/>
+    <path d="M 68 112 L 60 116" stroke="${SKIN}" stroke-width="14" stroke-linecap="round"/>
+    <g transform="translate(60 116)">
+      <ellipse cx="0" cy="0" rx="8" ry="7" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+      <path d="M 0 -3 Q -5 -2 -7 2 Q -5 6 0 5" fill="none" stroke="${SKIN_D}" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M 2 -2 L -4 -1 M 2 1 L -5 2 M 2 3 L -3 4" stroke="${INK}" stroke-width="1.2" stroke-linecap="round"/>
+    </g>`}
+
+    <!-- NECK -->
+    <rect x="99" y="70" width="16" height="18" rx="5" fill="${SKIN_D}" stroke="${INK}" stroke-width="2"/>
+
+    <!-- TOM'S HEAD (facing 3/4 left toward Bob, relieved and friendly) -->
+    <g transform="translate(108 48) rotate(-3)">
+      <!-- back hair -->
+      <path d="M -42 -10 Q -46 -38 0 -44 Q 46 -38 42 -10 Q 44 14 36 24 Q 28 8 26 -6 Q 0 -12 -26 -6 Q -28 8 -36 24 Q -44 14 -42 -10 Z" fill="${HAIR}" stroke="${INK}" stroke-width="2.4"/>
+      <!-- ears -->
+      <ellipse cx="-40" cy="3" rx="8" ry="12" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+      <path d="M -41 -2 Q -38 3 -41 8" stroke="${SKIN_D}" stroke-width="2" fill="none"/>
+      <ellipse cx="40" cy="3" rx="8" ry="12" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+      <path d="M 41 -2 Q 38 3 41 8" stroke="${SKIN_D}" stroke-width="2" fill="none"/>
+      <!-- face -->
+      <ellipse cx="0" cy="0" rx="39" ry="43" fill="${SKIN}" stroke="${INK}" stroke-width="2.5"/>
+      <path d="M -34 18 Q 0 46 34 18 Q 22 41 0 42 Q -22 41 -34 18 Z" fill="${SKIN_D}" opacity="0.45"/>
+      <!-- rosy cheeks -->
+      <ellipse cx="-21" cy="11" rx="10" ry="6" fill="#f07c6c" opacity="0.36"/>
+      <ellipse cx="21" cy="11" rx="10" ry="6" fill="#f07c6c" opacity="0.36"/>
+      <!-- freckles -->
+      <g fill="#b9764e" opacity="0.65">
+        <circle cx="-16" cy="7" r="1.3"/><circle cx="-21" cy="12" r="1.1"/><circle cx="-13" cy="13" r="1.2"/>
+        <circle cx="16" cy="7" r="1.3"/><circle cx="21" cy="12" r="1.1"/><circle cx="13" cy="13" r="1.2"/>
+        <circle cx="0" cy="6" r="1.2"/><circle cx="-3" cy="8" r="1.1"/><circle cx="4" cy="8" r="1.1"/>
+      </g>
+      <!-- eyes looking towards Bob (leftward gaze) -->
+      <ellipse cx="-16" cy="-4" rx="9" ry="10.5" fill="#fff" stroke="${INK}" stroke-width="2.2"/>
+      <circle cx="-18" cy="-3" r="4.2" fill="#4d2f19"/><circle cx="-18" cy="-3" r="2.2" fill="#1a1008"/><circle cx="-16" cy="-5" r="1.5" fill="#fff"/>
+      <ellipse cx="15" cy="-4" rx="9" ry="10.5" fill="#fff" stroke="${INK}" stroke-width="2.2"/>
+      <circle cx="13" cy="-3" r="4.2" fill="#4d2f19"/><circle cx="13" cy="-3" r="2.2" fill="#1a1008"/><circle cx="15" cy="-5" r="1.5" fill="#fff"/>
+      <!-- soft relaxed eyebrows -->
+      <path d="M -24 -15 Q -15 -18 -6 -15" fill="none" stroke="${HAIR_D}" stroke-width="4.2" stroke-linecap="round"/>
+      <path d="M 6 -15 Q 15 -18 24 -15" fill="none" stroke="${HAIR_D}" stroke-width="4.2" stroke-linecap="round"/>
+      <!-- nose -->
+      <path d="M 1 0 Q -2 8 2 10 Q 5 11 6 9" fill="none" stroke="${SKIN_D}" stroke-width="2.6" stroke-linecap="round"/>
+      <!-- mouth: relieved soft smile -->
+      <path d="M -8 18 Q -1 24 7 18" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>
+      <!-- natural locks of hair (NO headband!) -->
+      <path d="M -40 -12 Q -38 -44 0 -46 Q 38 -44 40 -12 Q 36 -28 26 -30 Q 30 -16 22 -14 Q 18 -32 4 -34 Q 8 -22 -2 -20 Q -8 -34 -22 -30 Q -18 -18 -26 -16 Q -34 -28 -40 -12 Z" fill="${HAIR}" stroke="${INK}" stroke-width="2.4"/>
+      <path d="M -30 -36 Q -15 -42 15 -40 M -22 -30 Q 0 -36 22 -32" stroke="${HAIR_L}" stroke-width="2.8" fill="none" stroke-linecap="round" opacity="0.85"/>
+      <path d="M -36 -26 Q -30 -34 -18 -34 M 20 -34 Q 30 -32 34 -24" stroke="${HAIR_D}" stroke-width="2.4" fill="none"/>
+    </g>
+    `;
+}
+sprite('cabin_tom_stand', 220, 290, 1.5, buildTomStand('stand'));
+sprite('cabin_tom_handshake', 220, 290, 1.5, buildTomStand('handshake'));
+
 // 3. Tom's tennis racket lying on the floor
 sprite('cabin_racket_floor', 120, 60, 2, `
   <defs>
