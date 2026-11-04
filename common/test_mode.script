@@ -26,9 +26,12 @@ local function resize_window(th, x, y)
 end
 
 function init(self)
-    if cfg.TEST_MODE then
+    if cfg.TEST_MODE_1 then
         resize_window(cfg.TEST_WINDOW_HEIGHT, cfg.TEST_WINDOW_X, cfg.TEST_WINDOW_Y)
         factory.create("#filter_factory")
+    elseif cfg.TEST_MODE_2 then
+        resize_window(cfg.TEST2_WINDOW_HEIGHT, cfg.TEST2_WINDOW_X, cfg.TEST2_WINDOW_Y)
+        -- No dimming filter in test mode 2 ("нет затемнения экрана")
     elseif cfg.RECORD_MODE then
         resize_window(cfg.RECORD_WINDOW_HEIGHT, cfg.RECORD_WINDOW_X, cfg.RECORD_WINDOW_Y)
     end

@@ -8,12 +8,13 @@ local BUTTONS = {
     "story_button",
     "free_button",
     "shop_button",
+    "test_button",
     "lang_button",
     "brand_button"
 }
 -- Buttons drawn as face + hard shadow: the face is a child of "<name>_shadow" and sits SHADOW_PX above it.
 -- Pressed: the face drops onto the shadow (shadow hidden under it). Buttons without a shadow (brand credit) just scale.
-local SHADOW_PX = { story_button = 5, free_button = 5, shop_button = 5, lang_button = 4 }
+local SHADOW_PX = { story_button = 5, free_button = 5, shop_button = 5, test_button = 5, lang_button = 4 }
 local BRAND_URL = "https://www.youtube.com/@7om32bit"
 local skin_screen = require "main.skin_screen"
 local game_mode = require "main.game_mode"
@@ -51,9 +52,12 @@ local function apply_language(self)
         gui.set_text(node, L.t(key))
         if base_scale then L.fit(node, base_scale, max_w) end
     end
-    set("story_text", "menu_story", 1.4, 300)
-    set("free_text", "menu_free_play", 1.3, 250)   -- leaves room for the padlock on the left
-    set("shop_text", "menu_shop", 1.3, 290)
+    set("story_text", "menu_story", 1.3, 280)
+    set("free_text", "menu_free_play", 1.2, 230)   -- leaves room for the padlock on the left
+    set("shop_text", "menu_shop", 1.25, 270)
+    if test_cfg.TEST_MODE then
+        set("test_text", "menu_test", 1.25, 270)
+    end
     -- the subtitle keeps its own breathing scale animation
     gui.set_text(gui.get_node("subtitle"), L.t("menu_subtitle"))
     L.fit(gui.get_node("subtitle"), 0.72, 600)
@@ -75,7 +79,7 @@ local function apply_language(self)
         gui.set_scale(base_shadow, v_scale)
     end
     gui.set_text(self.free_caption, L.t("menu_free_locked"))
-    L.fit(self.free_caption, 0.62, 250)
+    L.fit(self.free_caption, 0.58, 230)
     gui.set_text(self.toast_text, L.t("menu_free_toast"))
     L.fit(self.toast_text, 0.8, 600)
     skin_screen.refresh(self.skin)
@@ -89,15 +93,15 @@ end
 local function create_free_lock(self)
     local free = gui.get_node("free_button")
     local fill = gui.get_node("free_fill")
-    self.free_caption = gui.new_text_node(vmath.vector3(0, -27, 0), "")
+    self.free_caption = gui.new_text_node(vmath.vector3(0, -21, 0), "")
     gui.set_font(self.free_caption, "system_font")
-    gui.set_scale(self.free_caption, vmath.vector3(0.62, 0.62, 1))
+    gui.set_scale(self.free_caption, vmath.vector3(0.58, 0.58, 1))
     gui.set_color(self.free_caption, LOCKED_TEXT)
     gui.set_parent(self.free_caption, fill, false)
     gui.set_inherit_alpha(self.free_caption, true)
 
     -- pixel padlock: body + a square shackle, all on a 4 px grid
-    self.free_lock = gui.new_box_node(vmath.vector3(-158, -2, 0), vmath.vector3(32, 24, 0))
+    self.free_lock = gui.new_box_node(vmath.vector3(-143, -2, 0), vmath.vector3(32, 24, 0))
     gui.set_color(self.free_lock, LOCK_GOLD)
     gui.set_parent(self.free_lock, fill, false)
     gui.set_inherit_alpha(self.free_lock, true)
@@ -140,10 +144,10 @@ local function apply_free_state(self)
     gui.set_enabled(self.free_lock, locked)
     gui.set_enabled(self.free_caption, locked)
     local p = gui.get_position(text)
-    p.y = locked and 14 or 0
-    p.x = locked and 22 or 0
+    p.y = locked and 11 or 0
+    p.x = locked and 18 or 0
     gui.set_position(text, p)
-    gui.set_position(self.free_caption, vmath.vector3(22, -27, 0))
+    gui.set_position(self.free_caption, vmath.vector3(18, -21, 0))
 end
 
 local function show_free_hint(self)
@@ -306,9 +310,10 @@ local function start_from_point(self, point)
 end
 
 local function handle_button_click(self, button_id)
-    if button_id == "story_button" and self.start_points then
-        -- Test mode ([test] mode = 1): choose where to start instead
-        start_points_screen.show(self.start_points)
+    if button_id == "test_button" then
+        if self.start_points then
+            start_points_screen.show(self.start_points)
+        end
 
     elseif button_id == "story_button" then
         -- Story = the tutorial, one continuous flow: cutscene 1 (if due) -> Level 1 (main/level1/: opening, the run,
@@ -356,8 +361,23 @@ function init(self)
     game_mode.set(game_mode.FREE)
     -- created first: the full-screen Skin screen draws over the menu
     self.skin = skin_screen.create()
-    -- only in test mode: the "where to start" screen does not exist otherwise
-    if test_cfg.TEST_MODE then self.start_points = start_points_screen.create() end
+
+    local test_shadow = gui.get_node("test_shadow")
+    if test_cfg.TEST_MODE then
+        gui.set_enabled(test_shadow, true)
+        gui.set_position(gui.get_node("story_shadow"), vmath.vector3(0, -165, 0))
+        gui.set_position(gui.get_node("free_shadow"),  vmath.vector3(0, -251, 0))
+        gui.set_position(gui.get_node("shop_shadow"),  vmath.vector3(0, -337, 0))
+        gui.set_position(test_shadow,                  vmath.vector3(0, -423, 0))
+        gui.set_position(gui.get_node("brand_button"), vmath.vector3(0, -525, 0))
+        self.start_points = start_points_screen.create()
+    else
+        gui.set_enabled(test_shadow, false)
+        gui.set_position(gui.get_node("story_shadow"), vmath.vector3(0, -195, 0))
+        gui.set_position(gui.get_node("free_shadow"),  vmath.vector3(0, -295, 0))
+        gui.set_position(gui.get_node("shop_shadow"),  vmath.vector3(0, -395, 0))
+        gui.set_position(gui.get_node("brand_button"), vmath.vector3(0, -525, 0))
+    end
     -- last: draws over everything
     self.onboarding = onboarding.create()
 
@@ -512,7 +532,7 @@ function on_input(self, action_id, action)
         if action.pressed then
             for _, btn_name in ipairs(BUTTONS) do
                 local node = gui.get_node(btn_name)
-                if gui.pick_node(node, touch_x, touch_y) then
+                if gui.is_enabled(node) and gui.pick_node(node, touch_x, touch_y) then
                     self.active_button = btn_name
                     animate_press(btn_name, node)
                     break
@@ -525,7 +545,7 @@ function on_input(self, action_id, action)
         if action.released then
             if self.active_button then
                 local node = gui.get_node(self.active_button)
-                local released_inside = gui.pick_node(node, touch_x, touch_y)
+                local released_inside = gui.is_enabled(node) and gui.pick_node(node, touch_x, touch_y)
 
                 -- Always spring back to normal scale on release
                 animate_release(self.active_button, node)

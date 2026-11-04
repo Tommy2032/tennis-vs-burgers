@@ -613,12 +613,13 @@ sprite('cabin_room', 720, 1280, 1, buildCabinRoom());
 // DOOR & BOLT MECHANISM
 // ══════════════════════════════════════════════════════════════════════════════
 // Heavy plank door with iron strap hinges, ring handle and a sliding bolt.
-// bolted=true  -> bar slid into the jamb (scene start, Tom shoves it home)
-// bolted=false -> bar retracted (door still shut, not yet latched)
+// bolted=true / 'closed' -> bar slid into the jamb (scene start, Tom shoves it home)
+// bolted='mid'          -> bar halfway slid across
+// bolted=false / 'open' -> bar retracted (door still shut, not yet latched)
 function buildDoor(bolted) {
     const grain = [14, 46, 78, 108].map(x => `
       <path d="M ${x} 12 q 5 130 -3 250 M ${x + 9} 280 q -5 120 3 230" stroke="#3a2517" stroke-width="1.5" fill="none" opacity="0.55"/>`).join('');
-    const boltX = bolted ? 8 : 58;
+    const boltX = (bolted === true || bolted === 'closed') ? 8 : (bolted === 'mid' ? 33 : 58);
     return `
     <rect x="2" y="2" width="126" height="516" rx="4" fill="#553a25" stroke="${INK}" stroke-width="3"/>
     <rect x="2" y="2" width="126" height="516" rx="4" fill="none" stroke="${lit('#553a25')}" stroke-width="1.6" opacity="0.5" transform="translate(0 3)"/>
@@ -662,6 +663,7 @@ function buildDoor(bolted) {
     <rect x="4" y="508" width="122" height="10" rx="4" fill="#0b1020" opacity="0.5"/>`;
 }
 sprite('cabin_door_open', 130, 520, 1.5, buildDoor(false));
+sprite('cabin_door_mid', 130, 520, 1.5, buildDoor('mid'));
 sprite('cabin_door_closed', 130, 520, 1.5, buildDoor(true));
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -762,8 +764,67 @@ function tomHeadF(mood, rot = 0, hx = 0, hy = 0) {
     </g>`;
 }
 
-// 1. Tom slamming the door: back three-quarter view, braced, arms pushing right.
-sprite('cabin_tom_slam', 200, 320, 1.5, `
+// 1. Tom slamming and bolting the door: back three-quarter view, braced.
+// step='slam' / 0 : Tom bracing door shut with both hands on wood.
+// step='reach' / 1: Left arm braces door; right arm reaches up to grasp iron bolt knob.
+// step='slide' / 2: Right arm forcefully drives bolt to the left into jamb keep plate!
+function buildTomBolt(step) {
+    const isReach = step === 'reach' || step === 1;
+    const isSlide = step === 'slide' || step === 2;
+
+    let arms = '';
+    let head = '';
+
+    if (!isReach && !isSlide) {
+        // Step 0: Initial slam / brace with both hands against the door
+        arms = `
+          <!-- arms extended to the door -->
+          <path d="M 100 104 L 148 94" stroke="${SHIRT}" stroke-width="20" stroke-linecap="round"/>
+          <path d="M 148 94 L 180 90" stroke="${SKIN}" stroke-width="14" stroke-linecap="round"/>
+          <ellipse cx="187" cy="90" rx="9" ry="12" fill="${SKIN}" stroke="${INK}" stroke-width="2.2" transform="rotate(70 187 90)"/>
+          <path d="M 92 122 L 140 116" stroke="${SHIRT_D}" stroke-width="18" stroke-linecap="round"/>
+          <path d="M 140 116 L 174 112" stroke="${SKIN_D}" stroke-width="13" stroke-linecap="round"/>
+          <ellipse cx="181" cy="112" rx="8.5" ry="11" fill="${SKIN_D}" stroke="${INK}" stroke-width="2" transform="rotate(70 181 112)"/>`;
+        head = tomHeadF('grit', -18, 90, 46);
+    } else if (isReach) {
+        // Step 1: Left shoulder and arm stay braced on wood; right arm reaches up to bolt handle
+        arms = `
+          <!-- left arm firmly bracing the door -->
+          <path d="M 92 122 L 142 118" stroke="${SHIRT_D}" stroke-width="18" stroke-linecap="round"/>
+          <path d="M 142 118 L 176 114" stroke="${SKIN_D}" stroke-width="14" stroke-linecap="round"/>
+          <ellipse cx="183" cy="114" rx="8.5" ry="11" fill="${SKIN_D}" stroke="${INK}" stroke-width="2" transform="rotate(70 183 114)"/>
+          <!-- right arm reaching up to grab the heavy iron bolt lever -->
+          <path d="M 98 100 Q 124 82 148 76" stroke="${SHIRT}" stroke-width="20" stroke-linecap="round"/>
+          <path d="M 148 76 L 178 72" stroke="${SKIN}" stroke-width="14" stroke-linecap="round"/>
+          <!-- hand grasping the bolt handle knob -->
+          <g transform="translate(182 72) rotate(20)">
+            <ellipse cx="0" cy="0" rx="9" ry="10" fill="${SKIN}" stroke="${INK}" stroke-width="2.2"/>
+            <path d="M -2 -7 Q 6 -8 8 -2" fill="none" stroke="${SKIN_D}" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M -3 1 L 6 2 M -3 4 L 5 5 M -3 7 L 4 8" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/>
+          </g>`;
+        head = tomHeadF('grit', -8, 88, 42);
+    } else {
+        // Step 2: Powerfully throws and slides bolt home into the metal keeper
+        arms = `
+          <!-- left arm braced holding back door pressure -->
+          <path d="M 92 122 L 140 118" stroke="${SHIRT_D}" stroke-width="18" stroke-linecap="round"/>
+          <path d="M 140 118 L 174 114" stroke="${SKIN_D}" stroke-width="14" stroke-linecap="round"/>
+          <ellipse cx="181" cy="114" rx="8.5" ry="11" fill="${SKIN_D}" stroke="${INK}" stroke-width="2" transform="rotate(70 181 114)"/>
+          <!-- right arm pulling/shoving the bolt hard to the left into jamb keep -->
+          <path d="M 98 100 Q 116 86 128 82" stroke="${SHIRT}" stroke-width="21" stroke-linecap="round"/>
+          <path d="M 128 82 L 146 78" stroke="${SKIN}" stroke-width="15" stroke-linecap="round"/>
+          <!-- clenched fist driving bolt home -->
+          <g transform="translate(148 78) rotate(-12)">
+            <ellipse cx="0" cy="0" rx="9.5" ry="9.5" fill="${SKIN}" stroke="${INK}" stroke-width="2.4"/>
+            <path d="M -4 -2 L 5 -2 M -4 2 L 5 2 M -4 6 L 4 6" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M -2 -7 Q 7 -5 7 2" fill="none" stroke="${SKIN_D}" stroke-width="2.6" stroke-linecap="round"/>
+          </g>
+          <!-- impact speed lines on bolt latch -->
+          <path d="M 134 68 L 122 62 M 132 86 L 120 92 M 128 77 L 114 77" stroke="#ffd24d" stroke-width="2.2" stroke-linecap="round"/>`;
+        head = tomHeadF('grit', -22, 90, 48);
+    }
+
+    return `
   <ellipse cx="88" cy="306" rx="74" ry="10" fill="#0b1020" opacity="0.35"/>
   <!-- far leg -->
   <path d="M 96 206 L 104 250 L 100 292" fill="none" stroke="${SHORTS_D}" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
@@ -789,17 +850,16 @@ sprite('cabin_tom_slam', 200, 320, 1.5, `
     <path d="M 62 128 Q 86 138 112 126 M 60 158 Q 86 168 114 156" fill="none" stroke="${SHIRT_D}" stroke-width="2.4"/>
     <path d="M 58 96 Q 84 88 108 96 L 107 106 Q 84 98 59 106 Z" fill="${shd(SHIRT)}" opacity="0.6"/>
   </g>
-  <!-- arms extended to the door -->
-  <path d="M 100 104 L 148 94" stroke="${SHIRT}" stroke-width="20" stroke-linecap="round"/>
-  <path d="M 148 94 L 180 90" stroke="${SKIN}" stroke-width="14" stroke-linecap="round"/>
-  <ellipse cx="187" cy="90" rx="9" ry="12" fill="${SKIN}" stroke="${INK}" stroke-width="2.2" transform="rotate(70 187 90)"/>
-  <path d="M 92 122 L 140 116" stroke="${SHIRT_D}" stroke-width="18" stroke-linecap="round"/>
-  <path d="M 140 116 L 174 112" stroke="${SKIN_D}" stroke-width="13" stroke-linecap="round"/>
-  <ellipse cx="181" cy="112" rx="8.5" ry="11" fill="${SKIN_D}" stroke="${INK}" stroke-width="2" transform="rotate(70 181 112)"/>
-  <!-- neck + head turned over the shoulder -->
+  ${arms}
+  <!-- neck + head -->
   <rect x="82" y="74" width="17" height="20" rx="6" fill="${SKIN_D}" stroke="${INK}" stroke-width="2"/>
-  ${tomHeadF('grit', -18, 90, 46)}
-`);
+  ${head}
+`;
+}
+sprite('cabin_tom_slam', 200, 320, 1.5, buildTomBolt('slam'));
+sprite('cabin_tom_bolt_0', 200, 320, 1.5, buildTomBolt('slam'));
+sprite('cabin_tom_bolt_1', 200, 320, 1.5, buildTomBolt('reach'));
+sprite('cabin_tom_bolt_2', 200, 320, 1.5, buildTomBolt('slide'));
 
 // 1b. Tom sliding down the door: knees bent, back resting against wood, feet planted on floor.
 function buildTomSlide() {
@@ -1374,12 +1434,18 @@ function buildBobStand(pose) {
     <path d="M 184 124 Q 198 138 200 152 L 180 154 Q 178 140 172 128 Z" fill="${BOB_SHIRT}" stroke="${INK}" stroke-width="2.4"/>
     <line x1="180" y1="154" x2="200" y2="152" stroke="${BOB_SHIRT_D}" stroke-width="2"/>
     <!-- Forearm reaching forward to Tom -->
-    <path d="M 190 153 Q 212 156 230 158" fill="none" stroke="${SKIN}" stroke-width="20" stroke-linecap="round"/>
-    <!-- Hand reaching out -->
-    <g transform="translate(234 158)">
-      <ellipse cx="0" cy="0" rx="10" ry="9" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
-      <path d="M 0 -5 Q 7 -3 9 2 Q 7 7 -1 6" fill="none" stroke="${SKIN_D}" stroke-width="3" stroke-linecap="round"/>
-      <path d="M -4 -3 L 5 -2 M -4 0 L 7 1 M -4 3 L 5 4" stroke="${INK}" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M 190 153 Q 210 158 226 164" fill="none" stroke="${SKIN}" stroke-width="20" stroke-linecap="round"/>
+    <!-- Bob's hand in firm handshake pose -->
+    <g transform="translate(230 166)">
+      <!-- Bob's sturdy open palm & wrist foundation -->
+      <path d="M -6 -10 L 6 -6 L 14 6 L 4 14 L -6 8 Z" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+      <!-- Bob's thumb hooking over top of Tom's hand -->
+      <path d="M -4 -8 Q 4 -16 10 -12 Q 13 -7 6 -2" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+      <path d="M 1 -10 Q 5 -13 8 -9" fill="none" stroke="${SKIN_D}" stroke-width="2" stroke-linecap="round"/>
+      <!-- Bob's fingers wrapping underneath to support Tom's hand -->
+      <path d="M 2 8 Q 12 10 14 5" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M 0 12 Q 10 14 12 9" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M -2 15 Q 7 17 9 12" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/>
     </g>`}
 
     <!-- BOB'S HEAD (Jovial, warm, friendly smile) -->
@@ -1475,12 +1541,30 @@ function buildTomStand(pose) {
     <path d="M 92 140 L 104 142" stroke="${SKIN}" stroke-width="13" stroke-linecap="round"/>
     <ellipse cx="108" cy="142" rx="7" ry="8" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>` : `
     <!-- Reaching forward to Bob to shake hands! -->
-    <path d="M 86 94 Q 66 116 50 135" fill="none" stroke="${SHIRT}" stroke-width="18" stroke-linecap="round"/>
-    <path d="M 50 135 L 34 148" stroke="${SKIN}" stroke-width="14" stroke-linecap="round"/>
-    <g transform="translate(32 150)">
-      <ellipse cx="0" cy="0" rx="8" ry="7" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
-      <path d="M 0 -3 Q -5 -2 -7 2 Q -5 6 0 5" fill="none" stroke="${SKIN_D}" stroke-width="2.6" stroke-linecap="round"/>
-      <path d="M 2 -2 L -4 -1 M 2 1 L -5 2 M 2 3 L -3 4" stroke="${INK}" stroke-width="1.2" stroke-linecap="round"/>
+    <!-- Sleeve -->
+    <path d="M 86 94 Q 72 108 66 118 L 82 124 Q 86 112 94 100 Z" fill="${SHIRT}" stroke="${INK}" stroke-width="2.4"/>
+    <!-- Athletic forearm reaching to meet Bob -->
+    <path d="M 72 116 Q 44 120 22 122" fill="none" stroke="${SKIN}" stroke-width="16" stroke-linecap="round"/>
+    <!-- Tom's hand clasping around Bob's hand! -->
+    <g transform="translate(14 122)">
+      <!-- Tom's wrist & palm base -->
+      <path d="M 8 -8 L -2 -4 L -8 6 L 0 14 L 8 6 Z" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+      <!-- Tom's thumb locking across Bob's hand web -->
+      <path d="M 6 -8 Q 0 -14 -6 -10 Q -8 -6 -2 -2" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+      <path d="M 1 -10 Q -3 -12 -5 -7" fill="none" stroke="${SKIN_D}" stroke-width="1.8" stroke-linecap="round"/>
+      <!-- Tom's 4 fingers curling tightly around Bob's hand -->
+      <!-- Index finger -->
+      <path d="M -2 1 Q -8 1 -8 6 Q -7 9 -1 8" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+      <!-- Middle finger -->
+      <path d="M -2 6 Q -9 6 -9 11 Q -8 14 -1 13" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+      <!-- Ring finger -->
+      <path d="M -1 11 Q -8 11 -8 16 Q -7 18 0 17" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+      <!-- Pinky -->
+      <path d="M 0 16 Q -6 16 -6 20 Q -5 22 1 20" fill="${SKIN}" stroke="${INK}" stroke-width="1.8"/>
+      <!-- Knuckle highlights & finger creases -->
+      <circle cx="-5" cy="4" r="1.5" fill="${SKIN_L}" opacity="0.6"/>
+      <circle cx="-6" cy="9" r="1.5" fill="${SKIN_L}" opacity="0.6"/>
+      <circle cx="-5" cy="14" r="1.3" fill="${SKIN_L}" opacity="0.6"/>
     </g>`}
 
     <!-- NECK -->

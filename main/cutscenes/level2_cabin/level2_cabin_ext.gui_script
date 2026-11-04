@@ -45,9 +45,15 @@ local function build_cues()
     local b = T.b_skid - 0.5
     while b < T.b_skid do c[#c + 1] = { b, "step", 0.5 }; b = b + 0.17 end
     local more = {
-        { T.grab + 0.03, "bolt_clack", 0.4 }, { 1.12, "creak", 0.7 }, { T.slam, "door_slam", 1.0 },
-        { T.b_skid, "skid", 1.0 }, { T.b_stunned, "rattle", 1.0 }, { 2.14, "creak", 0.8 }, { T.bolt, "bolt_clack", 0.9 },
-        { 2.50, "door_thumps", 0.9 }, { 3.02, "door_thumps", 0.9 }, { T.hit, "door_slam", 0.6 }, { T.bounce + 0.02, "growl", 1.0 },
+        { T.grab, "bolt_clack", 0.4 },
+        { T.yank, "creak", 0.7 },
+        { T.b_skid, "skid", 1.0 },
+        { T.slam, "door_slam", 1.0 },
+        { T.rattle, "rattle", 0.95 },
+        { T.pull, "creak", 0.8 },
+        { T.angry, "growl", 0.6 },
+        { T.hit, "door_slam", 1.0 },
+        { T.hit, "whoosh", 0.85 },
     }
     for _, m in ipairs(more) do c[#c + 1] = m end
     table.sort(c, function(a, b2) return a[1] < b2[1] end)
@@ -165,6 +171,34 @@ function init(self)
     self.fader = gui.new_box_node(v3(0, 0, 0), v3(2200, 2200, 0))
     gui.set_color(self.fader, v4(0, 0, 0, 0))
     gui.set_parent(self.fader, r, false)
+
+    -- Comic Slash Transition Overlay (diagonal panel cut on Burger bash)
+    self.comic_slash = gui.new_box_node(v3(1200, 0, 0), v3(1600, 2600, 0))
+    gui.set_rotation(self.comic_slash, v3(0, 0, -14))
+    gui.set_color(self.comic_slash, v4(0.04, 0.05, 0.09, 1))
+    gui.set_parent(self.comic_slash, r, false)
+    gui.set_enabled(self.comic_slash, false)
+
+    -- Black-White-Blue-Green Animated Comic Ribbon (чёрно-бело-сине-зелёный)
+    -- Leading edge of the slash is around x = -800
+    self.comic_stripe_black = gui.new_box_node(v3(-778, 0, 0), v3(14, 2600, 0))
+    gui.set_color(self.comic_stripe_black, v4(0.04, 0.05, 0.08, 1.0))
+    gui.set_parent(self.comic_stripe_black, self.comic_slash, false)
+
+    self.comic_stripe_white = gui.new_box_node(v3(-790, 0, 0), v3(10, 2600, 0))
+    gui.set_color(self.comic_stripe_white, v4(1.0, 1.0, 1.0, 1.0))
+    gui.set_parent(self.comic_stripe_white, self.comic_slash, false)
+
+    self.comic_stripe_blue = gui.new_box_node(v3(-802, 0, 0), v3(14, 2600, 0))
+    gui.set_color(self.comic_stripe_blue, v4(0.12, 0.46, 0.98, 1.0))
+    gui.set_parent(self.comic_stripe_blue, self.comic_slash, false)
+
+    self.comic_stripe_green = gui.new_box_node(v3(-815, 0, 0), v3(12, 2600, 0))
+    gui.set_color(self.comic_stripe_green, v4(0.15, 0.90, 0.45, 1.0))
+    gui.set_parent(self.comic_stripe_green, self.comic_slash, false)
+
+    self.comic_edge = self.comic_stripe_green
+    self.comic_edge2 = self.comic_stripe_blue
 end
 
 -- ── scene state (pure functions of t) ──────────────────────────────────────────────────────────────────────────
@@ -176,8 +210,8 @@ end
 
 -- door leaf frame at t: 0 closed, 1 ajar, 2 open, 3 flexing (bowed)
 local function door_at(t)
-    if (t >= 2.18 and t < T.bolt) or (t >= T.hit and t < T.hit + 0.08) then return 3 end
-    if t < 1.10 then return 0 elseif t < 1.17 then return 1 elseif t < T.close1 then return 2 elseif t < T.close2 then return 1 end
+    if (t >= T.pull and t < T.angry) or (t >= T.hit and t < T.hit + 0.12) then return 3 end
+    if t < 1.08 then return 0 elseif t < 1.15 then return 1 elseif t < T.close1 then return 2 elseif t < T.close2 then return 1 end
     return 0
 end
 local DOOR_FRAME = { [0] = "ext_door_0", "ext_door_1", "ext_door_2", "ext_door_flex" }
@@ -185,12 +219,9 @@ local DOOR_WIDTH = { [0] = 130, 80, 34, 130 }
 
 local function door_shake(t)
     local dx = 0
-    if t >= T.b_stunned and t < T.rattle then dx = 1.6 * math.sin(t * 6.283 * 14) end
-    if t >= 2.18 and t < T.bolt then dx = 2.0 * math.sin(t * 6.283 * 22) end
-    for _, h in ipairs(T.BANGS) do
-        if t >= h and t < h + 0.14 then dx = dx + 2.4 * math.sin((t - h) * 6.283 * 24) * (1 - (t - h) / 0.14) end
-    end
-    if t >= T.hit and t < T.hit + 0.22 then dx = dx + 4 * math.sin((t - T.hit) * 6.283 * 20) * (1 - (t - T.hit) / 0.22) end
+    if t >= T.rattle and t < T.pull then dx = 1.8 * math.sin(t * 6.283 * 14) end
+    if t >= T.pull and t < T.angry then dx = 2.2 * math.sin(t * 6.283 * 22) end
+    if t >= T.hit and t < T.hit + 0.22 then dx = dx + 4.5 * math.sin((t - T.hit) * 6.283 * 20) * (1 - (t - T.hit) / 0.22) end
     return dx
 end
 
@@ -204,9 +235,9 @@ end
 
 local function handle_angle(t)
     if t >= T.grab and t < T.yank then return -28 end
-    if t >= T.yank and t < 1.16 then return -28 + (t - T.yank) / 0.09 * 28 end
-    if t >= T.b_stunned and t < T.rattle then return 18 * math.sin(t * 6.283 * 7) end
-    if t >= T.rattle and t < T.bolt then return -22 end
+    if t >= T.yank and t < 1.16 then return -28 + (t - T.yank) / 0.08 * 28 end
+    if t >= T.rattle and t < T.pull then return 18 * math.sin(t * 6.283 * 12) end
+    if t >= T.pull and t < T.angry then return -22 end
     local sl = t - T.slam
     if sl > 0 and sl < 0.5 then return 14 * math.exp(-sl * 7) * math.sin(sl * 6.283 * 6) end
     return 0
@@ -241,7 +272,6 @@ local function tom_at(t)
     return { f = f, x = x, y = ground + (TOM_G - SPR.extc_tom_jump.h / 2), sc = 1, a = 1 }
 end
 
-local BANG0 = T.BANGS[1]
 local function burger_at(t)
     if t < 0.5 then return nil end
     local f, x, ground, flip = nil, nil, FEET, false
@@ -254,34 +284,18 @@ local function burger_at(t)
     elseif t < T.b_stop then
         local u = (t - T.b_skid) / (T.b_stop - T.b_skid)
         x, ground, f = E.B_RUN_X + (E.B_END - E.B_RUN_X) * (1 - (1 - u) ^ 2), DECK_G, "extc_bg_skid"
-    elseif t < T.b_stunned then
-        x, ground, f = E.B_END, DECK_G, "extc_bg_stunned"
     elseif t < T.rattle then
+        x, ground, f = E.B_END, DECK_G, "extc_bg_stunned"
+    elseif t < T.pull then
         ground, f, anchor = DECK_G, "extc_bg_rattle_" .. (math.floor(t * 14) % 2), true
-    elseif t < T.bolt then
+    elseif t < T.angry then
         ground, f, anchor = DECK_G, "extc_bg_pull", true
-    elseif t < BANG0 - 0.16 then
-        x, ground, f = E.B_END - 6, DECK_G, "extc_bg_stunned"
-    elseif t < T.bang_end then
-        x, ground, f = E.B_END + 3, DECK_G, "extc_bg_bang_0"
-        for _, h in ipairs(T.BANGS) do
-            if t >= h - 0.04 and t < h + 0.06 then f = "extc_bg_bang_1" end
-        end
     elseif t < T.wind then
-        x, ground, f = lerp(E.B_END + 3, 975, smooth((t - T.bang_end) / (T.wind - T.bang_end))), DECK_G, "extc_bg_bash_wind"
+        x, ground, f = lerp(E.B_END, 975, smooth((t - T.angry) / (T.wind - T.angry))), DECK_G, "extc_bg_angry_" .. (math.floor(t * 5.5) % 2)
     elseif t < T.hit then
         x, ground, f = lerp(975, 1046, ease_in((t - T.wind) / (T.hit - T.wind))), DECK_G, "extc_bg_bash_wind"
-    elseif t < T.hit + 0.08 then
-        x, ground, f = 1046, DECK_G, "extc_bg_bash_hit"
-    elseif t < T.bounce then
-        local k = (t - T.hit - 0.08) / (T.bounce - T.hit - 0.08)
-        x, ground, f = lerp(1046, 995, ease_out(k)), DECK_G + 14 * math.sin(math.pi * k), "extc_bg_bash_bounce"
-    elseif t < T.angry then
-        x, ground, f = 995 + (t - T.bounce) * 12, DECK_G, "extc_bg_angry_" .. (math.floor(t * 5.5) % 2)
     else
-        local k = clamp((t - T.angry) / (T.peek_end - T.angry), 0, 1)
-        x, ground, flip = lerp(1000, 952, smooth(k)), DECK_G, true
-        f = k > 0.4 and "extc_bg_peek" or "extc_bg_angry_0"
+        x, ground, f = 1046, DECK_G, "extc_bg_bash_hit"
     end
     local s = SPR[f]
     if anchor then
@@ -294,7 +308,6 @@ end
 local function lantern_angle(t)
     local a = 1.2 * math.sin(t * 1.6)
     local kicks = { { 1.12, 6 }, { T.slam, 26 }, { T.hit, 16 } }
-    for _, h in ipairs(T.BANGS) do kicks[#kicks + 1] = { h, 5 } end
     for _, k in ipairs(kicks) do
         local d = t - k[1]
         if d > 0 then a = a + k[2] * math.exp(-d * 1.6) * math.sin(d * 6.283 * 1.25) end
@@ -368,12 +381,6 @@ function update(self, dt)
         puff(self, door_x - 30, GY + DECK + DOOR_H + 8, 4, 100, -20)
         shake(self, 0.28, 9)
     end)
-    for i, h in ipairs(T.BANGS) do
-        once("bang" .. i, t >= h, function()
-            shake(self, 0.12, 4)
-            if i % 2 == 1 then puff(self, door_x - 60, GY + DECK + 80 + math.random() * 60, 2, 20, 30) end
-        end)
-    end
     if t >= T.b_skid and t < T.b_stop and math.floor(t * 30) ~= self.skid_f then
         self.skid_f = math.floor(t * 30)
         local b = burger_at(t)
@@ -482,6 +489,20 @@ function update(self, dt)
     end
 
     gui.set_color(self.skip_hint, v4(1, 1, 1, 0.4 * clamp(t - 0.3, 0, 1)))
+    if t >= T.fade then
+        gui.set_enabled(self.comic_slash, true)
+        local k = clamp((t - T.fade) / T.fade_s, 0, 1)
+        gui.set_position(self.comic_slash, v3(lerp(1200, -80, ease_out(k)), 0, 0))
+
+        -- Animated comic stripes shimmer
+        local pulse = math.sin(t * 30)
+        local wave = math.cos(t * 24)
+        gui.set_scale(self.comic_stripe_green, v3(1.0 + 0.40 * pulse, 1.0, 1.0))
+        gui.set_scale(self.comic_stripe_blue, v3(1.0 + 0.28 * wave, 1.0, 1.0))
+        gui.set_color(self.comic_stripe_green, v4(0.15, 0.90 + 0.10 * wave, 0.45, 0.92 + 0.08 * pulse))
+        gui.set_color(self.comic_stripe_blue, v4(0.12, 0.46, 0.98, 0.88 + 0.12 * pulse))
+        gui.set_color(self.comic_stripe_white, v4(1.0, 1.0, 1.0, 0.94 + 0.06 * wave))
+    end
     gui.set_color(self.fader, v4(0, 0, 0, clamp((t - T.fade) / T.fade_s, 0, 1)))
     if t >= T.ends then handoff(self, false) end
 end
