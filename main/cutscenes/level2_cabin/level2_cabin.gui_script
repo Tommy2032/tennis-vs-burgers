@@ -715,8 +715,8 @@ function init(self)
         stop_sound("fireplace")
         cs:wait(T.fade_out + T.fade_hold)
 
-        -- Show To Be Continued screen
-        show_tbc(self)
+        -- Transition to Cutscene 4: Tea & Bob's Story
+        msg.post(LOADER, "show_cutscene4")
     end)
 
     self.cs:on_skip(function(cs)

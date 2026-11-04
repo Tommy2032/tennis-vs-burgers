@@ -42,6 +42,14 @@ embedded_instances {
   "  id: \"level2_cabin_proxy\"\n"
   "  component: \"/main/cutscenes/level2_cabin/level2_cabin.collectionproxy\"\n"
   "}\n"
+  "components {\n"
+  "  id: \"cutscene4_proxy\"\n"
+  "  component: \"/main/cutscenes/cutscene4/cutscene4.collectionproxy\"\n"
+  "}\n"
+  "components {\n"
+  "  id: \"cutscene5_proxy\"\n"
+  "  component: \"/main/cutscenes/cutscene5/cutscene5.collectionproxy\"\n"
+  "}\n"
   ""
   position {
     x: 0.0

@@ -38,23 +38,23 @@ function M.create()
     s.root = new_box(vmath.vector3(CX, CY, 0), vmath.vector3(720 * 3, 1280 * 3, 0), vmath.vector4(0.97, 0.96, 0.94, 1))
     s.title = new_text(vmath.vector3(CX, 1160, 0), "", 1.8, TEXT_DARK, s.root)
 
-    local start_y = 1045
-    local step_y = 96
-    local btn_w, btn_h = 560, 78
+    local start_y = 1060
+    local step_y = 78
+    local btn_w, btn_h = 560, 66
     for i, p in ipairs(start_points.POINTS) do
         local pos = vmath.vector3(CX, start_y - (i - 1) * step_y, 0)
         local b = new_box(pos, vmath.vector3(btn_w, btn_h, 0), p.available and BTN_COLOR or BTN_OFF, s.root)
         -- children: scale with the button
-        local t = new_text(vmath.vector3(0, p.available and 0 or 10, 0), "", 1.05, p.available and TEXT_DARK or TEXT_OFF, b, true)
-        local soon = new_text(vmath.vector3(0, -22, 0), "", 0.75, TEXT_OFF, b, true)
+        local t = new_text(vmath.vector3(0, p.available and 0 or 10, 0), "", 0.95, p.available and TEXT_DARK or TEXT_OFF, b, true)
+        local soon = new_text(vmath.vector3(0, -18, 0), "", 0.70, TEXT_OFF, b, true)
         gui.set_enabled(soon, not p.available)
         s.buttons[p.id] = { node = b, text = t, soon = soon, point = p }
     end
     -- "Reset progress": back to a first launch (progression.reset), handled by the menu
-    local reset = new_box(vmath.vector3(CX, 310, 0), vmath.vector3(440, 70, 0), vmath.vector4(0.94, 0.70, 0.66, 1), s.root)
-    s.buttons.reset = { node = reset, action = "reset", text = new_text(vmath.vector3(0, 0, 0), "", 1.05, TEXT_DARK, reset, true) }
-    local back = new_box(vmath.vector3(CX, 210, 0), vmath.vector3(340, 76, 0), BTN_COLOR, s.root)
-    s.buttons.back = { node = back, text = new_text(vmath.vector3(0, 0, 0), "", 1.2, TEXT_DARK, back, true) }
+    local reset = new_box(vmath.vector3(CX, 335, 0), vmath.vector3(440, 58, 0), vmath.vector4(0.94, 0.70, 0.66, 1), s.root)
+    s.buttons.reset = { node = reset, action = "reset", text = new_text(vmath.vector3(0, 0, 0), "", 1.0, TEXT_DARK, reset, true) }
+    local back = new_box(vmath.vector3(CX, 245, 0), vmath.vector3(340, 64, 0), BTN_COLOR, s.root)
+    s.buttons.back = { node = back, text = new_text(vmath.vector3(0, 0, 0), "", 1.15, TEXT_DARK, back, true) }
 
     gui.set_enabled(s.root, false)
     return s

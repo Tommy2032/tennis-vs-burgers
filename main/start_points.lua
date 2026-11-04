@@ -33,8 +33,14 @@ M.POINTS = {
     -- 6. Катсцена 3: Прибежали в дом (хижина лесничего)
     { id = "cutscene3_cabin", label = "start_cutscene3_cabin", available = true, mode = game_mode.LEVEL2, level = 2, loader = "show_level2_cabin" },
 
-    -- 7. Свободная игра
-    { id = "free_play",       label = "start_free_play",      available = true, mode = game_mode.FREE,   level = 1, loader = "show_game" },
+    -- 7. Катсцена 4: Чай и история Боба
+    { id = "cutscene4_tea",        label = "start_cutscene4_tea",        available = true, mode = game_mode.LEVEL2, level = 2, loader = "show_cutscene4" },
+
+    -- 8. Катсцена 5: Воспоминания Боба (Начало вторжения)
+    { id = "cutscene5_flashback",  label = "start_cutscene5_flashback",  available = true, mode = game_mode.LEVEL2, level = 2, loader = "show_cutscene5" },
+
+    -- 9. Свободная игра
+    { id = "free_play",            label = "start_free_play",            available = true, mode = game_mode.FREE,   level = 1, loader = "show_game" },
 }
 
 return M

@@ -47,6 +47,10 @@ function M.is_onboarding_done() return get_field("onboarding_done") end
 function M.set_onboarding_done() set_field("onboarding_done", true) end
 function M.is_level2_cabin_done() return get_field("level2_cabin_done") end
 function M.set_level2_cabin_done() set_field("level2_cabin_done", true) end
+function M.is_cutscene4_done() return get_field("cutscene4_done") end
+function M.set_cutscene4_done() set_field("cutscene4_done", true) end
+function M.is_cutscene5_done() return get_field("cutscene5_done") end
+function M.set_cutscene5_done() set_field("cutscene5_done", true) end
 function M.best_distance() return get_field("free_best_m") end
 
 -- Record needed for a skin in metres, nil for skins that are open from the start

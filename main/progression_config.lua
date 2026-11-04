@@ -12,6 +12,8 @@ M.DEFAULTS = {
     onboarding_done   = false,   -- the first-launch hints in the main menu were shown (or skipped)
     free_best_m       = 0,       -- best distance of ONE Free Play run, metres (Story is not counted)
     level2_cabin_done = false,   -- Level 2 forester's cabin cutscene finished
+    cutscene4_done    = false,   -- Cutscene 4: Tea and Bob's story finished
+    cutscene5_done    = false,   -- Cutscene 5: Bob's flashback finished
 }
 
 -- Other save keys (not inside `progress`) that the test menu's "Reset progress" wipes. The language is kept.

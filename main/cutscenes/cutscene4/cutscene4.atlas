@@ -1,0 +1,78 @@
+images {
+  image: "/assets/cutscenes/cutscene4/c4_bg.png"
+}
+images {
+  image: "/assets/cutscenes/cutscene4/c4_legs.png"
+}
+images {
+  image: "/assets/cutscenes/cutscene4/c4_bob_body_talk.png"
+}
+images {
+  image: "/assets/cutscenes/cutscene4/c4_bob_body_serious.png"
+}
+images {
+  image: "/assets/cutscenes/cutscene4/c4_bob_body_sip.png"
+}
+images {
+  image: "/assets/cutscenes/cutscene4/c4_tom_body_listen.png"
+}
+images {
+  image: "/assets/cutscenes/cutscene4/c4_tom_body_serious.png"
+}
+images {
+  image: "/assets/cutscenes/cutscene4/c4_tom_body_sip.png"
+}
+images {
+  image: "/assets/cutscenes/cutscene4/c4_table.png"
+}
+images {
+  image: "/assets/cutscenes/cutscene4/c4_bob_arms_talk.png"
+}
+images {
+  image: "/assets/cutscenes/cutscene4/c4_bob_arms_serious.png"
+}
+images {
+  image: "/assets/cutscenes/cutscene4/c4_bob_arms_sip.png"
+}
+images {
+  image: "/assets/cutscenes/cutscene4/c4_tom_arms_listen.png"
+}
+images {
+  image: "/assets/cutscenes/cutscene4/c4_tom_arms_serious.png"
+}
+images {
+  image: "/assets/cutscenes/cutscene4/c4_tom_arms_sip.png"
+}
+images {
+  image: "/assets/cutscenes/cutscene4/c4_teapot.png"
+}
+images {
+  image: "/assets/cutscenes/cutscene4/c4_table_lantern.png"
+}
+images {
+  image: "/assets/cutscenes/cutscene4/c4_lamp_glow.png"
+}
+images {
+  image: "/assets/cutscenes/cutscene4/c4_steam_0.png"
+}
+images {
+  image: "/assets/cutscenes/cutscene4/c4_steam_1.png"
+}
+images {
+  image: "/assets/cutscenes/cutscene4/c4_steam_2.png"
+}
+images {
+  image: "/assets/cutscenes/cutscene4/c4_panel.png"
+}
+images {
+  image: "/assets/cutscenes/cutscene4/c4_grad.png"
+}
+images {
+  image: "/assets/cutscenes/cutscene4/c4_vignette.png"
+}
+images {
+  image: "/assets/cutscenes/cutscene4/c4_arrow.png"
+}
+margin: 0
+extrude_borders: 2
+inner_padding: 0

@@ -1,0 +1,16 @@
+script: "/main/cutscenes/cutscene5/cutscene5.gui_script"
+fonts {
+  name: "bold"
+  font: "/assets/fonts/bold_hp.font"
+}
+fonts {
+  name: "ui"
+  font: "/assets/fonts/ui_text.font"
+}
+textures {
+  name: "cutscene5"
+  texture: "/main/cutscenes/cutscene5/cutscene5.atlas"
+}
+material: "/builtins/materials/gui.material"
+adjust_reference: ADJUST_REFERENCE_PARENT
+max_nodes: 512

@@ -1,0 +1,655 @@
+-- main/cutscenes/cutscene4/cutscene4.gui_script
+-- Cutscene 4: "Tea & Bob's Story in the Cabin"
+-- Tom and Bob sit at a wooden table in the cabin drinking hot tea.
+-- Bob narrates: "13 ноября, как все, я собирался на работу... и думал, что это будет самый обычный день... как же я тогда ошибался."
+-- Fully redesigned to match Cutscene 1 benchmark quality, lighting, and dialogue UI.
+
+local cfg = require "main.cutscenes.cutscene4.cutscene4_config"
+local L = require "main.localization"
+
+local COL = cfg.COLORS
+local T = cfg.TIMINGS
+local LOADER = "controller:/loader#loader"
+
+local function v3(x, y, z) return vmath.vector3(x, y, z) end
+local function v4(x, y, z, w) return vmath.vector4(x, y, z, w) end
+
+-- ── Coroutine Cutscene Helper ──────────────────────────────────────────────────
+local Cutscene = {}
+Cutscene.__index = Cutscene
+
+function Cutscene.new(fn)
+    local o = { co = nil, wait_t = 0, fn = fn, done = false }
+    return setmetatable(o, Cutscene)
+end
+
+function Cutscene:play()
+    self.done = false
+    self.wait_t = 0
+    self.co = coroutine.create(self.fn)
+    self:resume()
+end
+
+function Cutscene:wait(seconds)
+    self.wait_t = seconds or 0
+    coroutine.yield()
+end
+
+function Cutscene:resume(...)
+    if not self.co or coroutine.status(self.co) == "dead" then
+        self.done = true
+        return
+    end
+    local ok, err = coroutine.resume(self.co, self, ...)
+    if not ok then
+        print("[Cutscene4 ERROR]", err)
+        self.done = true
+    end
+end
+
+function Cutscene:update(dt)
+    if self.done or not self.co then return end
+    if self.wait_t > 0 then
+        self.wait_t = self.wait_t - dt
+        if self.wait_t <= 0 then
+            self.wait_t = 0
+            self:resume()
+        end
+    end
+end
+
+function Cutscene:on_skip(fn)
+    self.skip_fn = fn
+end
+
+function Cutscene:skip()
+    if self.done then return end
+    self.done = true
+    self.co = nil
+    if self.skip_fn then self.skip_fn(self) end
+end
+
+-- ── UTF-8 Typewriter Helpers ──────────────────────────────────────────────────
+local function utf8_take(s, n)
+    if not s or n <= 0 then return "" end
+    local len = #s
+    local count = 0
+    local b = 1
+    while b <= len do
+        count = count + 1
+        local byte = string.byte(s, b)
+        local step = 1
+        if byte >= 240 then step = 4
+        elseif byte >= 224 then step = 3
+        elseif byte >= 192 then step = 2
+        end
+        b = b + step
+        if count == n then
+            return string.sub(s, 1, b - 1)
+        end
+    end
+    return s
+end
+
+local function utf8_char_at(s, n)
+    if not s or n <= 0 then return "" end
+    local len = #s
+    local count = 0
+    local b = 1
+    local char_start = nil
+    while b <= len do
+        count = count + 1
+        if count == n then char_start = b end
+        local byte = string.byte(s, b)
+        local step = 1
+        if byte >= 240 then step = 4
+        elseif byte >= 224 then step = 3
+        elseif byte >= 192 then step = 2
+        end
+        b = b + step
+        if count == n then
+            return string.sub(s, char_start, b - 1)
+        end
+    end
+    return ""
+end
+
+local function utf8_len(s)
+    if not s then return 0 end
+    local len = #s
+    local count = 0
+    local b = 1
+    while b <= len do
+        count = count + 1
+        local byte = string.byte(s, b)
+        if byte >= 240 then b = b + 4
+        elseif byte >= 224 then b = b + 3
+        elseif byte >= 192 then b = b + 2
+        else b = b + 1 end
+    end
+    return count
+end
+
+local function play_sound(name, gain)
+    local ok, res = pcall(sound.play, "sfx#snd_" .. name, { gain = gain or 1.0 })
+    return ok and res or nil
+end
+
+local function stop_sound(name)
+    pcall(sound.stop, "sfx#snd_" .. name)
+end
+
+local function set_alpha(node, a)
+    local c = gui.get_color(node)
+    c.w = a
+    gui.set_color(node, c)
+end
+
+local function show_arrow(self, on)
+    if on then
+        gui.set_color(self.arrow, v4(1, 1, 1, 1))
+        gui.animate(self.arrow, "color.w", 0.15, gui.EASING_INOUTSINE, 0.45, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+    else
+        pcall(gui.cancel_animation, self.arrow, "color.w")
+        set_alpha(self.arrow, 0)
+    end
+end
+
+-- Typewriter with instant tap-to-complete support
+local function typewrite(cs, self_ctx, full_text, speed, sfx_name)
+    show_arrow(self_ctx, false)
+    self_ctx.is_typing = true
+    self_ctx.skip_typing = false
+    local total = utf8_len(full_text)
+    if sfx_name then play_sound(sfx_name, 0.75) end
+
+    for c = 1, total do
+        if self_ctx.skip_typing then
+            gui.set_text(self_ctx.line, full_text)
+            break
+        end
+        gui.set_text(self_ctx.line, utf8_take(full_text, c))
+        local char = utf8_char_at(full_text, c)
+        if char == "." or char == "!" or char == "?" or char == "—" or char == "…" then
+            cs:wait(speed * 3.5)
+        elseif char == "," or char == ":" or char == ";" then
+            cs:wait(speed * 2.2)
+        elseif char == " " then
+            cs:wait(speed * 0.4)
+        else
+            cs:wait(speed)
+        end
+    end
+
+    if sfx_name then stop_sound(sfx_name) end
+    gui.set_text(self_ctx.line, full_text)
+    self_ctx.is_typing = false
+    self_ctx.skip_typing = false
+    show_arrow(self_ctx, true)
+end
+
+-- Wait for user tap or auto-advance
+local function wait_or_advance(cs, self_ctx, auto_wait_time)
+    self_ctx.waiting_advance = true
+    self_ctx.advanced = false
+    local t = auto_wait_time or 3.5
+    local dt_step = 0.05
+    while t > 0 and not self_ctx.advanced do
+        cs:wait(dt_step)
+        t = t - dt_step
+    end
+    self_ctx.waiting_advance = false
+    self_ctx.advanced = false
+    show_arrow(self_ctx, false)
+end
+
+local function hide_subtitles(self, fade_duration)
+    self.subtitles_visible = false
+    show_arrow(self, false)
+    if fade_duration and fade_duration > 0 then
+        gui.animate(self.panel_grp, "color.w", 0, gui.EASING_INQUAD, fade_duration, 0, function()
+            gui.set_visible(self.panel_grp, false)
+            gui.set_text(self.name, "")
+            gui.set_text(self.line, "")
+        end)
+    else
+        gui.set_visible(self.panel_grp, false)
+        set_alpha(self.panel_grp, 0)
+        gui.set_text(self.name, "")
+        gui.set_text(self.line, "")
+    end
+end
+
+-- Show subtitles with Bob's blue scheme (#3898EC / #D6EEFF) or Tom's amber scheme
+local function show_subtitles(self, speaker, is_bob, fade_duration)
+    gui.set_text(self.name, speaker or "")
+    gui.set_text(self.line, "")
+    if is_bob then
+        gui.set_color(self.plate, COL.badge_bob)
+        gui.set_color(self.name, COL.badge_bob_text)
+        gui.set_color(self.line, COL.text_bob)
+        gui.set_color(self.panel, COL.panel_bob)
+    else
+        gui.set_color(self.plate, COL.badge_tom)
+        gui.set_color(self.name, COL.badge_tom_text)
+        gui.set_color(self.line, COL.text_tom)
+        gui.set_color(self.panel, COL.panel_base)
+    end
+    show_arrow(self, false)
+    gui.set_visible(self.panel_grp, true)
+    self.subtitles_visible = true
+    local dur = fade_duration or 0.20
+    gui.animate(self.panel_grp, "color.w", 1, gui.EASING_OUTQUAD, dur)
+end
+
+-- ── Pose switching helpers ────────────────────────────────────────────────────
+local function set_bob_pose(self, pose)
+    gui.play_flipbook(self.bob_body, "c4_bob_body_" .. pose)
+    gui.play_flipbook(self.bob_arms, "c4_bob_arms_" .. pose)
+    if pose == "sip" then
+        gui.set_size(self.bob_arms, v3(280, 180, 0))
+        gui.set_position(self.bob_arms, v3(-190, -45, 0))
+    else
+        gui.set_size(self.bob_arms, v3(280, 130, 0))
+        gui.set_position(self.bob_arms, v3(-190, -70, 0))
+    end
+end
+
+local function set_tom_pose(self, pose)
+    gui.play_flipbook(self.tom_body, "c4_tom_body_" .. pose)
+    gui.play_flipbook(self.tom_arms, "c4_tom_arms_" .. pose)
+    if pose == "sip" then
+        gui.set_size(self.tom_arms, v3(280, 180, 0))
+        gui.set_position(self.tom_arms, v3(130, -45, 0))
+    else
+        gui.set_size(self.tom_arms, v3(280, 130, 0))
+        gui.set_position(self.tom_arms, v3(130, -70, 0))
+    end
+end
+
+function init(self)
+    msg.post(".", "acquire_input_focus")
+    self.time = 0
+    self.steam_timer = 0
+    self.steam_frame = 0
+    self.active = false
+    self.in_tbc = false
+    self.is_typing = false
+    self.skip_typing = false
+    self.waiting_advance = false
+    self.advanced = false
+
+    -- Screen Root & Letterbox Filler
+    self.root = gui.new_box_node(v3(360, 640, 0), v3(720, 1280, 0))
+    gui.set_color(self.root, v4(0, 0, 0, 0))
+    gui.set_adjust_mode(self.root, gui.ADJUST_FIT)
+    gui.set_visible(self.root, false)
+
+    self.bg_filler = gui.new_box_node(v3(0, 0, 0), v3(2400, 2400, 0))
+    gui.set_color(self.bg_filler, v4(0.06, 0.04, 0.03, 1))
+    gui.set_parent(self.bg_filler, self.root, false)
+
+    -- Dynamic Camera Stage Container (controls zoom, pan, and framing)
+    self.cam = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
+    gui.set_color(self.cam, v4(0, 0, 0, 0))
+    gui.set_parent(self.cam, self.root, false)
+
+    -- 1. Cozy Cabin Background (walls, starry night window, hearth on left, shelf, chairs)
+    self.bg = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
+    gui.set_texture(self.bg, "cutscene4")
+    gui.play_flipbook(self.bg, "c4_bg")
+    gui.set_parent(self.bg, self.cam, false)
+
+    -- 2. Legs under the table in ambient shadow
+    self.legs = gui.new_box_node(v3(0, -240, 0), v3(720, 280, 0))
+    gui.set_texture(self.legs, "cutscene4")
+    gui.play_flipbook(self.legs, "c4_legs")
+    gui.set_parent(self.legs, self.cam, false)
+
+    -- 3. Characters' Bodies (Heads & Torsos - seated behind the tabletop)
+    -- Bob's Body (left side, center x = 170 -> Defold x = -190)
+    self.bob_body = gui.new_box_node(v3(-190, 60, 0), v3(260, 280, 0))
+    gui.set_texture(self.bob_body, "cutscene4")
+    gui.play_flipbook(self.bob_body, "c4_bob_body_talk")
+    gui.set_parent(self.bob_body, self.cam, false)
+
+    -- Tom's Body (right side, center x = 490 -> Defold x = +130)
+    self.tom_body = gui.new_box_node(v3(130, 60, 0), v3(260, 280, 0))
+    gui.set_texture(self.tom_body, "cutscene4")
+    gui.play_flipbook(self.tom_body, "c4_tom_body_listen")
+    gui.set_parent(self.tom_body, self.cam, false)
+
+    -- 4. Timber Dining Table (in front of torsos, covering lower waists)
+    self.table = gui.new_box_node(v3(0, -220, 0), v3(720, 400, 0))
+    gui.set_texture(self.table, "cutscene4")
+    gui.play_flipbook(self.table, "c4_table")
+    gui.set_parent(self.table, self.cam, false)
+
+    -- 5. Characters' Arms resting ON TOP of the table
+    self.bob_arms = gui.new_box_node(v3(-190, -70, 0), v3(280, 130, 0))
+    gui.set_texture(self.bob_arms, "cutscene4")
+    gui.play_flipbook(self.bob_arms, "c4_bob_arms_talk")
+    gui.set_parent(self.bob_arms, self.cam, false)
+
+    self.tom_arms = gui.new_box_node(v3(130, -70, 0), v3(280, 130, 0))
+    gui.set_texture(self.tom_arms, "cutscene4")
+    gui.play_flipbook(self.tom_arms, "c4_tom_arms_listen")
+    gui.set_parent(self.tom_arms, self.cam, false)
+
+    -- 6. Tabletop Props (Lantern, Teapot, Steam - sit cleanly between characters)
+    self.lamp_glow = gui.new_box_node(v3(10, -40, 0), v3(280, 280, 0))
+    gui.set_texture(self.lamp_glow, "cutscene4")
+    gui.play_flipbook(self.lamp_glow, "c4_lamp_glow")
+    gui.set_parent(self.lamp_glow, self.cam, false)
+
+    self.lantern = gui.new_box_node(v3(10, -40, 0), v3(70, 120, 0))
+    gui.set_texture(self.lantern, "cutscene4")
+    gui.play_flipbook(self.lantern, "c4_table_lantern")
+    gui.set_parent(self.lantern, self.cam, false)
+
+    self.teapot = gui.new_box_node(v3(-65, -44, 0), v3(100, 85, 0))
+    gui.set_texture(self.teapot, "cutscene4")
+    gui.play_flipbook(self.teapot, "c4_teapot")
+    gui.set_parent(self.teapot, self.cam, false)
+
+    self.steam_pot = gui.new_box_node(v3(-55, 29, 0), v3(70, 100, 0))
+    gui.set_texture(self.steam_pot, "cutscene4")
+    gui.play_flipbook(self.steam_pot, "c4_steam_0")
+    gui.set_parent(self.steam_pot, self.cam, false)
+
+    self.steam_bob = gui.new_box_node(v3(-190, -35, 0), v3(60, 80, 0))
+    gui.set_texture(self.steam_bob, "cutscene4")
+    gui.play_flipbook(self.steam_bob, "c4_steam_1")
+    gui.set_parent(self.steam_bob, self.cam, false)
+
+    self.steam_tom = gui.new_box_node(v3(130, -35, 0), v3(60, 80, 0))
+    gui.set_texture(self.steam_tom, "cutscene4")
+    gui.play_flipbook(self.steam_tom, "c4_steam_2")
+    gui.set_parent(self.steam_tom, self.cam, false)
+
+    -- 7. Atmospheric Corner Vignette
+    self.vignette = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
+    gui.set_texture(self.vignette, "cutscene4")
+    gui.play_flipbook(self.vignette, "c4_vignette")
+    gui.set_color(self.vignette, COL.vignette)
+    gui.set_parent(self.vignette, self.cam, false)
+
+    -- ── 8. UI Dialogue Box (Cutscene 1 Benchmark Standard) ──────────────────
+    self.panel_grp = gui.new_box_node(v3(0, -470, 0), v3(720, 200, 0))
+    gui.set_color(self.panel_grp, v4(0, 0, 0, 0))
+    gui.set_parent(self.panel_grp, self.root, false)
+    gui.set_inherit_alpha(self.panel_grp, false)
+
+    -- Under-panel dark gradient for perfect readability
+    self.panel_grad = gui.new_box_node(v3(0, -30, 0), v3(760, 260, 0))
+    gui.set_texture(self.panel_grad, "cutscene4")
+    gui.play_flipbook(self.panel_grad, "c4_grad")
+    gui.set_color(self.panel_grad, COL.panel_grad)
+    gui.set_parent(self.panel_grad, self.panel_grp, false)
+    gui.set_inherit_alpha(self.panel_grad, true)
+
+    -- Rounded 9-slice dark dialogue panel
+    self.panel = gui.new_box_node(v3(0, 0, 0), v3(660, 148, 0))
+    gui.set_texture(self.panel, "cutscene4")
+    gui.play_flipbook(self.panel, "c4_panel")
+    gui.set_slice9(self.panel, v4(16, 16, 16, 16))
+    gui.set_color(self.panel, COL.panel_bob)
+    gui.set_parent(self.panel, self.panel_grp, false)
+    gui.set_inherit_alpha(self.panel, true)
+
+    -- Name Badge Plate overlapping top border (Cutscene 1 style)
+    self.plate = gui.new_box_node(v3(-230, 74, 0), v3(120, 36, 0))
+    gui.set_texture(self.plate, "cutscene4")
+    gui.play_flipbook(self.plate, "c4_panel")
+    gui.set_slice9(self.plate, v4(12, 12, 12, 12))
+    gui.set_color(self.plate, COL.badge_bob)
+    gui.set_pivot(self.plate, gui.PIVOT_CENTER)
+    gui.set_parent(self.plate, self.panel_grp, false)
+    gui.set_inherit_alpha(self.plate, true)
+
+    -- Speaker Name text inside badge plate
+    self.name = gui.new_text_node(v3(-230, 74, 0), "")
+    gui.set_font(self.name, "bold")
+    gui.set_scale(self.name, v3(0.50, 0.50, 1))
+    gui.set_color(self.name, COL.badge_bob_text)
+    gui.set_pivot(self.name, gui.PIVOT_CENTER)
+    gui.set_outline(self.name, v4(0, 0, 0, 0))
+    gui.set_shadow(self.name, v4(0, 0, 0, 0))
+    gui.set_parent(self.name, self.panel_grp, false)
+    gui.set_inherit_alpha(self.name, true)
+
+    -- Main Dialogue Line (Scale 0.42, on-screen width 580px = 1380 * 0.42, line_break = true)
+    self.line = gui.new_text_node(v3(-298, 38, 0), "")
+    gui.set_font(self.line, "bold")
+    gui.set_scale(self.line, v3(0.42, 0.42, 1))
+    gui.set_color(self.line, COL.text_bob)
+    gui.set_size(self.line, v3(1380, 300, 0))
+    gui.set_pivot(self.line, gui.PIVOT_NW)
+    gui.set_line_break(self.line, true)
+    gui.set_leading(self.line, 1.15)
+    gui.set_outline(self.line, COL.text_outline)
+    gui.set_shadow(self.line, COL.text_shadow)
+    gui.set_parent(self.line, self.panel_grp, false)
+    gui.set_inherit_alpha(self.line, true)
+
+    -- Blinking Continuation Arrow (white triangle ▼ in bottom-right)
+    self.arrow = gui.new_box_node(v3(285, -42, 0), v3(24, 16, 0))
+    gui.set_texture(self.arrow, "cutscene4")
+    gui.play_flipbook(self.arrow, "c4_arrow")
+    gui.set_color(self.arrow, v4(1, 1, 1, 0))
+    gui.set_parent(self.arrow, self.panel_grp, false)
+    gui.set_inherit_alpha(self.arrow, true)
+
+    hide_subtitles(self, 0)
+
+    -- 9. Skip Hint
+    self.skip_hint = gui.new_text_node(v3(0, 580, 0), L.t("story_skip_hint") or "Нажми, чтобы пропустить")
+    gui.set_font(self.skip_hint, "ui")
+    gui.set_scale(self.skip_hint, v3(0.60, 0.60, 1))
+    gui.set_color(self.skip_hint, v4(1, 1, 1, 0))
+    gui.set_parent(self.skip_hint, self.root, false)
+
+    -- 10. Fullscreen Fader
+    self.fader = gui.new_box_node(v3(0, 0, 0), v3(2400, 2400, 0))
+    gui.set_color(self.fader, v4(0, 0, 0, 1))
+    gui.set_parent(self.fader, self.root, false)
+
+    -- 11. "To Be Continued" End Screen Nodes
+    self.tbc_group = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
+    gui.set_enabled(self.tbc_group, false)
+    gui.set_color(self.tbc_group, v4(0, 0, 0, 0))
+    gui.set_parent(self.tbc_group, self.root, false)
+
+    self.tbc_title = gui.new_text_node(v3(0, 130, 0), L.t("l4_tbc_title") or "TO BE CONTINUED")
+    gui.set_font(self.tbc_title, "bold")
+    gui.set_scale(self.tbc_title, v3(1.10, 1.10, 1))
+    gui.set_color(self.tbc_title, COL.gold)
+    gui.set_parent(self.tbc_title, self.tbc_group, false)
+
+    self.tbc_sub = gui.new_text_node(v3(0, 65, 0), L.t("l4_tbc_sub") or "Chapter 3 coming soon")
+    gui.set_font(self.tbc_sub, "ui")
+    gui.set_scale(self.tbc_sub, v3(0.68, 0.68, 1))
+    gui.set_color(self.tbc_sub, COL.text_sub)
+    gui.set_parent(self.tbc_sub, self.tbc_group, false)
+
+    -- Menu Button
+    self.btn_menu = gui.new_box_node(v3(0, -70, 0), v3(220, 60, 0))
+    gui.set_color(self.btn_menu, v4(0.18, 0.22, 0.32, 1))
+    gui.set_parent(self.btn_menu, self.tbc_group, false)
+
+    self.btn_menu_text = gui.new_text_node(v3(0, 0, 0), L.t("l2cabin_btn_menu") or "MENU")
+    gui.set_font(self.btn_menu_text, "bold")
+    gui.set_scale(self.btn_menu_text, v3(0.75, 0.75, 1))
+    gui.set_color(self.btn_menu_text, COL.white)
+    gui.set_parent(self.btn_menu_text, self.btn_menu, false)
+
+    -- ── Directed Cutscene Sequence ──────────────────────────────────────────
+    self.cs = Cutscene.new(function(cs)
+        -- Start: Fade in from black, ambient fireplace warmth
+        play_sound("fireplace", 0.45)
+        gui.animate(self.fader, "color.w", 0, gui.EASING_OUTQUAD, T.fade_in)
+        gui.animate(self.skip_hint, "color.w", 0.40, gui.EASING_OUTQUAD, 1.0)
+        cs:wait(T.fade_in + T.intro_pause)
+
+        -- Beat 1: Tom takes a soothing sip of hot tea
+        set_tom_pose(self, "sip")
+        cs:wait(0.35)
+        play_sound("sip", 0.80)
+        cs:wait(T.tom_sip)
+
+        -- Tom sets mug down on wood table
+        set_tom_pose(self, "listen")
+        play_sound("clink", 0.50)
+        cs:wait(T.mug_down + T.bob_start_pause)
+
+        -- Beat 2: Bob begins his story (Paginated Step 1)
+        set_bob_pose(self, "talk")
+        show_subtitles(self, L.t("l4_speaker_bob") or "БОБ", true, 0.20)
+        local line1a = L.t("l4_line_1a") or "13 ноября, как все, я собирался на работу..."
+        typewrite(cs, self, line1a, T.line1a_type_speed, "bob_talk")
+        wait_or_advance(cs, self, T.line1a_auto_wait)
+
+        -- Beat 3: Bob continues his story (Paginated Step 2)
+        local line1b = L.t("l4_line_1b") or "...и думал, что это будет самый обычный день."
+        typewrite(cs, self, line1b, T.line1b_type_speed, "bob_talk")
+        wait_or_advance(cs, self, T.line1b_auto_wait)
+
+        hide_subtitles(self, 0.25)
+        cs:wait(0.30)
+
+        -- Beat 4: The Dramatic Turn & Revelation
+        -- Camera pushes in closer on Bob, sound stinger
+        play_sound("stinger", 0.85)
+        gui.animate(self.cam, "scale", v3(T.shift_scale, T.shift_scale, 1), gui.EASING_INOUTQUAD, T.shift_zoom)
+        gui.animate(self.cam, "position.x", T.shift_pan_x, gui.EASING_INOUTQUAD, T.shift_zoom)
+        gui.animate(self.cam, "position.y", T.shift_pan_y, gui.EASING_INOUTQUAD, T.shift_zoom)
+
+        -- Expressions turn somber and weathered; Tom looks on attentively
+        set_bob_pose(self, "serious")
+        set_tom_pose(self, "serious")
+        cs:wait(T.shift_pause)
+
+        -- Beat 5: Bob's Final Line (Paginated Step 3)
+        show_subtitles(self, L.t("l4_speaker_bob") or "БОБ", true, 0.20)
+        local line2 = L.t("l4_line_2") or "...как же я тогда ошибался."
+        typewrite(cs, self, line2, T.line2_type_speed, "bob_talk")
+        wait_or_advance(cs, self, T.line2_auto_wait)
+
+        hide_subtitles(self, 0.35)
+        cs:wait(0.35)
+
+        -- Beat 6: Fade to Black & Outro
+        gui.animate(self.fader, "color.w", 1, gui.EASING_INOUTQUAD, T.fade_out)
+        stop_sound("fireplace")
+        cs:wait(T.fade_out + T.fade_hold)
+
+        show_tbc(self)
+    end)
+
+    self.cs:on_skip(function(cs)
+        stop_sound("fireplace")
+        stop_sound("bob_talk")
+        stop_sound("sip")
+        stop_sound("clink")
+        stop_sound("stinger")
+        hide_subtitles(self, 0)
+        gui.animate(self.fader, "color.w", 1, gui.EASING_OUTQUAD, T.skip_fade, 0, function()
+            show_tbc(self)
+        end)
+    end)
+
+    -- Auto-play on scene init
+    self.active = true
+    gui.set_visible(self.root, true)
+    self.cs:play()
+end
+
+function show_tbc(self)
+    self.in_tbc = true
+    hide_subtitles(self, 0)
+    gui.set_visible(self.skip_hint, false)
+    gui.set_enabled(self.tbc_group, true)
+    set_alpha(self.tbc_group, 0)
+    gui.animate(self.tbc_group, "color.w", 1, gui.EASING_OUTQUAD, T.tbc_fade_in)
+
+    -- Save progress: Cutscene 4 finished!
+    pcall(function()
+        local save_file = sys.get_save_file("scroll_to_fit", "save")
+        local data = sys.load(save_file) or {}
+        local p = data.progress or {}
+        p.cutscene4_done = true
+        p.level2_cabin_done = true
+        p.level2_done = true
+        data.progress = p
+        sys.save(save_file, data)
+        print("[Cutscene4] Progress saved: cutscene4_done = true")
+    end)
+end
+
+function update(self, dt)
+    self.time = self.time + dt
+    if self.cs then self.cs:update(dt) end
+
+    -- Animated rising steam puffs
+    self.steam_timer = self.steam_timer + dt
+    if self.steam_timer >= 0.22 then
+        self.steam_timer = 0
+        self.steam_frame = (self.steam_frame + 1) % 3
+        gui.play_flipbook(self.steam_pot, "c4_steam_" .. self.steam_frame)
+        gui.play_flipbook(self.steam_bob, "c4_steam_" .. ((self.steam_frame + 1) % 3))
+        gui.play_flipbook(self.steam_tom, "c4_steam_" .. ((self.steam_frame + 2) % 3))
+    end
+
+    -- Gentle warm kerosene lamp flicker
+    if self.lamp_glow and not self.in_tbc then
+        local flicker = 1.0 + 0.04 * math.sin(self.time * 7) + 0.02 * math.cos(self.time * 11)
+        gui.set_scale(self.lamp_glow, v3(flicker, flicker, 1))
+        local alpha = 0.85 + 0.15 * math.sin(self.time * 5)
+        gui.set_color(self.lamp_glow, v4(1.0, 0.85, 0.45, alpha))
+    end
+end
+
+function on_input(self, action_id, action)
+    if not self.active then return false end
+    if action_id == hash("touch") and action.pressed then
+        if self.in_tbc then
+            -- Click Menu button
+            if gui.pick_node(self.btn_menu, action.x, action.y) then
+                gui.animate(self.btn_menu, "scale", v3(0.92, 0.92, 1), gui.EASING_OUTQUAD, 0.08, 0, function()
+                    stop_sound("fireplace")
+                    msg.post(LOADER, "show_menu")
+                end)
+                return true
+            end
+        else
+            -- Check if user clicked skip area at the top of the screen (top 12%)
+            if action.y > 1120 then
+                if self.cs and not self.cs.done then
+                    self.cs:skip()
+                    return true
+                end
+            end
+
+            -- Tap during typewriter: fast-forward line
+            if self.is_typing then
+                self.skip_typing = true
+                return true
+            end
+
+            -- Tap while waiting with pulsing arrow: advance immediately
+            if self.waiting_advance then
+                self.advanced = true
+                return true
+            end
+        end
+    end
+    return false
+end
+
+function final(self)
+    stop_sound("fireplace")
+    stop_sound("bob_talk")
+    stop_sound("sip")
+    stop_sound("clink")
+    stop_sound("stinger")
+end
