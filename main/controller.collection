@@ -46,10 +46,6 @@ embedded_instances {
   "  id: \"cutscene4_proxy\"\n"
   "  component: \"/main/cutscenes/cutscene4/cutscene4.collectionproxy\"\n"
   "}\n"
-  "components {\n"
-  "  id: \"cutscene5_proxy\"\n"
-  "  component: \"/main/cutscenes/cutscene5/cutscene5.collectionproxy\"\n"
-  "}\n"
   ""
   position {
     x: 0.0

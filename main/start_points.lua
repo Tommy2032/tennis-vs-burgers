@@ -37,7 +37,7 @@ M.POINTS = {
     { id = "cutscene4_tea",        label = "start_cutscene4_tea",        available = true, mode = game_mode.LEVEL2, level = 2, loader = "show_cutscene4" },
 
     -- 8. Катсцена 5: Воспоминания Боба (Начало вторжения)
-    { id = "cutscene5_flashback",  label = "start_cutscene5_flashback",  available = true, mode = game_mode.LEVEL2, level = 2, loader = "show_cutscene5" },
+    { id = "cutscene5_flashback",  label = "start_cutscene5_flashback",  available = false, mode = game_mode.LEVEL2, level = 2, loader = "show_cutscene5" },
 
     -- 9. Свободная игра
     { id = "free_play",            label = "start_free_play",            available = true, mode = game_mode.FREE,   level = 1, loader = "show_game" },
