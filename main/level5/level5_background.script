@@ -2,7 +2,7 @@
 -- Seamless vertical scroller for the Urban Street background (720x1280) in Level 5 ("Bob's Memories").
 -- Automatically wraps 3 tiles without gaps.
 
-go.property("scroll_speed", 52.0)
+go.property("scroll_speed", 110.0)
 
 local TILE_H = 1280.0
 local TILES = { "/bg1", "/bg2", "/bg3" }

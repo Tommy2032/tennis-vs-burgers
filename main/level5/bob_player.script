@@ -91,7 +91,7 @@ function update(self, dt)
     -- Fast, snappy horizontal movement towards target X
     local pos = go.get_position()
     local dx = self.target_x - pos.x
-    local speed = 20.0
+    local speed = 25.0
     pos.x = pos.x + dx * math.min(1.0, speed * dt)
 
     -- Clamp to bounds
@@ -149,29 +149,6 @@ function on_message(self, message_id, message, sender)
         if other_group == hash("enemy") then
             trigger_defeat(self)
             return
-        elseif other_group == hash("obstacle") then
-            -- Shove Bob back slightly upon bumping into debris
-            local p = go.get_position()
-            p.y = math.max(220, p.y - 15)
-            go.set_position(p)
-            go.cancel_animations(".", "position.y")
-            go.animate(".", "position.y", go.PLAYBACK_ONCE_FORWARD, BASE_Y, go.EASING_OUTQUAD, 0.3)
-            return
-        end
-        return
-    end
-
-    if message_id == hash("contact_point_response") then
-        if self.is_dead or self.is_won then return end
-        local other_group = message.other_group or message.group
-        if other_group == hash("obstacle") then
-            if message.normal and message.normal.y < -0.1 then
-                local p = go.get_position()
-                p.y = math.max(220, p.y - 12)
-                go.set_position(p)
-                go.cancel_animations(".", "position.y")
-                go.animate(".", "position.y", go.PLAYBACK_ONCE_FORWARD, BASE_Y, go.EASING_OUTQUAD, 0.35)
-            end
         end
         return
     end
@@ -209,7 +186,7 @@ function on_input(self, action_id, action)
             -- Dragging
             if self.touch_active and self.last_touch_x then
                 local dx = action.x - self.last_touch_x
-                self.target_x = math.max(MIN_X, math.min(MAX_X, self.target_x + dx * 1.45))
+                self.target_x = math.max(MIN_X, math.min(MAX_X, self.target_x + dx * 1.85))
                 self.last_touch_x = action.x
             end
         end

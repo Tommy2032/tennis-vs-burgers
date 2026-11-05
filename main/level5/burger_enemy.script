@@ -1,19 +1,17 @@
 -- burger_enemy.script
--- Running burger enemy in Level 5 ("Bob's Memories").
--- Spawns at the top of the road, runs in dense zombie-like horde towards Bob.
--- When hitting obstacles (debris), slows down and steers around them, creating chokepoints.
+-- Running fast-food enemy in Level 5 ("Bob's Memories").
+-- Spawns at the top of the road, charges down in dense zombie-like horde towards Bob.
+-- Fries can sprint and weave; Pizza acts as a heavy tank with 2 HP; Burgers swarm in numbers.
 
-go.property("speed", 135.0)
+go.property("speed", 240.0)
 go.property("hp", 1.0)
 go.property("wobble_angle", 14.0)
+go.property("lateral_speed", 0.0)
 
 local SPLAT_FACTORY = "#splat_factory"
-local ROAD_SPEED = 52.0
 
 function init(self)
     self.is_dead = false
-    self.slow_timer = 0.0
-    self.steer_vx = 0.0
 
     -- Start running flipbook if not already playing default animation
     pcall(function()
@@ -25,10 +23,10 @@ function init(self)
 
     -- Aggressive running wobble
     go.set(".", "euler.z", -self.wobble_angle)
-    go.animate(".", "euler.z", go.PLAYBACK_LOOP_PINGPONG, self.wobble_angle, go.EASING_INOUTQUAD, 0.12)
+    go.animate(".", "euler.z", go.PLAYBACK_LOOP_PINGPONG, self.wobble_angle, go.EASING_INOUTQUAD, 0.11)
 
     -- Stomping squash & stretch
-    go.animate("#sprite", "scale", go.PLAYBACK_LOOP_PINGPONG, vmath.vector3(1.08, 0.92, 1.0), go.EASING_INOUTSINE, 0.10)
+    go.animate("#sprite", "scale", go.PLAYBACK_LOOP_PINGPONG, vmath.vector3(1.08, 0.92, 1.0), go.EASING_INOUTSINE, 0.09)
 end
 
 local function destroy_burger(self)
@@ -40,7 +38,7 @@ local function destroy_burger(self)
         msg.post("#collisionobject", "disable")
     end)
 
-    -- Spawn burger explosion / crumbs burst
+    -- Spawn enemy explosion / splat effect
     pcall(function()
         factory.create(SPLAT_FACTORY, pos)
     end)
@@ -53,23 +51,49 @@ local function destroy_burger(self)
     go.delete()
 end
 
+local function take_damage(self, amount)
+    if self.is_dead then return end
+    self.hp = self.hp - (amount or 1)
+    if self.hp <= 0 then
+        destroy_burger(self)
+    else
+        -- Tanky hit reaction: flash bright red and slight knockback
+        pcall(function()
+            go.set("#sprite", "tint", vmath.vector4(1.0, 0.25, 0.25, 1.0))
+            timer.delay(0.08, false, function()
+                pcall(function()
+                    go.set("#sprite", "tint", vmath.vector4(1.0, 1.0, 1.0, 1.0))
+                end)
+            end)
+        end)
+        local pos = go.get_position()
+        pos.y = pos.y + 22.0
+        go.set_position(pos)
+    end
+end
+
 function update(self, dt)
     if self.is_dead then return end
 
     local pos = go.get_position()
 
-    if self.slow_timer > 0 then
-        self.slow_timer = self.slow_timer - dt
-        -- Stuck behind obstacle: held back at road scroll speed
-        pos.y = pos.y - ROAD_SPEED * dt
-        -- Squeeze sideways around the obstacle into the chokepoint
-        pos.x = pos.x + self.steer_vx * dt
-    else
-        pos.y = pos.y - self.speed * dt
+    -- Move forward towards Bob
+    pos.y = pos.y - self.speed * dt
+
+    -- Agile lateral drift / zig-zag (e.g. for sprinting fries)
+    if self.lateral_speed ~= 0.0 then
+        pos.x = pos.x + self.lateral_speed * dt
+        if pos.x < 110.0 then
+            pos.x = 110.0
+            self.lateral_speed = math.abs(self.lateral_speed)
+        elseif pos.x > 610.0 then
+            pos.x = 610.0
+            self.lateral_speed = -math.abs(self.lateral_speed)
+        end
     end
 
-    -- Keep burgers within road boundaries
-    pos.x = math.max(75, math.min(645, pos.x))
+    -- Keep enemies within road boundaries
+    pos.x = math.max(75.0, math.min(645.0, pos.x))
     go.set_position(pos)
 
     -- Past bottom of screen
@@ -83,38 +107,16 @@ function on_message(self, message_id, message, sender)
     if self.is_dead then return end
 
     if message_id == hash("hit_by_cork") or message_id == hash("hit") then
-        self.hp = self.hp - (message.damage or 1)
-        if self.hp <= 0 then
-            destroy_burger(self)
-        end
+        take_damage(self, message.damage or 1)
         return
     end
 
     if message_id == hash("collision_response") or message_id == hash("trigger_response") then
         local other_group = message.other_group or message.group
-        if other_group == hash("projectile") then
-            destroy_burger(self)
-        elseif other_group == hash("player") then
+        if other_group == hash("player") then
             pcall(function()
                 msg.post(message.other_id, "burger_contact", { enemy = go.get_id() })
             end)
-        elseif other_group == hash("obstacle") then
-            self.slow_timer = 0.35
-            local other_pos = go.get_position(message.other_id)
-            local my_pos = go.get_position()
-            local dir = (my_pos.x >= other_pos.x) and 1 or -1
-            self.steer_vx = dir * 75.0
-        end
-        return
-    end
-
-    if message_id == hash("contact_point_response") then
-        local other_group = message.other_group or message.group
-        if other_group == hash("obstacle") then
-            self.slow_timer = 0.35
-            if message.normal and math.abs(message.normal.x) > 0.05 then
-                self.steer_vx = (message.normal.x > 0 and 1 or -1) * 75.0
-            end
         end
         return
     end

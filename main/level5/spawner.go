@@ -20,9 +20,3 @@ embedded_components {
   data: "prototype: \"/main/level5/pizza_enemy.go\"\n"
   ""
 }
-embedded_components {
-  id: "debris_factory"
-  type: "factory"
-  data: "prototype: \"/main/level5/debris.go\"\n"
-  ""
-}
