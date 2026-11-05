@@ -9,6 +9,18 @@ embedded_components {
   ""
 }
 embedded_components {
+  id: "fries_factory"
+  type: "factory"
+  data: "prototype: \"/main/level5/fries_enemy.go\"\n"
+  ""
+}
+embedded_components {
+  id: "pizza_factory"
+  type: "factory"
+  data: "prototype: \"/main/level5/pizza_enemy.go\"\n"
+  ""
+}
+embedded_components {
   id: "debris_factory"
   type: "factory"
   data: "prototype: \"/main/level5/debris.go\"\n"

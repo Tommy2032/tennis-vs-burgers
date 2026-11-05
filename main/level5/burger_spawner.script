@@ -1,12 +1,13 @@
 -- burger_spawner.script
--- Generates massive HORDE waves of burger enemies and tactical URBAN DEBRIS chokepoints
--- in Level 5 ("Bob's Memories").
--- Designed for "zombie shooter mobile ad" dynamics: slow creeping march against thick waves of enemies.
+-- Generates massive HORDE waves of fast-food enemies (Burgers, French Fries, Pizza)
+-- and tactical URBAN DEBRIS chokepoints in Level 5 ("Bob's Memories").
 
 local lanes = require "main.lanes"
 local visual = require "main.visual_config"
 
 local BURGER_FACTORY = "#burger_factory"
+local FRIES_FACTORY  = "#fries_factory"
+local PIZZA_FACTORY  = "#pizza_factory"
 local DEBRIS_FACTORY = "#debris_factory"
 
 local SPAWN_Y = 1360
@@ -37,10 +38,21 @@ function init(self)
     self.wave_count = 0
 end
 
-local function spawn_burger_at(x, y, speed)
+local function spawn_enemy_at(kind, x, y, speed)
+    local factory_id = BURGER_FACTORY
+    local spd = speed or 145.0
+
+    if kind == "fries" then
+        factory_id = FRIES_FACTORY
+        spd = (speed or 145.0) * 1.15 -- Fries are fast, nimble swarmers
+    elseif kind == "pizza" then
+        factory_id = PIZZA_FACTORY
+        spd = (speed or 145.0) * 0.92 -- Pizza is bulky, heavy roller
+    end
+
     local pos = vmath.vector3(x, y, 0.3)
     pcall(function()
-        factory.create(BURGER_FACTORY, pos, nil, { speed = speed or 145.0 })
+        factory.create(factory_id, pos, nil, { speed = spd })
     end)
 end
 
@@ -51,61 +63,75 @@ local function spawn_debris_at(x, y, scroll_speed)
     end)
 end
 
+local function random_enemy_kind()
+    local r = math.random()
+    if r < 0.40 then
+        return "burger"
+    elseif r < 0.75 then
+        return "fries"
+    else
+        return "pizza"
+    end
+end
+
 local function spawn_horde_wave(self, formation_type, base_speed)
     local y_base = SPAWN_Y
 
     if formation_type == 1 then
-        -- Formation 1: Broad Double Wall of Burgers (10 enemies in 2 staggered ranks)
+        -- Formation 1: Broad Double Wall (Front rank Fries/Burgers, rear rank Pizzas/Burgers)
         for i = 1, 5 do
             local x1 = 125 + (i - 1) * 115 + (math.random() * 2 - 1) * 12
             local y1 = y_base + (math.random() * 2 - 1) * 14
-            spawn_burger_at(x1, y1, base_speed + math.random(-6, 6))
+            local k1 = (i % 2 == 1) and "fries" or "burger"
+            spawn_enemy_at(k1, x1, y1, base_speed + math.random(-6, 6))
 
             local x2 = 175 + (i - 1) * 115 + (math.random() * 2 - 1) * 12
-            local y2 = y_base + 50 + (math.random() * 2 - 1) * 14
-            spawn_burger_at(x2, y2, base_speed + math.random(-6, 6))
+            local y2 = y_base + 52 + (math.random() * 2 - 1) * 14
+            local k2 = (i % 2 == 1) and "pizza" or "burger"
+            spawn_enemy_at(k2, x2, y2, base_speed + math.random(-6, 6))
         end
 
     elseif formation_type == 2 then
-        -- Formation 2: Giant V-Shaped Wedge (9 burgers in an arrowhead spearhead)
+        -- Formation 2: Giant V-Shaped Wedge (Heavy Pizza leading apex, Fries & Burgers on wings)
         local apex_x = (math.random() < 0.5) and 310 or 410
         local offsets = {
-            { 0, 0 },
-            { -55, 38 }, { 55, 38 },
-            { -110, 76 }, { 110, 76 },
-            { -165, 114 }, { 165, 114 },
-            { -220, 152 }, { 220, 152 }
+            { 0, 0, "pizza" },
+            { -55, 38, "fries" }, { 55, 38, "fries" },
+            { -110, 76, "burger" }, { 110, 76, "burger" },
+            { -165, 114, "fries" }, { 165, 114, "fries" },
+            { -220, 152, "pizza" }, { 220, 152, "pizza" }
         }
         for _, off in ipairs(offsets) do
             local x = apex_x + off[1] + (math.random() * 2 - 1) * 10
             local y = y_base + off[2] + (math.random() * 2 - 1) * 8
             x = math.max(85, math.min(635, x))
-            spawn_burger_at(x, y, base_speed + math.random(-8, 8))
+            spawn_enemy_at(off[3], x, y, base_speed + math.random(-8, 8))
         end
 
     elseif formation_type == 3 then
-        -- Formation 3: Dense Flank Columns (10 burgers in 2 dense columns)
+        -- Formation 3: Dense Flank Columns (Fast Fries rushing down one side, Pizza/Burger down the other)
         local l_a = (math.random() < 0.5) and SPAWN_LANES[1] or SPAWN_LANES[2]
         local l_b = (l_a == SPAWN_LANES[1]) and SPAWN_LANES[3] or SPAWN_LANES[4]
         for i = 1, 5 do
             local x1 = lanes.center(l_a) + (math.random() * 2 - 1) * 24
             local y1 = y_base + (i - 1) * 36 + (math.random() * 2 - 1) * 8
-            spawn_burger_at(x1, y1, base_speed + math.random(-8, 8))
+            spawn_enemy_at("fries", x1, y1, base_speed + math.random(-8, 8))
 
             local x2 = lanes.center(l_b) + (math.random() * 2 - 1) * 24
             local y2 = y_base + (i - 1) * 36 + (math.random() * 2 - 1) * 8
-            spawn_burger_at(x2, y2, base_speed + math.random(-8, 8))
+            local k2 = (i % 2 == 1) and "pizza" or "burger"
+            spawn_enemy_at(k2, x2, y2, base_speed + math.random(-8, 8))
         end
 
     else
-        -- Formation 4: Chaotic Mass Inrush (10-12 burgers swarming across the road)
+        -- Formation 4: Chaotic Fast-Food Inrush (10-12 enemies: burgers, fries, pizzas swarming all lanes)
         local count = math.random(10, 12)
         for i = 1, count do
             local lane = SPAWN_LANES[math.random(#SPAWN_LANES)]
             local x = lanes.center(lane) + (math.random() * 2 - 1) * 44
             local y = y_base + math.random(0, 120)
             x = math.max(85, math.min(635, x))
-            spawn_burger_at(x, y, base_speed + math.random(-12, 12))
+            spawn_enemy_at(random_enemy_kind(), x, y, base_speed + math.random(-12, 12))
         end
     end
 end
@@ -118,35 +144,34 @@ function update(self, dt)
     end
 
     -- 1. Dynamic Horde Tuning based on 320m distance progression
-    local interval, burger_speed
+    local interval, base_speed
     if self.distance < 60 then
         interval = 0.95
-        burger_speed = 145.0
+        base_speed = 145.0
     elseif self.distance < 140 then
         interval = 0.82
-        burger_speed = 155.0
+        base_speed = 155.0
     elseif self.distance < 240 then
         interval = 0.70
-        burger_speed = 165.0
+        base_speed = 165.0
     else
         interval = 0.60
-        burger_speed = 175.0
+        base_speed = 175.0
     end
 
-    -- Spawn burger hordes
+    -- Spawn horde waves
     self.spawn_timer = self.spawn_timer - dt
     if self.spawn_timer <= 0 then
         self.spawn_timer = interval
         self.wave_count = self.wave_count + 1
 
         local form = ((self.wave_count - 1) % 4) + 1
-        spawn_horde_wave(self, form, burger_speed)
+        spawn_horde_wave(self, form, base_speed)
     end
 
     -- 2. Tactical Debris Chokepoint Generation
     self.debris_timer = self.debris_timer - dt
     if self.debris_timer <= 0 then
-        -- Spawn chokepoints every 3.8 to 4.8 seconds
         self.debris_timer = 3.8 + math.random() * 1.0
 
         local pattern = CHOKEPOINT_PATTERNS[math.random(#CHOKEPOINT_PATTERNS)]

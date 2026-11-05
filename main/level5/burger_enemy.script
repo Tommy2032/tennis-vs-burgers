@@ -15,9 +15,12 @@ function init(self)
     self.slow_timer = 0.0
     self.steer_vx = 0.0
 
-    -- Start running flipbook
+    -- Start running flipbook if not already playing default animation
     pcall(function()
-        sprite.play_flipbook("#sprite", "burger_run")
+        local anim = go.get("#sprite", "animation")
+        if not anim or anim == hash("") then
+            sprite.play_flipbook("#sprite", "burger_run")
+        end
     end)
 
     -- Aggressive running wobble
