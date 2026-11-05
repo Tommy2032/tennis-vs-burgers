@@ -3,7 +3,7 @@
 -- Appears as trash bags, overturned metal trash cans, stacks of tires, or abandoned scooters.
 -- Blocks the player (kinematic obstacle), but projectiles fly freely over it.
 
-go.property("scroll_speed", 180.0)
+go.property("scroll_speed", 52.0)
 
 local VARIETIES = {
     "debris_trash_bags",

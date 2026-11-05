@@ -24,7 +24,7 @@ function init(self)
     self.touch_start_time = 0
 
     self.fire_timer = 0.0
-    self.fire_rate = 0.35     -- rapid auto-fire: ~3 shots per second for dense hordes
+    self.fire_rate = 0.22     -- continuous rapid-fire: ~4.5 volleys/s (22+ piercing corks/s)
     self.is_dead = false
     self.is_won = false
 
@@ -39,44 +39,59 @@ function init(self)
     end)
 end
 
+local SPREAD_ANGLES = { -14.0, -7.0, 0.0, 7.0, 14.0 }
+local BASE_CORK_SPEED = 1450.0
+
 local function fire_shotgun(self)
     if self.is_dead or self.is_won then return end
 
-    -- Play cork pop sound
-    pcall(function() sound.play("#sound_cork_pop") end)
+    -- Play cork pop sound with slight pitch variation
+    pcall(function()
+        sound.play("#sound_cork_pop", { gain = 0.85, speed = 0.94 + math.random() * 0.14 })
+    end)
 
     local pos = go.get_position()
-    -- Spawn cork directly from the tips of the double barrels
-    local cork_pos = vmath.vector3(pos.x, pos.y + 148, pos.z + 0.1)
 
-    -- Spawn cork
-    pcall(function()
-        factory.create("#cork_factory", cork_pos)
-    end)
+    -- Fan of 5 piercing cork projectiles
+    for _, ang in ipairs(SPREAD_ANGLES) do
+        local rad = math.rad(ang)
+        local vx = BASE_CORK_SPEED * math.sin(rad)
+        local vy = BASE_CORK_SPEED * math.cos(rad)
+        local ox = (ang <= 0) and -6 or 6
+        local cork_pos = vmath.vector3(pos.x + ox, pos.y + 148, pos.z + 0.1)
+        pcall(function()
+            factory.create("#cork_factory", cork_pos, nil, { speed = vy, vx = vx, pierce = 2 })
+        end)
+    end
 
     -- Muzzle Flash burst
     pcall(function()
         go.set("#muzzle_flash", "tint.w", 1.0)
-        timer.delay(0.045, false, function()
+        timer.delay(0.04, false, function()
             pcall(function()
                 go.set("#muzzle_flash", "tint.w", 0.0)
             end)
         end)
     end)
 
-    -- Heavy Recoil Kickback Animation on Bob
+    -- Heavy Recoil Kickback & Shake on Bob and Shotgun
     go.cancel_animations(".", "position.y")
-    go.set(".", "position.y", BASE_Y - 14)
-    go.animate(".", "position.y", go.PLAYBACK_ONCE_FORWARD, BASE_Y, go.EASING_OUTQUAD, 0.08)
+    local kick = math.random(8, 12)
+    go.set(".", "position.y", BASE_Y - kick)
+    go.animate(".", "position.y", go.PLAYBACK_ONCE_FORWARD, BASE_Y, go.EASING_OUTQUAD, 0.065)
+
+    -- Subtle horizontal recoil jitter
+    local jitter = (math.random() * 2 - 1) * 2.5
+    go.set(".", "position.x", math.max(MIN_X, math.min(MAX_X, pos.x + jitter)))
 end
 
 function update(self, dt)
     if self.is_dead or self.is_won then return end
 
-    -- Smooth movement towards target X
+    -- Fast, snappy horizontal movement towards target X
     local pos = go.get_position()
     local dx = self.target_x - pos.x
-    local speed = 14.0
+    local speed = 20.0
     pos.x = pos.x + dx * math.min(1.0, speed * dt)
 
     -- Clamp to bounds
@@ -86,10 +101,10 @@ function update(self, dt)
     -- Lean tilt based on horizontal velocity
     local lean_target = math.max(-10, math.min(10, -dx * 0.15))
     local current_rot = go.get(".", "euler.z")
-    local new_rot = current_rot + (lean_target - current_rot) * math.min(1.0, 16.0 * dt)
+    local new_rot = current_rot + (lean_target - current_rot) * math.min(1.0, 18.0 * dt)
     go.set(".", "euler.z", new_rot)
 
-    -- Auto-firing timer
+    -- Continuous auto-firing timer (Lawnmower effect)
     self.fire_timer = self.fire_timer + dt
     if self.fire_timer >= self.fire_rate then
         self.fire_timer = 0.0

@@ -1,16 +1,21 @@
 -- cork.script
 -- High-speed champagne cork projectile fired from Bob's double-barrel shotgun.
+-- Features piercing: punches through up to 2 enemies before disintegrating.
 
-go.property("speed", 1200.0)
+go.property("speed", 1450.0)
 go.property("vx", 0.0)
+go.property("pierce", 2)
 
-local TOP_Y = 1350
+local TOP_Y = 1040 -- Shotgun effective combat range (enemies advance into visible screen before shredding)
 
 function init(self)
     self.is_destroyed = false
-    -- Slight spin in flight for realistic cork trajectory
-    local spin = (math.random() * 2 - 1) * 45
-    go.animate(".", "euler.z", go.PLAYBACK_ONCE_FORWARD, spin, go.EASING_LINEAR, 1.2)
+    self.hit_enemies = {}
+    -- Align visual cork rotation with flight vector
+    if self.vx ~= 0 then
+        local angle = -math.atan2(self.vx, self.speed) * (180 / math.pi)
+        go.set(".", "euler.z", angle)
+    end
 end
 
 function update(self, dt)
@@ -28,19 +33,22 @@ end
 
 local function on_hit(self, other_id, other_group)
     if self.is_destroyed then return end
-    self.is_destroyed = true
 
     if other_group == hash("enemy") then
+        local id_str = tostring(other_id)
+        if self.hit_enemies[id_str] then return end
+        self.hit_enemies[id_str] = true
+
         pcall(function()
             msg.post(other_id, "hit_by_cork", { damage = 1 })
         end)
-    elseif other_group == hash("crate") or other_group == hash("obstacle") then
-        pcall(function()
-            msg.post(other_id, "hit", { damage = 1 })
-        end)
-    end
 
-    go.delete()
+        self.pierce = self.pierce - 1
+        if self.pierce <= 0 then
+            self.is_destroyed = true
+            go.delete()
+        end
+    end
 end
 
 function on_message(self, message_id, message, sender)

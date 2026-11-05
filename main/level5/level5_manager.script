@@ -8,8 +8,8 @@ local visual = require "main.visual_config"
 
 go.property("target_distance", 320.0)
 
-local BASE_RUN_SPEED = 3.6    -- 320m / 3.6m/s = ~88 sec run
-local BASE_WORLD_SPEED = 180.0
+local BASE_RUN_SPEED = 1.15   -- ~260s march: slow, tense survival crawl
+local BASE_WORLD_SPEED = 52.0 -- ~3.5x slower road march, creeping forward through horde
 local HUD = "/hud#game_gui"
 local GAMEOVER = "/game_over#game_over"
 local SPAWNER = "/spawner#burger_spawner"
