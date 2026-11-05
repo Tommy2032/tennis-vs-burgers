@@ -1,30 +1,6 @@
 name: "level5"
 scale_along_z: 0
 instances {
-  id: "arrows_down1"
-  prototype: "/main/lane_arrows_down.go"
-}
-instances {
-  id: "arrows_down2"
-  prototype: "/main/lane_arrows_down.go"
-}
-instances {
-  id: "arrows_up1"
-  prototype: "/main/lane_arrows_down.go"
-}
-instances {
-  id: "arrows_up2"
-  prototype: "/main/lane_arrows_down.go"
-}
-instances {
-  id: "arrows_down3"
-  prototype: "/main/lane_arrows_down.go"
-}
-instances {
-  id: "arrows_up3"
-  prototype: "/main/lane_arrows_down.go"
-}
-instances {
   id: "player"
   prototype: "/main/level5/bob_player.go"
   position {
@@ -128,7 +104,6 @@ embedded_instances {
     z: 1.0
   }
 }
-
 embedded_instances {
   id: "game_over"
   data: "components {\n"
@@ -153,92 +128,16 @@ embedded_instances {
     z: 1.0
   }
 }
-
-embedded_instances {
-  id: "water"
-  data: "embedded_components {\n"
-  "  id: \"sprite\"\n"
-  "  type: \"sprite\"\n"
-  "  data: \"default_animation: \\\"water_noise\\\"\\n"
-  "material: \\\"/main/water.material\\\"\\n"
-  "textures {\\n"
-  "  sampler: \\\"texture_sampler\\\"\\n"
-  "  texture: \\\"/main/water.atlas\\\"\\n"
-  "}\\n"
-  "\"\n"
-  "}\n"
-  ""
-  position {
-    x: 0.0
-    y: 640.0
-    z: -0.95
-  }
-  rotation {
-    x: 0.0
-    y: 0.0
-    z: 0.0
-    w: 1.0
-  }
-  scale3 {
-    x: 1.0
-    y: 1.0
-    z: 1.0
-  }
-}
-
-embedded_instances {
-  id: "road_night"
-  data: "embedded_components {\n"
-  "  id: \"sprite\"\n"
-  "  type: \"sprite\"\n"
-  "  data: \"default_animation: \\\"water_noise\\\"\\n"
-  "material: \\\"/main/road_night.material\\\"\\n"
-  "textures {\\n"
-  "  sampler: \\\"texture_sampler\\\"\\n"
-  "  texture: \\\"/main/water.atlas\\\"\\n"
-  "}\\n"
-  "\"\n"
-  "}\n"
-  ""
-  position {
-    x: 360.0
-    y: 640.0
-    z: -0.9
-  }
-}
-
-embedded_instances {
-  id: "road_glow"
-  data: "embedded_components {\n"
-  "  id: \"sprite\"\n"
-  "  type: \"sprite\"\n"
-  "  data: \"default_animation: \\\"water_noise\\\"\\n"
-  "material: \\\"/main/road_glow.material\\\"\\n"
-  "blend_mode: BLEND_MODE_ADD\\n"
-  "textures {\\n"
-  "  sampler: \\\"texture_sampler\\\"\\n"
-  "  texture: \\\"/main/water.atlas\\\"\\n"
-  "}\\n"
-  "\"\n"
-  "}\n"
-  ""
-  position {
-    x: 360.0
-    y: 640.0
-    z: -0.85
-  }
-}
-
 embedded_instances {
   id: "bg1"
   data: "embedded_components {\n"
   "  id: \"sprite\"\n"
   "  type: \"sprite\"\n"
-  "  data: \"default_animation: \\\"coastal_bg\\\"\\n"
-  "material: \\\"/main/ground.material\\\"\\n"
+  "  data: \"default_animation: \\\"urban_street\\\"\\n"
+  "material: \\\"/builtins/materials/sprite.material\\\"\\n"
   "textures {\\n"
   "  sampler: \\\"texture_sampler\\\"\\n"
-  "  texture: \\\"/main/ground.atlas\\\"\\n"
+  "  texture: \\\"/main/level5/level5.atlas\\\"\\n"
   "}\\n"
   "\"\n"
   "}\n"
@@ -260,17 +159,16 @@ embedded_instances {
     z: 1.0
   }
 }
-
 embedded_instances {
   id: "bg2"
   data: "embedded_components {\n"
   "  id: \"sprite\"\n"
   "  type: \"sprite\"\n"
-  "  data: \"default_animation: \\\"coastal_bg\\\"\\n"
-  "material: \\\"/main/ground.material\\\"\\n"
+  "  data: \"default_animation: \\\"urban_street\\\"\\n"
+  "material: \\\"/builtins/materials/sprite.material\\\"\\n"
   "textures {\\n"
   "  sampler: \\\"texture_sampler\\\"\\n"
-  "  texture: \\\"/main/ground.atlas\\\"\\n"
+  "  texture: \\\"/main/level5/level5.atlas\\\"\\n"
   "}\\n"
   "\"\n"
   "}\n"
@@ -292,24 +190,23 @@ embedded_instances {
     z: 1.0
   }
 }
-
 embedded_instances {
   id: "bg3"
   data: "embedded_components {\n"
   "  id: \"sprite\"\n"
   "  type: \"sprite\"\n"
-  "  data: \"default_animation: \\\"coastal_bg\\\"\\n"
-  "material: \\\"/main/ground.material\\\"\\n"
+  "  data: \"default_animation: \\\"urban_street\\\"\\n"
+  "material: \\\"/builtins/materials/sprite.material\\\"\\n"
   "textures {\\n"
   "  sampler: \\\"texture_sampler\\\"\\n"
-  "  texture: \\\"/main/ground.atlas\\\"\\n"
+  "  texture: \\\"/main/level5/level5.atlas\\\"\\n"
   "}\\n"
   "\"\n"
   "}\n"
   ""
   position {
     x: 360.0
-    y: -640.0
+    y: 3200.0
     z: -0.9
   }
   rotation {
@@ -324,114 +221,11 @@ embedded_instances {
     z: 1.0
   }
 }
-
-embedded_instances {
-  id: "park1"
-  data: "embedded_components {\n"
-  "  id: \"sprite\"\n"
-  "  type: \"sprite\"\n"
-  "  data: \"default_animation: \\\"parking_lane\\\"\\n"
-  "material: \\\"/builtins/materials/sprite.material\\\"\\n"
-  "textures {\\n"
-  "  sampler: \\\"texture_sampler\\\"\\n"
-  "  texture: \\\"/main/main.atlas\\\"\\n"
-  "}\\n"
-  "\"\n"
-  "}\n"
-  ""
-  position {
-    x: 608.0
-    y: 640.0
-    z: -0.85
-  }
-  rotation {
-    x: 0.0
-    y: 0.0
-    z: 0.0
-    w: 1.0
-  }
-  scale3 {
-    x: 1.0
-    y: 1.0
-    z: 1.0
-  }
-}
-
-embedded_instances {
-  id: "park2"
-  data: "embedded_components {\n"
-  "  id: \"sprite\"\n"
-  "  type: \"sprite\"\n"
-  "  data: \"default_animation: \\\"parking_lane\\\"\\n"
-  "material: \\\"/builtins/materials/sprite.material\\\"\\n"
-  "textures {\\n"
-  "  sampler: \\\"texture_sampler\\\"\\n"
-  "  texture: \\\"/main/main.atlas\\\"\\n"
-  "}\\n"
-  "\"\n"
-  "}\n"
-  ""
-  position {
-    x: 608.0
-    y: 1920.0
-    z: -0.85
-  }
-  rotation {
-    x: 0.0
-    y: 0.0
-    z: 0.0
-    w: 1.0
-  }
-  scale3 {
-    x: 1.0
-    y: 1.0
-    z: 1.0
-  }
-}
-
-embedded_instances {
-  id: "park3"
-  data: "embedded_components {\n"
-  "  id: \"sprite\"\n"
-  "  type: \"sprite\"\n"
-  "  data: \"default_animation: \\\"parking_lane\\\"\\n"
-  "material: \\\"/builtins/materials/sprite.material\\\"\\n"
-  "textures {\\n"
-  "  sampler: \\\"texture_sampler\\\"\\n"
-  "  texture: \\\"/main/main.atlas\\\"\\n"
-  "}\\n"
-  "\"\n"
-  "}\n"
-  ""
-  position {
-    x: 608.0
-    y: -640.0
-    z: -0.85
-  }
-  rotation {
-    x: 0.0
-    y: 0.0
-    z: 0.0
-    w: 1.0
-  }
-  scale3 {
-    x: 1.0
-    y: 1.0
-    z: 1.0
-  }
-}
-
 embedded_instances {
   id: "background"
   data: "components {\n"
   "  id: \"background\"\n"
-  "  component: \"/main/background.script\"\n"
-  "}\n"
-  "embedded_components {\n"
-  "  id: \"side_factory\"\n"
-  "  type: \"factory\"\n"
-  "  data: \"prototype: \\\"/main/side_tile.go\\\"\\n"
-  "\"\n"
+  "  component: \"/main/level5/level5_background.script\"\n"
   "}\n"
   ""
   position {
@@ -451,7 +245,6 @@ embedded_instances {
     z: 1.0
   }
 }
-
 embedded_instances {
   id: "camera"
   data: "embedded_components {\n"
@@ -484,125 +277,6 @@ embedded_instances {
     z: 1.0
   }
 }
-
-embedded_instances {
-  id: "wave1"
-  data: "components {\n"
-  "  id: \"animated_wave\"\n"
-  "  component: \"/main/animated_wave.script\"\n"
-  "}\n"
-  "embedded_components {\n"
-  "  id: \"wave_sound\"\n"
-  "  type: \"sound\"\n"
-  "  data: \"sound: \\\"/assets/audio/ocean_waves.wav\\\"\\n"
-  "looping: 1\\n"
-  "group: \\\"master\\\"\\n"
-  "gain: 0.5\\n"
-  "pan: 0.0\\n"
-  "speed: 1.0\\n"
-  "loopcount: 0\\n"
-  "\"\n"
-  "}\n"
-  ""
-  position {
-    x: 60.0
-    y: 640.0
-    z: -0.1
-  }
-  rotation {
-    x: 0.0
-    y: 0.0
-    z: 0.0
-    w: 1.0
-  }
-  scale3 {
-    x: 1.0
-    y: 1.0
-    z: 1.0
-  }
-}
-
-embedded_instances {
-  id: "wave2"
-  data: "components {\n"
-  "  id: \"animated_wave\"\n"
-  "  component: \"/main/animated_wave.script\"\n"
-  "}\n"
-  ""
-  position {
-    x: 60.0
-    y: 1920.0
-    z: -0.1
-  }
-  rotation {
-    x: 0.0
-    y: 0.0
-    z: 0.0
-    w: 1.0
-  }
-  scale3 {
-    x: 1.0
-    y: 1.0
-    z: 1.0
-  }
-}
-
-embedded_instances {
-  id: "wave3"
-  data: "components {\n"
-  "  id: \"animated_wave\"\n"
-  "  component: \"/main/animated_wave.script\"\n"
-  "}\n"
-  ""
-  position {
-    x: 60.0
-    y: -640.0
-    z: -0.1
-  }
-  rotation {
-    x: 0.0
-    y: 0.0
-    z: 0.0
-    w: 1.0
-  }
-  scale3 {
-    x: 1.0
-    y: 1.0
-    z: 1.0
-  }
-}
-
-embedded_instances {
-  id: "parking_manager"
-  data: "components {\n"
-  "  id: \"parking_manager\"\n"
-  "  component: \"/main/parking_manager.script\"\n"
-  "}\n"
-  "embedded_components {\n"
-  "  id: \"car_factory\"\n"
-  "  type: \"factory\"\n"
-  "  data: \"prototype: \\\"/main/parked_car.go\\\"\\n"
-  "\"\n"
-  "}\n"
-  ""
-  position {
-    x: 0.0
-    y: 0.0
-    z: 0.0
-  }
-  rotation {
-    x: 0.0
-    y: 0.0
-    z: 0.0
-    w: 1.0
-  }
-  scale3 {
-    x: 1.0
-    y: 1.0
-    z: 1.0
-  }
-}
-
 embedded_instances {
   id: "sfx"
   data: "components {\n"

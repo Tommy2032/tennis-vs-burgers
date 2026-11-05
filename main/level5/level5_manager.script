@@ -40,14 +40,12 @@ function init(self)
         msg.post(HUD, "update_score", { score = 0, combo = 0 })
     end)
 
-    print("[Level5Manager] Bob's Memories initialized! Distance goal: 320 m")
+    print("[Level5Manager] Bob's Memories (Urban Shooter) initialized! Distance goal: 320 m")
 end
 
 local function stop_world_scroll()
     pcall(function() msg.post("/background#background", "set_scroll_speed", { speed = 0 }) end)
-    pcall(function() msg.post("/wave1#animated_wave", "set_scroll_speed", { speed = 0 }) end)
-    pcall(function() msg.post("/wave2#animated_wave", "set_scroll_speed", { speed = 0 }) end)
-    pcall(function() msg.post("/parking_manager#parking_manager", "set_scroll_speed", { speed = 0 }) end)
+    pcall(function() msg.post(SPAWNER, "set_scroll_speed", { speed = 0 }) end)
 end
 
 local function trigger_level_complete(self)
@@ -94,9 +92,7 @@ function update(self, dt)
     local current_world_speed = BASE_WORLD_SPEED * (1.0 + progress_ratio * 0.35)
 
     pcall(function() msg.post("/background#background", "set_scroll_speed", { speed = current_world_speed }) end)
-    pcall(function() msg.post("/wave1#animated_wave",  "set_scroll_speed", { speed = current_world_speed }) end)
-    pcall(function() msg.post("/wave2#animated_wave",  "set_scroll_speed", { speed = current_world_speed }) end)
-    pcall(function() msg.post("/parking_manager#parking_manager", "set_scroll_speed", { speed = current_world_speed }) end)
+    pcall(function() msg.post(SPAWNER, "set_scroll_speed", { speed = current_world_speed }) end)
 
     -- Forward progress to HUD & Spawner
     pcall(function()

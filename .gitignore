@@ -43,6 +43,7 @@ __pycache__/
 Thumbs.db
 desktop.ini
 *.tmp
+scratch/
 
 # --- Превью, контактные листы и скриншоты (генерируются скриптами заново) ---
 /stage*.png

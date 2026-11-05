@@ -1,0 +1,43 @@
+-- debris.script
+-- Urban debris obstacle in Level 5 ("Bob's Memories").
+-- Appears as trash bags, overturned metal trash cans, stacks of tires, or abandoned scooters.
+-- Blocks the player (kinematic obstacle), but projectiles fly freely over it.
+
+go.property("scroll_speed", 180.0)
+
+local VARIETIES = {
+    "debris_trash_bags",
+    "debris_trash_can",
+    "debris_tires",
+    "debris_scooter"
+}
+
+function init(self)
+    -- Random visual variety
+    local anim = VARIETIES[math.random(#VARIETIES)]
+    pcall(function()
+        sprite.play_flipbook("#sprite", anim)
+    end)
+    -- Slight random horizontal flip for variety
+    if math.random() < 0.5 then
+        pcall(function()
+            sprite.set_hflip("#sprite", true)
+        end)
+    end
+end
+
+function update(self, dt)
+    local pos = go.get_position()
+    pos.y = pos.y - self.scroll_speed * dt
+    go.set_position(pos)
+
+    if pos.y < -150 then
+        go.delete()
+    end
+end
+
+function on_message(self, message_id, message, sender)
+    if message_id == hash("set_scroll_speed") then
+        self.scroll_speed = message.speed or self.scroll_speed
+    end
+end

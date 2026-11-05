@@ -1,0 +1,33 @@
+-- level5_background.script
+-- Seamless vertical scroller for the Urban Street background (720x1280) in Level 5 ("Bob's Memories").
+-- Automatically wraps 3 tiles without gaps.
+
+go.property("scroll_speed", 180.0)
+
+local TILE_H = 1280.0
+local TILES = { "/bg1", "/bg2", "/bg3" }
+
+function init(self)
+    -- Position tiles initially
+    go.set_position(vmath.vector3(360.0, 640.0, -0.9), "/bg1")
+    go.set_position(vmath.vector3(360.0, 1920.0, -0.9), "/bg2")
+    go.set_position(vmath.vector3(360.0, 3200.0, -0.9), "/bg3")
+end
+
+function update(self, dt)
+    local dy = self.scroll_speed * dt
+    for _, id in ipairs(TILES) do
+        local pos = go.get_position(id)
+        pos.y = pos.y - dy
+        if pos.y <= -TILE_H * 0.5 then
+            pos.y = pos.y + TILE_H * 3
+        end
+        go.set_position(pos, id)
+    end
+end
+
+function on_message(self, message_id, message, sender)
+    if message_id == hash("set_scroll_speed") then
+        self.scroll_speed = message.speed or self.scroll_speed
+    end
+end

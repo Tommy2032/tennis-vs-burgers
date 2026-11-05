@@ -9,8 +9,8 @@ embedded_components {
   ""
 }
 embedded_components {
-  id: "obstacle_factory"
+  id: "debris_factory"
   type: "factory"
-  data: "prototype: \"/main/obstacle.go\"\n"
+  data: "prototype: \"/main/level5/debris.go\"\n"
   ""
 }

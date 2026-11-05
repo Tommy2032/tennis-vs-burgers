@@ -32,8 +32,6 @@ embedded_components {
   "restitution: 0.5\n"
   "group: \"projectile\"\n"
   "mask: \"enemy\"\n"
-  "mask: \"obstacle\"\n"
-  "mask: \"crate\"\n"
   "embedded_collision_shape {\n"
   "  shapes {\n"
   "    shape_type: TYPE_SPHERE\n"

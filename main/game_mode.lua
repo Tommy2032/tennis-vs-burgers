@@ -79,8 +79,8 @@ function M.set(mode, level)
     M.mode = mode
     M.level = level or 1
     M.l1_restart, M.l1_attempt, M.l1_crashes = false, 0, 0       -- a start from the menu always plays the whole opening
-    -- Level 1 runs on the night road (forest | shoulder | 2 lanes | shoulder | forest); every other mode on the coast
-    lanes.set_layout(mode == M.LEVEL1 and "level1" or "default")
+    -- Level 1 and Level 5 run on the 4-lane layout (shoulder/curb | 4 lanes | shoulder/curb); Free play runs on the coast
+    lanes.set_layout((mode == M.LEVEL1 or mode == M.LEVEL5) and "level1" or "default")
 end
 
 function M.is_story() return M.mode == M.STORY end

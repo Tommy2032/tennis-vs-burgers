@@ -1,12 +1,13 @@
 -- burger_spawner.script
--- Generates dense charging HORDE of burger enemies across road lanes based on distance traveled (0 -> 320 m).
--- Spawns dense rows of 2-3 burgers simultaneously so the player must constantly shoot to carve a path.
--- Crates and static obstacles are disabled for focused shooter gameplay.
+-- Generates dense charging HORDE of burger enemies and static URBAN DEBRIS (trash piles, tires, scooters, cans)
+-- across road lanes in Level 5 ("Bob's Memories").
+-- Wide open corridors are always maintained between debris so Bob can maneuver while shooting non-stop.
 
 local lanes = require "main.lanes"
 local visual = require "main.visual_config"
 
 local BURGER_FACTORY = "#burger_factory"
+local DEBRIS_FACTORY = "#debris_factory"
 
 local SPAWN_Y = 1350
 local SPAWN_LANES = { lanes.BEACH, lanes.SIDEWALK, lanes.ONCOMING, lanes.SAME_DIR }
@@ -15,8 +16,10 @@ function init(self)
     self.is_active = true
     self.distance = 0.0
     self.target_distance = 320.0
+    self.world_speed = 180.0
 
-    self.spawn_timer = 0.8     -- first horde wave after 0.8s
+    self.spawn_timer = 0.75     -- first burger wave after 0.75s
+    self.debris_timer = 1.8    -- first debris pile after 1.8s
     self.wave_count = 0
 end
 
@@ -28,6 +31,14 @@ local function spawn_burger(lane_id, speed)
     end)
 end
 
+local function spawn_debris(lane_id, scroll_speed)
+    local x = lanes.center(lane_id)
+    local pos = vmath.vector3(x, SPAWN_Y, 0.15)
+    pcall(function()
+        factory.create(DEBRIS_FACTORY, pos, nil, { scroll_speed = scroll_speed or 180.0 })
+    end)
+end
+
 function update(self, dt)
     if not self.is_active then return end
     if self.distance >= self.target_distance then
@@ -35,24 +46,24 @@ function update(self, dt)
         return
     end
 
-    -- Distance-based horde scaling: faster waves, higher multi-count
+    -- 1. Burger Horde Spawn Logic
     local interval, burger_speed, row_size_dist
     if self.distance < 60 then
-        interval = 0.82
+        interval = 0.80
         burger_speed = 280.0
-        row_size_dist = { 2, 2, 3 }               -- 66% 2-in-a-row, 33% 3-in-a-row
+        row_size_dist = { 2, 2, 3 }               -- mostly 2-in-a-row
     elseif self.distance < 140 then
-        interval = 0.68
+        interval = 0.65
         burger_speed = 300.0
-        row_size_dist = { 2, 3, 2, 3 }            -- 50% 2-in-a-row, 50% 3-in-a-row
+        row_size_dist = { 2, 3, 2, 3 }            -- 50% 2, 50% 3
     elseif self.distance < 240 then
-        interval = 0.55
+        interval = 0.52
         burger_speed = 320.0
-        row_size_dist = { 2, 3, 3, 3 }            -- 75% 3-in-a-row!
+        row_size_dist = { 2, 3, 3, 3 }            -- mostly 3-in-a-row
     else
-        interval = 0.44
+        interval = 0.42
         burger_speed = 345.0
-        row_size_dist = { 3, 3, 3, 2 }            -- Relentless barrage of 3-in-a-row!
+        row_size_dist = { 3, 3, 3, 2 }            -- relentless barrage
     end
 
     self.spawn_timer = self.spawn_timer - dt
@@ -60,21 +71,35 @@ function update(self, dt)
         self.spawn_timer = interval
         self.wave_count = self.wave_count + 1
 
-        -- Shuffle 4 road lanes
         local shuffled = { unpack(SPAWN_LANES) }
         for i = #shuffled, 2, -1 do
             local j = math.random(i)
             shuffled[i], shuffled[j] = shuffled[j], shuffled[i]
         end
 
-        -- Determine number of burgers in this row (2 or 3)
         local count = row_size_dist[math.random(#row_size_dist)]
-
-        -- Spawn the row across chosen lanes simultaneously
         for k = 1, count do
-            -- Slight jitter in speed (±15) for natural swarm organic movement
-            local spd = burger_speed + (math.random() * 30 - 15)
+            local spd = burger_speed + (math.random() * 25 - 12)
             spawn_burger(shuffled[k], spd)
+        end
+    end
+
+    -- 2. Urban Debris Obstacle Spawn Logic (Guaranteed wide corridors)
+    self.debris_timer = self.debris_timer - dt
+    if self.debris_timer <= 0 then
+        -- Spawn interval: ~2.4 - 3.0 seconds (leaves ample space between piles)
+        self.debris_timer = 2.4 + math.random() * 0.6
+
+        -- Select 1 lane, or rarely 2 opposite lanes (e.g. lane 1 and lane 4)
+        -- At least 2-3 lanes are ALWAYS completely clear!
+        if math.random() < 0.25 then
+            -- Opposite edges (e.g., lanes 1 and 4), leaving wide middle corridor!
+            spawn_debris(SPAWN_LANES[1], self.world_speed)
+            spawn_debris(SPAWN_LANES[4], self.world_speed)
+        else
+            -- Single random lane
+            local chosen_lane = SPAWN_LANES[math.random(#SPAWN_LANES)]
+            spawn_debris(chosen_lane, self.world_speed)
         end
     end
 end
@@ -85,6 +110,8 @@ function on_message(self, message_id, message, sender)
         if self.distance >= self.target_distance then
             self.is_active = false
         end
+    elseif message_id == hash("set_scroll_speed") then
+        self.world_speed = message.speed or self.world_speed
     elseif message_id == hash("stop_spawning") then
         self.is_active = false
     end
