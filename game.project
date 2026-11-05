@@ -1,6 +1,6 @@
 [project]
 title = Tennis vs Burgers
-version = 0.508
+version = 0.6 Turnaround
 
 [bootstrap]
 main_collection = /main/controller.collectionc

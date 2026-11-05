@@ -5,11 +5,15 @@ local M = {}
 M.CODENAME = "Turnaround"
 
 function M.number()
-    return sys.get_config_string("project.version", "0.5")
+    return sys.get_config_string("project.version", "0.6")
 end
 
 function M.label()
-    return "version " .. M.number() .. " - " .. M.CODENAME
+    local num = M.number()
+    if num:find(M.CODENAME, 1, true) then
+        return "version " .. num
+    end
+    return "version " .. num .. " - " .. M.CODENAME
 end
 
 return M
