@@ -1,0 +1,841 @@
+-- main/cutscenes/cutscene5/cutscene5.gui_script
+-- Cutscene 5: "Bob's Flashback: Nov 13"
+-- 4-phase cinematic flashback of Bob describing the morning the burger invasion began:
+-- Phase 1: Morning routine (alarm clock, waking up, coffee & briefcase).
+-- Phase 2: Street chaos & monster invasion (screeching tires, roars, fleeing bystander, shock).
+-- Phase 3: Wall safe & double-barrel shotgun.
+-- Phase 4: Kicking the door open and stepping into the battle for survival.
+
+local cfg = require "main.cutscenes.cutscene5.cutscene5_config"
+local L = require "main.localization"
+
+local COL = cfg.COLORS
+local T = cfg.TIMINGS
+local LOADER = "controller:/loader#loader"
+
+local function v3(x, y, z) return vmath.vector3(x, y, z) end
+local function v4(x, y, z, w) return vmath.vector4(x, y, z, w) end
+
+-- ── Coroutine Cutscene Helper ──────────────────────────────────────────────────
+local Cutscene = {}
+Cutscene.__index = Cutscene
+
+function Cutscene.new(fn)
+    local o = { co = nil, wait_t = 0, fn = fn, done = false }
+    return setmetatable(o, Cutscene)
+end
+
+function Cutscene:play()
+    self.done = false
+    self.wait_t = 0
+    self.co = coroutine.create(self.fn)
+    self:resume()
+end
+
+function Cutscene:wait(seconds)
+    self.wait_t = seconds or 0
+    coroutine.yield()
+end
+
+function Cutscene:resume(...)
+    if not self.co or coroutine.status(self.co) == "dead" then
+        self.done = true
+        return
+    end
+    local ok, err = coroutine.resume(self.co, self, ...)
+    if not ok then
+        print("[Cutscene5 ERROR]", err)
+        self.done = true
+    end
+end
+
+function Cutscene:update(dt)
+    if self.done or not self.co then return end
+    if self.wait_t > 0 then
+        self.wait_t = self.wait_t - dt
+        if self.wait_t <= 0 then
+            self.wait_t = 0
+            self:resume()
+        end
+    end
+end
+
+function Cutscene:on_skip(fn)
+    self.skip_fn = fn
+end
+
+function Cutscene:skip()
+    if self.done then return end
+    self.done = true
+    self.co = nil
+    if self.skip_fn then self.skip_fn(self) end
+end
+
+-- ── UTF-8 Typewriter Helpers ──────────────────────────────────────────────────
+local function utf8_take(s, n)
+    if not s or n <= 0 then return "" end
+    local len = #s
+    local count = 0
+    local b = 1
+    while b <= len do
+        count = count + 1
+        local byte = string.byte(s, b)
+        local step = 1
+        if byte >= 240 then step = 4
+        elseif byte >= 224 then step = 3
+        elseif byte >= 192 then step = 2
+        end
+        b = b + step
+        if count == n then
+            return string.sub(s, 1, b - 1)
+        end
+    end
+    return s
+end
+
+local function utf8_char_at(s, n)
+    if not s or n <= 0 then return "" end
+    local len = #s
+    local count = 0
+    local b = 1
+    local char_start = nil
+    while b <= len do
+        count = count + 1
+        if count == n then char_start = b end
+        local byte = string.byte(s, b)
+        local step = 1
+        if byte >= 240 then step = 4
+        elseif byte >= 224 then step = 3
+        elseif byte >= 192 then step = 2
+        end
+        b = b + step
+        if count == n then
+            return string.sub(s, char_start, b - 1)
+        end
+    end
+    return ""
+end
+
+local function utf8_len(s)
+    if not s then return 0 end
+    local len = #s
+    local count = 0
+    local b = 1
+    while b <= len do
+        count = count + 1
+        local byte = string.byte(s, b)
+        if byte >= 240 then b = b + 4
+        elseif byte >= 224 then b = b + 3
+        elseif byte >= 192 then b = b + 2
+        else b = b + 1 end
+    end
+    return count
+end
+
+local function play_sound(name, gain)
+    local ok, res = pcall(sound.play, "sfx#snd_" .. name, { gain = gain or 1.0 })
+    return ok and res or nil
+end
+
+local function stop_sound(name)
+    pcall(sound.stop, "sfx#snd_" .. name)
+end
+
+local function stop_all_sounds()
+    stop_sound("alarm")
+    stop_sound("gulp")
+    stop_sound("scream")
+    stop_sound("burger_roar")
+    stop_sound("skid")
+    stop_sound("keypad")
+    stop_sound("shotgun_clack")
+    stop_sound("door_kick")
+end
+
+local function set_alpha(node, a)
+    local c = gui.get_color(node)
+    c.w = a
+    gui.set_color(node, c)
+end
+
+local function show_arrow(self, on)
+    if on then
+        gui.set_color(self.arrow, v4(1, 1, 1, 1))
+        gui.animate(self.arrow, "color.w", 0.15, gui.EASING_INOUTSINE, 0.45, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+    else
+        pcall(gui.cancel_animation, self.arrow, "color.w")
+        set_alpha(self.arrow, 0)
+    end
+end
+
+-- Typewriter with instant tap-to-complete support
+local function typewrite(cs, self_ctx, full_text, speed)
+    show_arrow(self_ctx, false)
+    self_ctx.is_typing = true
+    self_ctx.skip_typing = false
+    local total = utf8_len(full_text)
+
+    for c = 1, total do
+        if self_ctx.skip_typing then
+            gui.set_text(self_ctx.line, full_text)
+            break
+        end
+        gui.set_text(self_ctx.line, utf8_take(full_text, c))
+        local char = utf8_char_at(full_text, c)
+        if char == "." or char == "!" or char == "?" or char == "—" or char == "…" then
+            cs:wait(speed * 3.2)
+        elseif char == "," or char == ":" or char == ";" then
+            cs:wait(speed * 2.0)
+        elseif char == " " then
+            cs:wait(speed * 0.4)
+        else
+            cs:wait(speed)
+        end
+    end
+
+    gui.set_text(self_ctx.line, full_text)
+    self_ctx.is_typing = false
+    self_ctx.skip_typing = false
+    show_arrow(self_ctx, true)
+end
+
+-- Wait for user tap or auto-advance
+local function wait_or_advance(cs, self_ctx, auto_wait_time)
+    self_ctx.waiting_advance = true
+    self_ctx.advanced = false
+    local t = auto_wait_time or 3.0
+    local dt_step = 0.05
+    while t > 0 and not self_ctx.advanced do
+        cs:wait(dt_step)
+        t = t - dt_step
+    end
+    self_ctx.waiting_advance = false
+    self_ctx.advanced = false
+    show_arrow(self_ctx, false)
+end
+
+local function hide_subtitles(self, fade_duration)
+    self.subtitles_visible = false
+    show_arrow(self, false)
+    if fade_duration and fade_duration > 0 then
+        gui.animate(self.panel_grp, "color.w", 0, gui.EASING_INQUAD, fade_duration, 0, function()
+            gui.set_visible(self.panel_grp, false)
+            gui.set_text(self.name, "")
+            gui.set_text(self.line, "")
+        end)
+    else
+        gui.set_visible(self.panel_grp, false)
+        set_alpha(self.panel_grp, 0)
+        gui.set_text(self.name, "")
+        gui.set_text(self.line, "")
+    end
+end
+
+-- Show subtitles with Bob's distinct Blue Scheme (#3898EC / #D6EEFF)
+local function show_subtitles(self, speaker, fade_duration)
+    gui.set_text(self.name, speaker or "")
+    gui.set_text(self.line, "")
+    gui.set_color(self.plate, COL.badge_bob)
+    gui.set_color(self.name, COL.badge_bob_text)
+    gui.set_color(self.line, COL.text_bob)
+    gui.set_color(self.panel, COL.panel_bob)
+    show_arrow(self, false)
+    gui.set_visible(self.panel_grp, true)
+    self.subtitles_visible = true
+    local dur = fade_duration or 0.20
+    gui.animate(self.panel_grp, "color.w", 1, gui.EASING_OUTQUAD, dur)
+end
+
+local function trigger_shake(self, duration, strength)
+    self.shake_time = duration or 0.4
+    self.shake_strength = strength or 10
+end
+
+local function update_safe_prompt(self)
+    if not self.safe_prompt_text then return end
+    local fmt = L.t("l5_safe_prompt") or "НАЖМИ НА СЕЙФ: %d/5"
+    gui.set_text(self.safe_prompt_text, string.format(fmt, self.safe_taps or 0))
+end
+
+function init(self)
+    msg.post(".", "acquire_input_focus")
+    self.time = 0
+    self.shake_time = 0
+    self.shake_strength = 0
+    self.cam_base_pos = v3(0, 0, 0)
+    self.active = false
+    self.in_tbc = false
+    self.is_typing = false
+    self.skip_typing = false
+    self.waiting_advance = false
+    self.advanced = false
+    self.safe_interactive = false
+    self.safe_taps = 0
+    self.safe_required = 5
+
+    -- Screen Root & Letterbox Filler
+    self.root = gui.new_box_node(v3(360, 640, 0), v3(720, 1280, 0))
+    gui.set_color(self.root, v4(0, 0, 0, 0))
+    gui.set_adjust_mode(self.root, gui.ADJUST_FIT)
+    gui.set_visible(self.root, false)
+
+    self.bg_filler = gui.new_box_node(v3(0, 0, 0), v3(2400, 2400, 0))
+    gui.set_color(self.bg_filler, v4(0.04, 0.04, 0.06, 1))
+    gui.set_parent(self.bg_filler, self.root, false)
+
+    -- Dynamic Camera Stage Container (controls zoom, pan, and shake)
+    self.cam = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
+    gui.set_color(self.cam, v4(0, 0, 0, 0))
+    gui.set_parent(self.cam, self.root, false)
+
+    -- ── Background Layers ──────────────────────────────────────────────────
+    -- 1. Bob's Cozy Bedroom (Nov 13, 07:00 AM)
+    self.bg_bedroom = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
+    gui.set_texture(self.bg_bedroom, "cutscene5")
+    gui.play_flipbook(self.bg_bedroom, "c5_bg_bedroom")
+    gui.set_parent(self.bg_bedroom, self.cam, false)
+
+    -- Localized Wall Calendar (November 13 / 13 Ноября)
+    self.calendar = gui.new_box_node(v3(-175, 380, 0), v3(150, 180, 0))
+    gui.set_texture(self.calendar, "cutscene5")
+    local cur_lang = (L.get_language and L.get_language()) or "ru"
+    local cal_fb = (cur_lang == "ru") and "c5_calendar_ru" or "c5_calendar_en"
+    gui.play_flipbook(self.calendar, cal_fb)
+    gui.set_parent(self.calendar, self.cam, false)
+
+    -- 2. Chaotic Street Invasion Background (Fades in during Phase 2)
+    self.bg_street = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
+    gui.set_texture(self.bg_street, "cutscene5")
+    gui.play_flipbook(self.bg_street, "c5_bg_street")
+    gui.set_parent(self.bg_street, self.cam, false)
+    gui.set_visible(self.bg_street, false)
+    set_alpha(self.bg_street, 0)
+
+    -- 3. Pulsating Colorful Safe Background (Phase 3 Interactive Safe)
+    self.bg_safe = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
+    gui.set_texture(self.bg_safe, "cutscene5")
+    gui.play_flipbook(self.bg_safe, "c5_bg_safe")
+    gui.set_parent(self.bg_safe, self.cam, false)
+    gui.set_visible(self.bg_safe, false)
+    set_alpha(self.bg_safe, 0)
+
+    -- ── Phase 1 Props & Characters (Bedroom) ───────────────────────────────
+    -- Retro Alarm Clock (on nightstand right side: x = 245, y = -140)
+    self.alarm_clock = gui.new_box_node(v3(245, -140, 0), v3(150, 150, 0))
+    gui.set_texture(self.alarm_clock, "cutscene5")
+    gui.play_flipbook(self.alarm_clock, "c5_alarm_clock")
+    gui.set_parent(self.alarm_clock, self.cam, false)
+
+    -- Bob Waking up in bed (x = -90, y = -110)
+    self.bob_wake = gui.new_box_node(v3(-90, -110, 0), v3(360, 500, 0))
+    gui.set_texture(self.bob_wake, "cutscene5")
+    gui.play_flipbook(self.bob_wake, "c5_bob_wake")
+    gui.set_parent(self.bob_wake, self.cam, false)
+
+    -- Bob Fresh & Ready for Work (x = 30, y = -95, standing in sunlight, NO COFFEE!)
+    self.bob_exercise = gui.new_box_node(v3(30, -95, 0), v3(340, 540, 0))
+    gui.set_texture(self.bob_exercise, "cutscene5")
+    gui.play_flipbook(self.bob_exercise, "c5_bob_exercise")
+    gui.set_parent(self.bob_exercise, self.cam, false)
+    gui.set_visible(self.bob_exercise, false)
+    set_alpha(self.bob_exercise, 0)
+
+    -- Leather Work Briefcase on floor/nightstand (x = 220, y = -260)
+    self.briefcase = gui.new_box_node(v3(220, -260, 0), v3(190, 155, 0))
+    gui.set_texture(self.briefcase, "cutscene5")
+    gui.play_flipbook(self.briefcase, "c5_briefcase")
+    gui.set_parent(self.briefcase, self.cam, false)
+    gui.set_visible(self.briefcase, false)
+    set_alpha(self.briefcase, 0)
+
+    -- ── Phase 2 Props & Characters (Street Chaos) ──────────────────────────
+    -- Panicked Bystander running across screen (starts off-screen left, runs to right)
+    self.bystander = gui.new_box_node(v3(-420, -160, 0), v3(260, 360, 0))
+    gui.set_texture(self.bystander, "cutscene5")
+    gui.play_flipbook(self.bystander, "c5_bystander_run")
+    gui.set_parent(self.bystander, self.cam, false)
+    gui.set_visible(self.bystander, false)
+
+    -- Bob Shock Close-Up (x = 0, y = -40)
+    self.bob_shock = gui.new_box_node(v3(0, -40, 0), v3(480, 480, 0))
+    gui.set_texture(self.bob_shock, "cutscene5")
+    gui.play_flipbook(self.bob_shock, "c5_bob_shock")
+    gui.set_parent(self.bob_shock, self.cam, false)
+    gui.set_visible(self.bob_shock, false)
+    set_alpha(self.bob_shock, 0)
+
+    -- Speedlines Overlay for Horror / Dramatic Shock
+    self.speedlines = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
+    gui.set_texture(self.speedlines, "cutscene5")
+    gui.play_flipbook(self.speedlines, "c5_speedlines")
+    gui.set_color(self.speedlines, COL.speedlines)
+    gui.set_parent(self.speedlines, self.cam, false)
+    gui.set_visible(self.speedlines, false)
+    set_alpha(self.speedlines, 0)
+
+    -- ── Phase 3 Props (Wall Safe & Double-Barrel Shotgun) ───────────────────
+    -- Wall Safe (starts closed, x = 0, y = 40, 360x400)
+    self.safe = gui.new_box_node(v3(0, 40, 0), v3(360, 400, 0))
+    gui.set_texture(self.safe, "cutscene5")
+    gui.play_flipbook(self.safe, "c5_safe_closed")
+    gui.set_parent(self.safe, self.cam, false)
+    gui.set_visible(self.safe, false)
+    set_alpha(self.safe, 0)
+
+    -- Interactive Safe Tap Badge (prompt displayed under safe)
+    self.safe_prompt_grp = gui.new_box_node(v3(0, -210, 0), v3(340, 52, 0))
+    gui.set_texture(self.safe_prompt_grp, "cutscene5")
+    gui.play_flipbook(self.safe_prompt_grp, "c5_panel")
+    gui.set_slice9(self.safe_prompt_grp, v4(12, 12, 12, 12))
+    gui.set_color(self.safe_prompt_grp, v4(0.85, 0.22, 0.15, 0.95))
+    gui.set_parent(self.safe_prompt_grp, self.cam, false)
+    gui.set_visible(self.safe_prompt_grp, false)
+
+    self.safe_prompt_text = gui.new_text_node(v3(0, 0, 0), "")
+    gui.set_font(self.safe_prompt_text, "bold")
+    gui.set_scale(self.safe_prompt_text, v3(0.50, 0.50, 1))
+    gui.set_color(self.safe_prompt_text, COL.white)
+    gui.set_pivot(self.safe_prompt_text, gui.PIVOT_CENTER)
+    gui.set_parent(self.safe_prompt_text, self.safe_prompt_grp, false)
+
+    -- Double-Barrel Shotgun (retrieved from safe, x = 0, y = -200, 460x150)
+    self.shotgun = gui.new_box_node(v3(0, -200, 0), v3(460, 150, 0))
+    gui.set_texture(self.shotgun, "cutscene5")
+    gui.play_flipbook(self.shotgun, "c5_shotgun")
+    gui.set_parent(self.shotgun, self.cam, false)
+    gui.set_visible(self.shotgun, false)
+    set_alpha(self.shotgun, 0)
+
+    -- ── Atmospheric Vignette Overlay ────────────────────────────────────────
+    self.vignette = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
+    gui.set_texture(self.vignette, "cutscene5")
+    gui.play_flipbook(self.vignette, "c5_vignette")
+    gui.set_color(self.vignette, COL.vignette)
+    gui.set_parent(self.vignette, self.cam, false)
+
+    -- ── UI Dialogue Box (Cutscene 1 Benchmark Quality) ───────────────────────
+    self.panel_grp = gui.new_box_node(v3(0, -470, 0), v3(720, 200, 0))
+    gui.set_color(self.panel_grp, v4(0, 0, 0, 0))
+    gui.set_parent(self.panel_grp, self.root, false)
+    gui.set_inherit_alpha(self.panel_grp, false)
+
+    -- Under-panel dark gradient for crisp readability
+    self.panel_grad = gui.new_box_node(v3(0, -30, 0), v3(760, 260, 0))
+    gui.set_texture(self.panel_grad, "cutscene5")
+    gui.play_flipbook(self.panel_grad, "c5_grad")
+    gui.set_color(self.panel_grad, COL.panel_grad)
+    gui.set_parent(self.panel_grad, self.panel_grp, false)
+    gui.set_inherit_alpha(self.panel_grad, true)
+
+    -- Rounded 9-slice dark dialogue panel with Bob's blue border
+    self.panel = gui.new_box_node(v3(0, 0, 0), v3(660, 148, 0))
+    gui.set_texture(self.panel, "cutscene5")
+    gui.play_flipbook(self.panel, "c5_panel")
+    gui.set_slice9(self.panel, v4(16, 16, 16, 16))
+    gui.set_color(self.panel, COL.panel_bob)
+    gui.set_parent(self.panel, self.panel_grp, false)
+    gui.set_inherit_alpha(self.panel, true)
+
+    -- Name Badge Plate
+    self.plate = gui.new_box_node(v3(-230, 74, 0), v3(120, 36, 0))
+    gui.set_texture(self.plate, "cutscene5")
+    gui.play_flipbook(self.plate, "c5_panel")
+    gui.set_slice9(self.plate, v4(12, 12, 12, 12))
+    gui.set_color(self.plate, COL.badge_bob)
+    gui.set_pivot(self.plate, gui.PIVOT_CENTER)
+    gui.set_parent(self.plate, self.panel_grp, false)
+    gui.set_inherit_alpha(self.plate, true)
+
+    -- Speaker Name text inside badge plate
+    self.name = gui.new_text_node(v3(-230, 74, 0), "")
+    gui.set_font(self.name, "bold")
+    gui.set_scale(self.name, v3(0.50, 0.50, 1))
+    gui.set_color(self.name, COL.badge_bob_text)
+    gui.set_pivot(self.name, gui.PIVOT_CENTER)
+    gui.set_outline(self.name, v4(0, 0, 0, 0))
+    gui.set_shadow(self.name, v4(0, 0, 0, 0))
+    gui.set_parent(self.name, self.panel_grp, false)
+    gui.set_inherit_alpha(self.name, true)
+
+    -- Main Dialogue Line
+    self.line = gui.new_text_node(v3(-298, 38, 0), "")
+    gui.set_font(self.line, "bold")
+    gui.set_scale(self.line, v3(0.42, 0.42, 1))
+    gui.set_color(self.line, COL.text_bob)
+    gui.set_size(self.line, v3(1380, 300, 0))
+    gui.set_pivot(self.line, gui.PIVOT_NW)
+    gui.set_line_break(self.line, true)
+    gui.set_leading(self.line, 1.15)
+    gui.set_outline(self.line, COL.text_outline)
+    gui.set_shadow(self.line, COL.text_shadow)
+    gui.set_parent(self.line, self.panel_grp, false)
+    gui.set_inherit_alpha(self.line, true)
+
+    -- Continuation Arrow (▼ in bottom-right)
+    self.arrow = gui.new_box_node(v3(285, -42, 0), v3(24, 16, 0))
+    gui.set_texture(self.arrow, "cutscene5")
+    gui.play_flipbook(self.arrow, "c5_arrow")
+    gui.set_color(self.arrow, v4(1, 1, 1, 0))
+    gui.set_parent(self.arrow, self.panel_grp, false)
+    gui.set_inherit_alpha(self.arrow, true)
+
+    hide_subtitles(self, 0)
+
+    -- Skip Hint in top header
+    self.skip_hint = gui.new_text_node(v3(0, 580, 0), L.t("story_skip_hint") or "Нажми, чтобы пропустить")
+    gui.set_font(self.skip_hint, "ui")
+    gui.set_scale(self.skip_hint, v3(0.60, 0.60, 1))
+    gui.set_color(self.skip_hint, v4(1, 1, 1, 0))
+    gui.set_parent(self.skip_hint, self.root, false)
+
+    -- Fullscreen Black Fader
+    self.fader = gui.new_box_node(v3(0, 0, 0), v3(2400, 2400, 0))
+    gui.set_color(self.fader, v4(0, 0, 0, 1))
+    gui.set_parent(self.fader, self.root, false)
+
+    -- "To Be Continued" End Screen Nodes
+    self.tbc_group = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
+    gui.set_enabled(self.tbc_group, false)
+    gui.set_color(self.tbc_group, v4(0, 0, 0, 0))
+    gui.set_parent(self.tbc_group, self.root, false)
+
+    self.tbc_title = gui.new_text_node(v3(0, 130, 0), L.t("l5_tbc_title") or "TO BE CONTINUED")
+    gui.set_font(self.tbc_title, "bold")
+    gui.set_scale(self.tbc_title, v3(1.10, 1.10, 1))
+    gui.set_color(self.tbc_title, COL.gold)
+    gui.set_parent(self.tbc_title, self.tbc_group, false)
+
+    self.tbc_sub = gui.new_text_node(v3(0, 65, 0), L.t("l5_tbc_sub") or "Chapter 3 coming soon")
+    gui.set_font(self.tbc_sub, "ui")
+    gui.set_scale(self.tbc_sub, v3(0.68, 0.68, 1))
+    gui.set_color(self.tbc_sub, COL.text_sub)
+    gui.set_parent(self.tbc_sub, self.tbc_group, false)
+
+    -- Main Menu Return Button
+    self.btn_menu = gui.new_box_node(v3(0, -70, 0), v3(240, 64, 0))
+    gui.set_color(self.btn_menu, v4(0.18, 0.22, 0.32, 1))
+    gui.set_parent(self.btn_menu, self.tbc_group, false)
+
+    self.btn_menu_text = gui.new_text_node(v3(0, 0, 0), L.t("l5_btn_menu") or "MAIN MENU")
+    gui.set_font(self.btn_menu_text, "bold")
+    gui.set_scale(self.btn_menu_text, v3(0.75, 0.75, 1))
+    gui.set_color(self.btn_menu_text, COL.white)
+    gui.set_parent(self.btn_menu_text, self.btn_menu, false)
+
+    -- ── Directed Cutscene Sequence ──────────────────────────────────────────
+    self.cs = Cutscene.new(function(cs)
+        -- Start: Fade in from black to Bob's bedroom
+        gui.animate(self.fader, "color.w", 0, gui.EASING_OUTQUAD, T.fade_in)
+        gui.animate(self.skip_hint, "color.w", 0.40, gui.EASING_OUTQUAD, 1.0)
+        cs:wait(T.fade_in * 0.5)
+
+        -- ══════════════════════════════════════════════════════════════════════
+        -- PHASE 1: MORNING ROUTINE (0–5s)
+        -- ══════════════════════════════════════════════════════════════════════
+        -- Alarm Clock rings and shakes on nightstand
+        play_sound("alarm", 0.90)
+        trigger_shake(self, T.alarm_shake, 6)
+        gui.animate(self.alarm_clock, "scale", v3(1.15, 1.15, 1), gui.EASING_INOUTSINE, 0.12, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+        cs:wait(T.alarm_wait)
+        pcall(gui.cancel_animation, self.alarm_clock, "scale")
+        gui.set_scale(self.alarm_clock, v3(1, 1, 1))
+        stop_sound("alarm")
+
+        -- Bob wakes up and yawns in bed
+        cs:wait(T.wake_wait)
+        show_subtitles(self, L.t("l5_speaker_bob") or "БОБ", 0.20)
+        local line1a = L.t("l5_line_1a") or "13 ноября, 07:00. Обычное мирное утро."
+        typewrite(cs, self, line1a, T.line1a_type_speed)
+        wait_or_advance(cs, self, T.line1a_auto_wait)
+
+        -- Bob gets up, exercises, drinks morning coffee
+        gui.set_visible(self.bob_wake, false)
+        gui.set_visible(self.bob_exercise, true)
+        gui.set_visible(self.briefcase, true)
+        gui.animate(self.bob_exercise, "color.w", 1, gui.EASING_OUTQUAD, 0.30)
+        gui.animate(self.briefcase, "color.w", 1, gui.EASING_OUTQUAD, 0.30)
+        play_sound("gulp", 0.85)
+        cs:wait(T.coffee_wait)
+
+        local line1b = L.t("l5_line_1b") or "Звонил будильник, кофе, портфель..."
+        typewrite(cs, self, line1b, T.line1b_type_speed)
+        wait_or_advance(cs, self, T.line1b_auto_wait)
+
+        hide_subtitles(self, 0.25)
+        cs:wait(0.20)
+
+        -- ══════════════════════════════════════════════════════════════════════
+        -- PHASE 2: INVASION & STREET CHAOS (5–10s)
+        -- ══════════════════════════════════════════════════════════════════════
+        -- Sudden skid sound outside window
+        play_sound("skid", 0.85)
+        trigger_shake(self, 0.5, 8)
+        cs:wait(T.skid_wait)
+
+        -- Transition view to City Street Chaos
+        gui.set_visible(self.bg_street, true)
+        gui.animate(self.bg_street, "color.w", 1, gui.EASING_OUTQUAD, T.street_fade)
+        gui.set_visible(self.bg_bedroom, false)
+        gui.set_visible(self.calendar, false)
+        gui.set_visible(self.alarm_clock, false)
+        gui.set_visible(self.bob_exercise, false)
+        gui.set_visible(self.briefcase, false)
+
+        -- Terrifying monster roar and screams!
+        play_sound("burger_roar", 0.95)
+        trigger_shake(self, 0.8, 14)
+        cs:wait(0.40)
+        play_sound("scream", 0.85)
+        cs:wait(T.roar_wait)
+
+        show_subtitles(self, L.t("l5_speaker_bob") or "БОБ", 0.20)
+        local line2a = L.t("l5_line_2a") or "Как вдруг за окном — визг шин и крики ужаса!"
+        typewrite(cs, self, line2a, T.line2a_type_speed)
+        wait_or_advance(cs, self, T.line2a_auto_wait)
+
+        -- Bystander flees in panic across the street!
+        gui.set_visible(self.bystander, true)
+        gui.set_position(self.bystander, v3(-400, -180, 0))
+        gui.animate(self.bystander, "position.x", 480, gui.EASING_LINEAR, T.bystander_run_dur, 0, function()
+            gui.set_visible(self.bystander, false)
+        end)
+        cs:wait(0.30)
+
+        local line2b = L.t("l5_line_2b") or "Улица кишела ими... Гигантские бургеры!"
+        typewrite(cs, self, line2b, T.line2b_type_speed)
+        wait_or_advance(cs, self, T.line2b_auto_wait)
+
+        -- Dramatic Shock Close-Up of Bob with manga speedlines
+        gui.set_visible(self.speedlines, true)
+        gui.set_visible(self.bob_shock, true)
+        set_alpha(self.speedlines, 0)
+        set_alpha(self.bob_shock, 0)
+        gui.animate(self.speedlines, "color.w", 0.85, gui.EASING_OUTQUAD, 0.20)
+        gui.animate(self.bob_shock, "color.w", 1.0, gui.EASING_OUTQUAD, 0.20)
+        gui.animate(self.cam, "scale", v3(T.shock_scale, T.shock_scale, 1), gui.EASING_OUTQUAD, T.shock_zoom)
+        trigger_shake(self, 0.6, 12)
+        cs:wait(T.shock_hold)
+
+        hide_subtitles(self, 0.20)
+        gui.animate(self.speedlines, "color.w", 0, gui.EASING_INQUAD, 0.25)
+        gui.animate(self.bob_shock, "color.w", 0, gui.EASING_INQUAD, 0.25)
+        gui.animate(self.cam, "scale", v3(1, 1, 1), gui.EASING_INQUAD, 0.25)
+        cs:wait(0.30)
+        gui.set_visible(self.speedlines, false)
+        gui.set_visible(self.bob_shock, false)
+
+        -- ══════════════════════════════════════════════════════════════════════
+        -- PHASE 3: SAFE AND WEAPON (INTERACTIVE MINIGAME - 5 TAPS)
+        -- Pulsating colorful backdrop instead of the bedroom
+        -- ══════════════════════════════════════════════════════════════════════
+        gui.set_visible(self.bg_bedroom, false)
+        gui.set_visible(self.calendar, false)
+        gui.set_visible(self.bg_street, false)
+        gui.set_visible(self.bg_safe, true)
+        set_alpha(self.bg_safe, 0)
+        gui.animate(self.bg_safe, "color.w", 1, gui.EASING_OUTQUAD, T.safe_fade)
+
+        -- Energetic pulsing animation on background (color pulse & subtle breathing scale)
+        gui.set_color(self.bg_safe, v4(1, 1, 1, 1))
+        gui.animate(self.bg_safe, "color.y", 0.70, gui.EASING_INOUTSINE, 0.50, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+        gui.animate(self.bg_safe, "color.z", 0.85, gui.EASING_INOUTSINE, 0.50, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+        gui.animate(self.bg_safe, "scale", v3(1.04, 1.04, 1), gui.EASING_INOUTSINE, 0.65, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+
+        gui.set_visible(self.safe, true)
+        set_alpha(self.safe, 0)
+        gui.animate(self.safe, "color.w", 1, gui.EASING_OUTQUAD, T.safe_fade)
+        cs:wait(0.20)
+
+        show_subtitles(self, L.t("l5_speaker_bob") or "БОБ", 0.20)
+        local line3a = L.t("l5_line_3a") or "Паника охватила город. Медлить было нельзя."
+        typewrite(cs, self, line3a, T.line3a_type_speed)
+        wait_or_advance(cs, self, T.line3a_auto_wait)
+
+        local line3b = L.t("l5_line_3b") or "Аварийный сейф заклинило! Нажми 5 раз!"
+        typewrite(cs, self, line3b, T.line3b_type_speed)
+        wait_or_advance(cs, self, T.line3b_auto_wait)
+
+        hide_subtitles(self, 0.20)
+
+        -- Enable Interactive Safe Tapping (5 taps required)
+        self.safe_interactive = true
+        self.safe_taps = 0
+        self.safe_required = 5
+        gui.set_visible(self.safe_prompt_grp, true)
+        set_alpha(self.safe_prompt_grp, 0)
+        gui.animate(self.safe_prompt_grp, "color.w", 1, gui.EASING_OUTQUAD, 0.20)
+        update_safe_prompt(self)
+
+        while self.safe_taps < self.safe_required do
+            cs:wait(0.05)
+        end
+
+        self.safe_interactive = false
+        gui.set_visible(self.safe_prompt_grp, false)
+
+        -- 5th tap: jammed latch breaks open with heavy mechanical impact!
+        play_sound("door_kick", 0.95)
+        trigger_shake(self, 0.35, 14)
+        gui.play_flipbook(self.safe, "c5_safe_open")
+        cs:wait(0.25)
+
+        -- Double-barrel shotgun falls out of the open safe!
+        gui.set_visible(self.shotgun, true)
+        set_alpha(self.shotgun, 0)
+        gui.set_position(self.shotgun, v3(0, -90, 0))
+        gui.animate(self.shotgun, "color.w", 1, gui.EASING_OUTQUAD, 0.15)
+        gui.animate(self.shotgun, "position.y", -200, gui.EASING_OUTQUAD, 0.35)
+        cs:wait(0.40)
+
+        -- Shotgun clack / bolt cocking sound
+        play_sound("shotgun_clack", 0.95)
+        trigger_shake(self, 0.20, 6)
+        cs:wait(0.30)
+
+        show_subtitles(self, L.t("l5_speaker_bob") or "БОБ", 0.20)
+        local line3c = L.t("l5_line_3c") or "Старая добрая двустволка. Она не подведёт."
+        typewrite(cs, self, line3c, T.line3c_type_speed)
+        wait_or_advance(cs, self, T.line3c_auto_wait)
+
+        local line4b = L.t("l5_line_4b") or "С этого дня началась война за выживание!"
+        typewrite(cs, self, line4b, T.line4b_type_speed)
+        wait_or_advance(cs, self, T.line4b_auto_wait)
+
+        hide_subtitles(self, 0.30)
+
+        -- ══════════════════════════════════════════════════════════════════════
+        -- OUTRO & FINAL SCREEN
+        -- ══════════════════════════════════════════════════════════════════════
+        gui.animate(self.fader, "color.w", 1, gui.EASING_INOUTQUAD, T.fade_out)
+        stop_all_sounds()
+        cs:wait(T.fade_out + T.fade_hold)
+        if self.bg_safe then
+            pcall(gui.cancel_animation, self.bg_safe, "scale")
+            pcall(gui.cancel_animation, self.bg_safe, "color.y")
+            pcall(gui.cancel_animation, self.bg_safe, "color.z")
+            gui.set_visible(self.bg_safe, false)
+        end
+        gui.set_visible(self.safe, false)
+        gui.set_visible(self.shotgun, false)
+
+        show_tbc(self)
+    end)
+
+    self.cs:on_skip(function(cs)
+        self.safe_interactive = false
+        if self.safe_prompt_grp then gui.set_visible(self.safe_prompt_grp, false) end
+        if self.bg_safe then
+            pcall(gui.cancel_animation, self.bg_safe, "scale")
+            pcall(gui.cancel_animation, self.bg_safe, "color.y")
+            pcall(gui.cancel_animation, self.bg_safe, "color.z")
+            gui.set_visible(self.bg_safe, false)
+        end
+        stop_all_sounds()
+        hide_subtitles(self, 0)
+        gui.set_visible(self.calendar, false)
+        gui.animate(self.fader, "color.w", 1, gui.EASING_OUTQUAD, T.skip_fade, 0, function()
+            show_tbc(self)
+        end)
+    end)
+
+    -- Auto-play on scene init
+    self.active = true
+    gui.set_visible(self.root, true)
+    self.cs:play()
+end
+
+function show_tbc(self)
+    self.in_tbc = true
+    hide_subtitles(self, 0)
+    gui.set_visible(self.skip_hint, false)
+    gui.set_enabled(self.tbc_group, true)
+    set_alpha(self.tbc_group, 0)
+    gui.animate(self.tbc_group, "color.w", 1, gui.EASING_OUTQUAD, T.tbc_fade_in)
+
+    -- Save progress: Cutscene 5 completed!
+    pcall(function()
+        local save_file = sys.get_save_file("scroll_to_fit", "save")
+        local data = sys.load(save_file) or {}
+        local p = data.progress or {}
+        p.cutscene5_done = true
+        data.progress = p
+        sys.save(save_file, data)
+        print("[Cutscene5] Progress saved: cutscene5_done = true")
+    end)
+end
+
+function update(self, dt)
+    self.time = self.time + dt
+    if self.cs then self.cs:update(dt) end
+
+    -- Camera shake decay
+    if self.shake_time > 0 then
+        self.shake_time = self.shake_time - dt
+        local ox = (math.random() * 2 - 1) * self.shake_strength
+        local oy = (math.random() * 2 - 1) * self.shake_strength
+        gui.set_position(self.cam, v3(self.cam_base_pos.x + ox, self.cam_base_pos.y + oy, 0))
+        if self.shake_time <= 0 then
+            gui.set_position(self.cam, self.cam_base_pos)
+        end
+    end
+end
+
+function on_input(self, action_id, action)
+    if not self.active then return false end
+    if action_id == hash("touch") and action.pressed then
+        if self.in_tbc then
+            -- Click Menu button to return
+            if gui.pick_node(self.btn_menu, action.x, action.y) then
+                gui.animate(self.btn_menu, "scale", v3(0.92, 0.92, 1), gui.EASING_OUTQUAD, 0.08, 0, function()
+                    stop_all_sounds()
+                    msg.post(LOADER, "show_menu")
+                end)
+                return true
+            end
+        else
+            -- Click skip area at the top of the screen (top 12%)
+            if action.y > 1120 then
+                if self.cs and not self.cs.done then
+                    self.safe_interactive = false
+                    if self.safe_prompt_grp then gui.set_visible(self.safe_prompt_grp, false) end
+                    self.cs:skip()
+                    return true
+                end
+            end
+
+            -- Interactive Safe tap mechanic (click safe or screen 5 times)
+            if self.safe_interactive then
+                self.safe_taps = (self.safe_taps or 0) + 1
+                play_sound("keypad", 0.95)
+                trigger_shake(self, 0.15, 6)
+                gui.set_scale(self.safe, v3(1.08, 1.08, 1))
+                gui.animate(self.safe, "scale", v3(1, 1, 1), gui.EASING_OUTQUAD, 0.12)
+                gui.set_scale(self.safe_prompt_grp, v3(1.10, 1.10, 1))
+                gui.animate(self.safe_prompt_grp, "scale", v3(1, 1, 1), gui.EASING_OUTQUAD, 0.12)
+                if self.bg_safe then
+                    gui.set_scale(self.bg_safe, v3(1.07, 1.07, 1))
+                    gui.animate(self.bg_safe, "scale", v3(1.0, 1.0, 1), gui.EASING_OUTQUAD, 0.14)
+                end
+                update_safe_prompt(self)
+                return true
+            end
+
+            -- Tap during typewriter: fast-forward current line
+            if self.is_typing then
+                self.skip_typing = true
+                return true
+            end
+
+            -- Tap while waiting with arrow: advance immediately
+            if self.waiting_advance then
+                self.advanced = true
+                return true
+            end
+        end
+    end
+    return false
+end
+
+function final(self)
+    stop_all_sounds()
+end

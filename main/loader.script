@@ -202,7 +202,9 @@ function on_message(self, message_id, message, sender)
         msg.post("#cutscene4_proxy", "load")
         self.current_proxy = "#cutscene4_proxy"
     elseif message_id == hash("show_cutscene5") then
-        msg.post("#", "show_menu")
+        unload_proxy(self)
+        msg.post("#cutscene5_proxy", "load")
+        self.current_proxy = "#cutscene5_proxy"
     elseif message_id == hash("show_intro") then
         unload_proxy(self)
         -- story = true (cutscene 1 of the Story flow) is only a label now: both end in the game proxy, whose mode
@@ -267,6 +269,14 @@ function on_message(self, message_id, message, sender)
             msg.post("#cutscene4_proxy", "enable")
             msg.post("#cutscene4_proxy", "acquire_input_focus")
             self.current_proxy = "#cutscene4_proxy"
+            return
+        end
+        if sender == msg.url("#cutscene5_proxy") then
+            msg.post("#cutscene5_proxy", "set_time_step", { factor = 1, mode = 0 })
+            msg.post("#cutscene5_proxy", "init")
+            msg.post("#cutscene5_proxy", "enable")
+            msg.post("#cutscene5_proxy", "acquire_input_focus")
+            self.current_proxy = "#cutscene5_proxy"
             return
         end
         if sender == msg.url("#game_proxy") then

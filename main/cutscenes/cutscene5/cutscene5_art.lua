@@ -1,0 +1,25 @@
+-- Generated Art Metadata for Cutscene 5
+local M = {
+    c5_bg_bedroom = { w = 720, h = 1280 },
+    c5_calendar_ru = { w = 240, h = 286 },
+    c5_calendar_en = { w = 240, h = 286 },
+    c5_bg_street = { w = 720, h = 1280 },
+    c5_bg_safe = { w = 720, h = 1280 },
+    c5_bob_exercise = { w = 432, h = 648 },
+    c5_bob_wake = { w = 432, h = 600 },
+    c5_bob_shock = { w = 576, h = 576 },
+    c5_bob_door_shotgun = { w = 480, h = 768 },
+    c5_alarm_clock = { w = 216, h = 216 },
+    c5_briefcase = { w = 264, h = 216 },
+    c5_safe_closed = { w = 360, h = 400 },
+    c5_safe_open = { w = 360, h = 400 },
+    c5_shotgun = { w = 552, h = 180 },
+    c5_bystander_run = { w = 360, h = 504 },
+    c5_broken_door = { w = 380, h = 540 },
+    c5_speedlines = { w = 720, h = 1280 },
+    c5_vignette = { w = 256, h = 256 },
+    c5_panel = { w = 48, h = 48 },
+    c5_grad = { w = 8, h = 128 },
+    c5_arrow = { w = 56, h = 36 },
+}
+return M
