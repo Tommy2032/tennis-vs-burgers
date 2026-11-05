@@ -32,6 +32,7 @@ const PLAYER = {
         skin: '#f1c39d', hair: '#5b3a20', band: '#5bb8ee', stripe: '#5bb8ee', digit: '#14161f', shirt: '#f3f1ec', fold: '#c9c3b8',
         shorts: '#2e5a9f', sock: '#ffffff', shoe: '#f7f7f7', sole: '#98a2b6',
         frame: '#d8413a', grip: '#2a2a2e', strings: '#f4f0cf',
+        wood: '#743b18', woodHi: '#9c5424', steel: '#323640', steelHi: '#6b7486', gold: '#f5c242', buttPad: '#1a1c22',
     },
     headband: true,
     outDir: 'assets/sprites3d/bob_shooter',
@@ -165,7 +166,7 @@ function ellipsoid(sc, c, r, color, o = {}) {
         pts.push(sc.P(xf(add(c, [Math.cos(v) * Math.cos(u) * r[0], Math.cos(v) * Math.sin(u) * r[1], Math.sin(v) * r[2]]))));
     }
     const focus = sc.P(xf(add(c, [LIGHT[0] * r[0] * 0.7, LIGHT[1] * r[1] * 0.7, Math.max(LIGHT[2] * r[2] * 0.7, vmin >= 0 ? r[2] * 0.45 : -1)])));
-    sc.add(sc.P(xf(c)).d + (o.bias || 0), toonPoly(convexHull(pts), color, focus, o));
+    sc.add(o.depth != null ? o.depth : sc.P(xf(c)).d + (o.bias || 0), toonPoly(convexHull(pts), color, focus, o));
 }
 
 // Tapered capsule between two points (spheres project to circles in an orthographic view)
@@ -178,7 +179,7 @@ function capsule(sc, a, b, ra, rb, color, o = {}) {
     }
     const rm = (ra + rb) * 0.5;
     const focus = { x: (pa.x + pb.x) / 2 + LIGHT_2D[0] * rm * 0.55, y: (pa.y + pb.y) / 2 + LIGHT_2D[1] * rm * 0.55 };
-    sc.add((pa.d + pb.d) / 2 + (o.bias || 0), toonPoly(convexHull(pts), color, focus, o));
+    sc.add(o.depth != null ? o.depth : (pa.d + pb.d) / 2 + (o.bias || 0), toonPoly(convexHull(pts), color, focus, o));
 }
 
 // Open stroke through 3D points (folds, headband); o.under draws an ink line beneath it
@@ -296,19 +297,22 @@ function buildPlayer(pose, C) {
     stroke3d(sc, collar, C.shirt, 2.8, chestD + 0.02, { under: 2.2 });
     capsule(sc, [0, 0, 0.69], [0, 0, 0.765], 0.05, 0.05, C.skin, { xf: UB, bias: 0.0 });
 
-    // Arms
-    const arm = (side, A, racket) => {
-        const sh = [side * 0.225, 0, 0.665];
-        const elbow = add(sh, mul(norm(A.up), 0.13));
-        const hand = add(elbow, mul(norm(A.fore), 0.12));
-        capsule(sc, sh, elbow, 0.055, 0.046, C.skin, { xf: UB });
-        capsule(sc, sh, add(sh, mul(norm(A.up), 0.07)), 0.075, 0.067, C.shirt, { xf: UB, bias: 0.002 });
-        capsule(sc, elbow, hand, 0.046, 0.04, C.skin, { xf: UB, bias: 0.001 });
-        ellipsoid(sc, hand, [0.045, 0.045, 0.045], C.skin, { xf: UB, bias: 0.003 });
-        if (racket) drawRacket(sc, UB(hand), UB(add(hand, norm(A.racket))), A.face, C);
-    };
-    arm(-1, pose.armL, false);
-    arm(1, pose.armR, false); // No racket for shooter Bob
+    // Arms & Shotgun
+    if (pose.noShotgun) {
+        const arm = (side, A) => {
+            const sh = [side * 0.225, 0, 0.665];
+            const elbow = add(sh, mul(norm(A.up), 0.13));
+            const hand = add(elbow, mul(norm(A.fore), 0.12));
+            capsule(sc, sh, elbow, 0.055, 0.046, C.skin, { xf: UB });
+            capsule(sc, sh, add(sh, mul(norm(A.up), 0.07)), 0.075, 0.067, C.shirt, { xf: UB, bias: 0.002 });
+            capsule(sc, elbow, hand, 0.046, 0.04, C.skin, { xf: UB, bias: 0.001 });
+            ellipsoid(sc, hand, [0.045, 0.045, 0.045], C.skin, { xf: UB, bias: 0.003 });
+        };
+        arm(-1, pose.armL);
+        arm(1, pose.armR);
+    } else {
+        drawShotgunAndArms(sc, UB, C, pose);
+    }
 
     // Head: skin, ears, hair volume (we see the back and the top), headband
     const HC = [0, 0, 0.86];
@@ -333,88 +337,161 @@ function buildPlayer(pose, C) {
     return sc;
 }
 
-function drawRacket(sc, hand, tip, face, C) {
-    // hand/tip are model-space points after the upper-body transform
-    const dir = norm(sub(tip, hand));
-    const ref = Math.abs(dir[2]) > 0.9 ? [0, 1, 0] : [0, 0, 1];
-    const w = rotAxis(norm(cross(dir, ref)), dir, face);
-    capsule(sc, add(hand, mul(dir, -0.04)), add(hand, mul(dir, 0.05)), 0.018, 0.017, C.grip, { bias: 0.004 });
-    capsule(sc, add(hand, mul(dir, 0.05)), add(hand, mul(dir, 0.125)), 0.011, 0.011, C.frame, { bias: 0.004 });
-    const hc = add(hand, mul(dir, 0.24)), A = 0.115, B = 0.088;
-    const ring = [];
-    for (let i = 0; i < 36; i++) { const t = i / 36 * TAU; ring.push(sc.P(add(hc, add(mul(dir, A * Math.cos(t)), mul(w, B * Math.sin(t)))))); }
-    const strings = [];
-    for (const s of [-0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75]) {
-        const h1 = A * Math.sqrt(1 - s * s), o1 = add(hc, mul(w, s * B));
-        strings.push([sc.P(sub(o1, mul(dir, h1))), sc.P(add(o1, mul(dir, h1)))]);
-        const h2 = B * Math.sqrt(1 - s * s), o2 = add(hc, mul(dir, s * A));
-        strings.push([sc.P(sub(o2, mul(w, h2))), sc.P(add(o2, mul(w, h2)))]);
+function drawShotgunAndArms(sc, UB, C, pose) {
+    const sBob   = pose.gunBob || 0;
+    const sPitch = pose.gunPitch || 0;
+    const sYaw   = pose.gunYaw || 0;
+    const sSway  = pose.gunSway || 0;
+
+    // Shotgun coordinate system relative to upper body (UB)
+    // Tucked into Bob's right chest/shoulder pocket, pointing forward up the road
+    let stockStart  = [ 0.115 + sSway, -0.060, 0.620 + sBob];
+    let gripPos     = [ 0.080 + sSway,  0.080, 0.615 + sBob];
+    let receiverEnd = [ 0.050 + sSway,  0.220, 0.610 + sBob];
+    let forendPos   = [ 0.025 + sSway,  0.370, 0.605 + sBob];
+    let muzzlePos   = [-0.010 + sSway,  0.840, 0.600 + sBob];
+
+    // Apply gun rotation around stock pivot if any
+    if (sPitch !== 0 || sYaw !== 0) {
+        const xfGun = p => around(p, stockStart, q => rotZ(rotX(q, sPitch), sYaw));
+        gripPos     = xfGun(gripPos);
+        receiverEnd = xfGun(receiverEnd);
+        forendPos   = xfGun(forendPos);
+        muzzlePos   = xfGun(muzzlePos);
     }
-    sc.add(sc.P(hc).d + 0.006, (T) => {
-        const d = pathD(ring.map(T.pt));
-        const sd = strings.map(([a, b]) => { const p = T.pt(a), q = T.pt(b); return `M${p[0].toFixed(2)} ${p[1].toFixed(2)}L${q[0].toFixed(2)} ${q[1].toFixed(2)}`; }).join('');
-        return {
-            body: `<path d="${d}" fill="${C.strings}" fill-opacity="0.28"/>` +
-                `<path d="${sd}" stroke="${C.strings}" stroke-width="0.9" opacity="0.9"/>` +
-                `<path d="${d}" fill="none" stroke="${OUTLINE_COLOR}" stroke-width="${OUTLINE_PX + 3.4}" stroke-linejoin="round"/>` +
-                `<path d="${d}" fill="none" stroke="${C.frame}" stroke-width="3.2" stroke-linejoin="round"/>` +
-                `<path d="${d}" fill="none" stroke="${mixHex(C.frame, '#ffffff', 0.45)}" stroke-width="1.1" stroke-dasharray="6 30" stroke-dashoffset="-4"/>`,
-        };
-    });
+
+    const sDir = norm(sub(muzzlePos, stockStart));
+    const sWidth = norm([sDir[1], -sDir[0], 0]); // perpendicular vector in horizontal plane
+
+    // Explicit foreground depth base so arms & shotgun are rendered clearly in front of chest & head
+    const FG = 1.0;
+
+    // 1. Recoil Pad (Dark Rubber)
+    capsule(sc, sub(stockStart, mul(sDir, 0.042)), stockStart, 0.038, 0.034, C.buttPad, { xf: UB, depth: FG + 0.05 });
+
+    // 2. Buttstock (Warm walnut wood)
+    capsule(sc, stockStart, gripPos, 0.036, 0.026, C.wood, { xf: UB, depth: FG + 0.06 });
+    // Upper stock comb / cheek contour
+    capsule(sc, add(stockStart, [0, 0.040, 0.016]), add(gripPos, [0, -0.015, 0.013]), 0.022, 0.017, C.woodHi, { xf: UB, depth: FG + 0.07 });
+
+    // 3. Steel Receiver / Breech Block
+    capsule(sc, gripPos, receiverEnd, 0.030, 0.028, C.steel, { xf: UB, depth: FG + 0.07 });
+    // Top break-action lever & external hammers
+    capsule(sc, add(gripPos, [0, 0.020, 0.016]), add(receiverEnd, [0, -0.010, 0.016]), 0.017, 0.015, C.steelHi, { xf: UB, depth: FG + 0.08 });
+
+    // 4. Wooden Fore-end (Support grip under barrels)
+    capsule(sc, receiverEnd, add(forendPos, mul(sDir, 0.06)), 0.028, 0.023, C.wood, { xf: UB, depth: FG + 0.07 });
+
+    // 5. Twin Side-by-Side Steel Barrels (Massive double barrels)
+    const bSep = 0.026;
+    const lStart = sub(receiverEnd, mul(sWidth, bSep * 0.5));
+    const rStart = add(receiverEnd, mul(sWidth, bSep * 0.5));
+    const lEnd   = sub(muzzlePos, mul(sWidth, bSep * 0.5));
+    const rEnd   = add(muzzlePos, mul(sWidth, bSep * 0.5));
+
+    // Left barrel
+    capsule(sc, lStart, lEnd, 0.018, 0.016, C.steel, { xf: UB, depth: FG + 0.08 });
+    // Right barrel
+    capsule(sc, rStart, rEnd, 0.018, 0.016, C.steel, { xf: UB, depth: FG + 0.08 });
+
+    // Raised barrel top rib with metallic highlight
+    stroke3d(sc, [UB(add(receiverEnd, [0, 0, 0.017])), UB(add(muzzlePos, [0, 0, 0.015]))], C.steelHi, 3.2, FG + 0.09);
+
+    // Twin black muzzle apertures
+    ellipsoid(sc, add(lEnd, mul(sDir, 0.010)), [0.011, 0.007, 0.011], '#121418', { xf: UB, depth: FG + 0.10 });
+    ellipsoid(sc, add(rEnd, mul(sDir, 0.010)), [0.011, 0.007, 0.011], '#121418', { xf: UB, depth: FG + 0.10 });
+
+    // Brass front bead sight
+    ellipsoid(sc, add(muzzlePos, [0, 0, 0.020]), [0.009, 0.009, 0.009], C.gold, { xf: UB, depth: FG + 0.11 });
+
+    // 6. Right Arm (Trigger hand gripping the stock wrist)
+    const shR = [0.225, 0.0, 0.665];
+    const elbowR = [0.235 + sSway * 0.5, 0.075, 0.560 + sBob * 0.5];
+    capsule(sc, shR, elbowR, 0.058, 0.048, C.skin, { xf: UB, depth: FG + 0.01 });
+    capsule(sc, shR, add(shR, [0.005, 0.035, -0.07]), 0.078, 0.068, C.shirt, { xf: UB, depth: FG + 0.02 });
+    capsule(sc, elbowR, gripPos, 0.048, 0.042, C.skin, { xf: UB, depth: FG + 0.03 });
+    // Right hand firmly holding stock grip (wrapped over the grip)
+    ellipsoid(sc, gripPos, [0.046, 0.048, 0.038], C.skin, { xf: UB, depth: FG + 0.12 });
+
+    // 7. Left Arm (Extended forward, supporting the fore-end)
+    const shL = [-0.225, 0.0, 0.665];
+    const elbowL = [-0.150 + sSway * 0.5, 0.190, 0.550 + sBob * 0.5];
+    capsule(sc, shL, elbowL, 0.058, 0.048, C.skin, { xf: UB, depth: FG + 0.02 });
+    capsule(sc, shL, add(shL, [0.04, 0.07, -0.06]), 0.078, 0.068, C.shirt, { xf: UB, depth: FG + 0.03 });
+    capsule(sc, elbowL, forendPos, 0.048, 0.042, C.skin, { xf: UB, depth: FG + 0.04 });
+    // Left hand cupping and wrapping around the wooden fore-end (wrapped over fore-end)
+    ellipsoid(sc, forendPos, [0.050, 0.052, 0.042], C.skin, { xf: UB, depth: FG + 0.13 });
 }
 
 // ── player animations ──────────────────────────────────────────────────────────
 function runPose(t, roll = 0, footShift = 0) {
     const s = Math.sin(t * TAU), c = Math.cos(t * TAU);
+    const strideBob = -Math.abs(s) * 0.015;
     return merge(P_BASE, {
-        pitch: -10, roll: roll + 2 * s, footShift, yaw: -6 * s,
-        legL: { a: 20 * s, k: 12 + 40 * Math.max(0, c) },
-        legR: { a: -20 * s, k: 12 + 40 * Math.max(0, -c) },
-        armL: { up: [-0.3, -0.75 * s, -1], fore: [-0.12, 0.95, -0.25 - 0.35 * s] },
-        armR: { up: [0.32, 0.75 * s, -1], fore: [0.14, 0.95, -0.25 + 0.35 * s], racket: [0.4, 0.85, -0.15 + 0.3 * s], face: 70 },
+        pitch: -10, roll: roll + 2 * s, footShift, yaw: -5 * s,
+        bob: strideBob,
+        legL: { a: 22 * s, k: 12 + 42 * Math.max(0, c) },
+        legR: { a: -22 * s, k: 12 + 42 * Math.max(0, -c) },
+        gunBob: -0.007 * Math.abs(c),
+        gunSway: 0.008 * s,
+        gunPitch: 1.6 * s,
         headTilt: -3,
     });
 }
 
-const SWING_KEYS = [
-    { armR: { up: [0.4, -0.1, -1], fore: [0.3, 0.25, -1], racket: [0.45, 0.2, -1], face: 80 }, armL: { up: [-0.25, 0.45, -0.6], fore: [-0.1, 0.8, 0.2] }, legL: { a: 6, k: 14 }, legR: { a: -6, k: 14 } },
-    { yaw: -18, armR: { up: [1, -0.2, 0.15], fore: [0.2, -0.3, 1], racket: [-0.1, -0.45, 1], face: 90 }, armL: { up: [-0.3, 0.4, 1], fore: [-0.1, 0.3, 1] }, legL: { a: 8, k: 26 }, legR: { a: -8, k: 26 } },
-    { yaw: -24, bob: -0.012, armR: { up: [0.8, -0.25, 0.6], fore: [-0.15, -0.45, 0.9], racket: [0.1, -0.6, -0.8], face: 90 }, armL: { up: [-0.4, 0.6, 0.6], fore: [-0.1, 0.6, 0.6] }, legL: { a: 8, k: 36 }, legR: { a: -8, k: 36 } },
-    { yaw: -6, bob: 0.02, armR: { up: [0.4, 0.05, 1], fore: [0.2, 0.15, 1], racket: [0.12, -0.25, 1], face: 90 }, armL: { up: [-0.55, 0.5, 0.1], fore: [-0.3, 0.6, -0.2] }, legL: { a: 4, k: 6 }, legR: { a: -4, k: 6 } },
-    { yaw: 8, bob: 0.01, headTilt: 10, armR: { up: [0.22, 0.5, 1], fore: [0.12, 0.95, 0.7], racket: [0.08, 1.0, 0.1], face: 0 }, armL: { up: [-0.4, 0.3, -0.6], fore: [-0.2, 0.5, -0.4] }, legL: { a: 4, k: 4 }, legR: { a: -4, k: 4 } },
-    { yaw: 18, pitch: -12, armR: { up: [0.2, 0.9, 0.1], fore: [-0.1, 1, -0.3], racket: [-0.3, 0.8, -0.6], face: 20 }, armL: { up: [-0.4, -0.2, -0.8], fore: [-0.3, 0.2, -0.8] }, legL: { a: 8, k: 16 }, legR: { a: -8, k: 16 } },
-    { yaw: 26, pitch: -10, armR: { up: [-0.3, 0.8, -0.5], fore: [-0.75, 0.3, -0.6], racket: [-0.6, -0.2, -0.8], face: 40 }, armL: { up: [-0.4, -0.4, -0.8], fore: [-0.2, -0.2, -1] }, legL: { a: 6, k: 14 }, legR: { a: -6, k: 14 } },
+const SHOOT_RECOIL_KEYS = [
+    { pitch: -8,  gunPitch: 8,  gunBob: -0.018, bob: -0.008, legL: { a: 3, k: 12 }, legR: { a: -3, k: 12 } },
+    { pitch: -12, gunPitch: 15, gunBob: -0.030, bob: -0.015, headTilt: 5, legL: { a: 4, k: 16 }, legR: { a: -4, k: 16 } },
+    { pitch: -9,  gunPitch: 10, gunBob: -0.020, bob: -0.010, legL: { a: 4, k: 14 }, legR: { a: -4, k: 14 } },
+    { pitch: -6,  gunPitch: 5,  gunBob: -0.010, bob: -0.005, legL: { a: 3, k: 12 }, legR: { a: -3, k: 12 } },
+    { pitch: -3,  gunPitch: 2,  gunBob: -0.004, legL: { a: 2, k: 10 }, legR: { a: -2, k: 10 } },
+    { pitch: 0,   gunPitch: 0,  gunBob: 0,      legL: { a: 1, k: 8 },  legR: { a: -1, k: 8 } },
+    { pitch: 0,   gunPitch: 0,  gunBob: 0,      legL: { a: 0, k: 6 },  legR: { a: 0, k: 6 } },
+    { pitch: 0,   gunPitch: 0,  gunBob: 0,      legL: { a: 0, k: 6 },  legR: { a: 0, k: 6 } },
 ];
 
 const PLAYER_POSE = {
     idle: (f, n) => {
         const t = f / n, s = Math.sin(t * TAU);
         return merge(P_BASE, {
-            breath: 1 + 0.025 * s, bob: 0.006 * s, headTilt: 2 * s,
-            armL: { up: [-0.28, 0.05 + 0.04 * s, -1] }, armR: { up: [0.32, 0.05 - 0.04 * s, -1], racket: [0.45, 0.7, -0.4 + 0.08 * s] },
+            breath: 1 + 0.025 * s, bob: 0.005 * s, headTilt: 2 * s,
+            gunBob: 0.004 * s, gunPitch: 0.6 * s,
         });
     },
     run_up: (f, n) => runPose(f / n),
-    lean_left: (f, n) => runPose(f / n, -9, -0.025),
-    lean_right: (f, n) => runPose(f / n, 9, 0.025),
-    swing: (f) => f < 7 ? merge(P_BASE, SWING_KEYS[f]) : blend(merge(P_BASE, SWING_KEYS[6]), P_BASE, 0.6),
+    lean_left: (f, n) => {
+        const p = runPose(f / n, -10, -0.025);
+        p.gunSway = (p.gunSway || 0) - 0.012;
+        p.gunYaw = -4;
+        return p;
+    },
+    lean_right: (f, n) => {
+        const p = runPose(f / n, 10, 0.025);
+        p.gunSway = (p.gunSway || 0) + 0.012;
+        p.gunYaw = 4;
+        return p;
+    },
+    swing: (f) => f < 8 ? merge(P_BASE, SHOOT_RECOIL_KEYS[f]) : P_BASE,
     hit_react: (f) => {
         const jolt = merge(P_BASE, {
-            pitch: 6, roll: 6, headTilt: 14, headRoll: 8, bob: -0.01,
-            armL: { up: [-0.7, 0, 0.3], fore: [-0.3, 0.1, 0.9] },
-            armR: { up: [0.5, 0, 0.3], fore: [0.15, 0.1, 0.9], racket: [-0.05, 0.4, 1], face: 60 },
-            legL: { a: 2, k: 22 }, legR: { a: -2, k: 24 },
+            noShotgun: true,
+            pitch: 8, roll: 7, headTilt: 16, headRoll: 10, bob: -0.015,
+            armL: { up: [-0.75, -0.1, 0.4], fore: [-0.35, 0.1, 0.9] },
+            armR: { up: [0.65, -0.1, 0.4], fore: [0.25, 0.1, 0.9] },
+            legL: { a: 4, k: 22 }, legR: { a: -4, k: 24 },
         });
-        const rebound = merge(P_BASE, { pitch: -8, roll: -3, headTilt: -6 });
+        const rebound = merge(P_BASE, { noShotgun: true, pitch: -8, roll: -3, headTilt: -6 });
         return [jolt, blend(jolt, P_BASE, 0.15), blend(jolt, P_BASE, 0.45), rebound, blend(rebound, P_BASE, 0.6), P_BASE][f];
     },
     safe_relief: (f) => {
         const up = merge(P_BASE, {
-            bob: 0.012, headTilt: 14, breath: 1.03,
-            armL: { up: [-0.6, 0, -0.2], fore: [-0.25, 0.1, 0.8] },
-            armR: { up: [0.6, 0, -0.2], fore: [0.25, 0.1, 0.8], racket: [0.05, 0.3, 1], face: 70 },
+            bob: 0.01, headTilt: 12, breath: 1.04,
+            gunPitch: -16, gunBob: -0.025,
         });
-        const slump = merge(P_BASE, { bob: -0.012, headTilt: -10, breath: 0.96, pitch: -9, armL: { up: [-0.15, 0.1, -1], fore: [-0.1, 0.2, -1] }, armR: { up: [0.18, 0.1, -1], fore: [0.12, 0.25, -1], racket: [0.3, 0.3, -1] } });
+        const slump = merge(P_BASE, {
+            bob: -0.01, headTilt: -8, breath: 0.96, pitch: -8,
+            gunPitch: -22, gunBob: -0.035,
+        });
         return [blend(P_BASE, up, 0.45), up, blend(up, slump, 0.5), slump, blend(slump, P_BASE, 0.5), P_BASE][f];
     },
 };

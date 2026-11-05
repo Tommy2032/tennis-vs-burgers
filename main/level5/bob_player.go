@@ -24,27 +24,6 @@ embedded_components {
   }
 }
 embedded_components {
-  id: "shotgun"
-  type: "sprite"
-  data: "default_animation: \"shotgun_top\"\n"
-  "material: \"/builtins/materials/sprite.material\"\n"
-  "textures {\n"
-  "  sampler: \"texture_sampler\"\n"
-  "  texture: \"/main/level5/level5.atlas\"\n"
-  "}\n"
-  ""
-  position {
-    x: 0.0
-    y: 42.0
-    z: 0.1
-  }
-  scale {
-    x: 1.0
-    y: 1.0
-    z: 1.0
-  }
-}
-embedded_components {
   id: "muzzle_flash"
   type: "sprite"
   data: "default_animation: \"muzzle_flash\"\n"
@@ -55,8 +34,8 @@ embedded_components {
   "}\n"
   ""
   position {
-    x: 0.0
-    y: 148.0
+    x: -3.0
+    y: 70.0
     z: 0.2
   }
   scale {
