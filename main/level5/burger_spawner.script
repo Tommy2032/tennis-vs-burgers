@@ -1,0 +1,109 @@
+-- burger_spawner.script
+-- Generates running burger enemies and static obstacles across road lanes based on distance traveled (0 -> 320 m).
+
+local lanes = require "main.lanes"
+local visual = require "main.visual_config"
+
+local BURGER_FACTORY = "#burger_factory"
+local CRATE_FACTORY = "#obstacle_factory"
+
+local SPAWN_Y = 1350
+local SPAWN_LANES = { lanes.BEACH, lanes.SIDEWALK, lanes.ONCOMING, lanes.SAME_DIR }
+
+function init(self)
+    self.is_active = true
+    self.distance = 0.0
+    self.target_distance = 320.0
+
+    self.burger_timer = 1.0     -- First burger after 1s
+    self.obstacle_timer = 2.5   -- First crate after 2.5s
+
+    self.spawned_count = 0
+end
+
+local function spawn_burger(lane_id, speed)
+    local x = lanes.center(lane_id)
+    local pos = vmath.vector3(x, SPAWN_Y, visual.z_of and visual.z_of("burger", SPAWN_Y) or 0.3)
+    pcall(function()
+        factory.create(BURGER_FACTORY, pos, nil, { speed = speed or 270.0 })
+    end)
+end
+
+local function spawn_crate(lane_id)
+    local x = lanes.center(lane_id)
+    local pos = vmath.vector3(x, SPAWN_Y, visual.z_of and visual.z_of("crate", SPAWN_Y) or 0.2)
+    pcall(function()
+        -- Crates move downward at world scroll speed
+        factory.create(CRATE_FACTORY, pos, nil, { hp = 2, fall_speed = 180.0 }, vmath.vector3(visual.CRATE_SCALE or 0.45, visual.CRATE_SCALE or 0.45, 1))
+    end)
+end
+
+function update(self, dt)
+    if not self.is_active then return end
+    if self.distance >= self.target_distance then
+        self.is_active = false
+        return
+    end
+
+    -- Distance-based difficulty scaling
+    local interval, burger_speed, multi_chance
+    if self.distance < 45 then
+        interval = 2.8
+        burger_speed = 260.0
+        multi_chance = 0.0
+    elseif self.distance < 110 then
+        interval = 2.2
+        burger_speed = 280.0
+        multi_chance = 0.30
+    elseif self.distance < 210 then
+        interval = 1.6
+        burger_speed = 300.0
+        multi_chance = 0.50
+    elseif self.distance < 290 then
+        interval = 1.25
+        burger_speed = 320.0
+        multi_chance = 0.70
+    else
+        interval = 1.1
+        burger_speed = 330.0
+        multi_chance = 0.85
+    end
+
+    -- 1. Burger Spawn Timer
+    self.burger_timer = self.burger_timer - dt
+    if self.burger_timer <= 0 then
+        self.burger_timer = interval
+
+        -- Pick 1 or 2 lanes without overlap
+        local shuffled = { unpack(SPAWN_LANES) }
+        for i = #shuffled, 2, -1 do
+            local j = math.random(i)
+            shuffled[i], shuffled[j] = shuffled[j], shuffled[i]
+        end
+
+        local count = (math.random() < multi_chance) and 2 or 1
+        for k = 1, count do
+            spawn_burger(shuffled[k], burger_speed)
+        end
+    end
+
+    -- 2. Static Obstacle (Crate) Timer: creates navigation maze between burgers
+    self.obstacle_timer = self.obstacle_timer - dt
+    if self.obstacle_timer <= 0 then
+        self.obstacle_timer = 4.2
+        -- Spawn crate in a single random walkable lane
+        local crate_lane = SPAWN_LANES[math.random(#SPAWN_LANES)]
+        spawn_crate(crate_lane)
+    end
+end
+
+function on_message(self, message_id, message, sender)
+    if message_id == hash("set_distance") then
+        self.distance = message.distance or self.distance
+        if self.distance >= self.target_distance then
+            self.is_active = false
+        end
+    elseif message_id == hash("stop_spawning") then
+        self.is_active = false
+    end
+end

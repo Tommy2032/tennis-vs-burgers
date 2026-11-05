@@ -1,0 +1,146 @@
+-- level5_manager.script
+-- Controls Level 5 ("Bob's Memories") game flow, distance progress (320m goal), world scrolling,
+-- flashback color correction, rain sound, score, defeat, and victory.
+
+local game_mode = require "main.game_mode"
+local progression = require "main.progression"
+local visual = require "main.visual_config"
+
+go.property("target_distance", 320.0)
+
+local BASE_RUN_SPEED = 3.6    -- 320m / 3.6m/s = ~88 sec run
+local BASE_WORLD_SPEED = 180.0
+local HUD = "/hud#game_gui"
+local GAMEOVER = "/game_over#game_over"
+local SPAWNER = "/spawner#burger_spawner"
+
+function init(self)
+    game_mode.set(game_mode.LEVEL5, 5)
+
+    self.distance = 0.0
+    self.score = 0
+    self.combo = 0
+    self.kills = 0
+    self.is_paused = false
+    self.is_complete = false
+
+    -- 1. Apply Flashback Color Correction (Desaturation to ~0.35)
+    pcall(function()
+        msg.post("@render:", "set_saturation", { value = 0.35 })
+    end)
+
+    -- 2. Play Ambient Rain Audio Loop
+    pcall(function()
+        sound.play("#sound_rain")
+    end)
+
+    -- 3. Initial HUD update
+    pcall(function()
+        msg.post(HUD, "update_distance", { distance = 0, total = self.target_distance })
+        msg.post(HUD, "update_score", { score = 0, combo = 0 })
+    end)
+
+    print("[Level5Manager] Bob's Memories initialized! Distance goal: 320 m")
+end
+
+local function stop_world_scroll()
+    pcall(function() msg.post("/background#background", "set_scroll_speed", { speed = 0 }) end)
+    pcall(function() msg.post("/wave1#animated_wave", "set_scroll_speed", { speed = 0 }) end)
+    pcall(function() msg.post("/wave2#animated_wave", "set_scroll_speed", { speed = 0 }) end)
+    pcall(function() msg.post("/parking_manager#parking_manager", "set_scroll_speed", { speed = 0 }) end)
+end
+
+local function trigger_level_complete(self)
+    if self.is_complete then return end
+    self.is_complete = true
+    self.distance = self.target_distance
+
+    print("[Level5Manager] LEVEL 5 COMPLETE! 320m reached. Flashback survived!")
+
+    stop_world_scroll()
+
+    -- Save progression
+    pcall(function()
+        progression.set_level5_done()
+    end)
+
+    -- Notify player & spawner
+    pcall(function() msg.post("/player", "level_complete") end)
+    pcall(function() msg.post(SPAWNER, "stop_spawning") end)
+
+    -- Show Level Complete UI
+    pcall(function()
+        msg.post(GAMEOVER, "show_level_complete", {
+            final_distance = self.target_distance,
+            target_distance = self.target_distance,
+            score = self.score,
+            title_key = "l5_complete_title"
+        })
+    end)
+end
+
+function update(self, dt)
+    if self.is_complete or self.is_paused then return end
+
+    -- Advance distance
+    self.distance = self.distance + BASE_RUN_SPEED * dt
+    if self.distance >= self.target_distance then
+        trigger_level_complete(self)
+        return
+    end
+
+    -- Dynamic Difficulty Scroll Speed
+    local progress_ratio = math.max(0.0, math.min(1.0, self.distance / self.target_distance))
+    local current_world_speed = BASE_WORLD_SPEED * (1.0 + progress_ratio * 0.35)
+
+    pcall(function() msg.post("/background#background", "set_scroll_speed", { speed = current_world_speed }) end)
+    pcall(function() msg.post("/wave1#animated_wave",  "set_scroll_speed", { speed = current_world_speed }) end)
+    pcall(function() msg.post("/wave2#animated_wave",  "set_scroll_speed", { speed = current_world_speed }) end)
+    pcall(function() msg.post("/parking_manager#parking_manager", "set_scroll_speed", { speed = current_world_speed }) end)
+
+    -- Forward progress to HUD & Spawner
+    pcall(function()
+        msg.post(HUD, "update_distance", { distance = self.distance, total = self.target_distance })
+        msg.post(SPAWNER, "set_distance", { distance = self.distance })
+    end)
+end
+
+function on_message(self, message_id, message, sender)
+    if message_id == hash("enemy_killed") then
+        self.kills = self.kills + 1
+        self.combo = self.combo + 1
+        self.score = self.score + 100 * math.min(5, self.combo)
+        pcall(function()
+            msg.post(HUD, "update_score", { score = self.score, combo = self.combo })
+        end)
+        return
+    end
+
+    if message_id == hash("player_defeated") then
+        if self.is_complete or self.is_paused then return end
+        self.is_paused = true
+        stop_world_scroll()
+        pcall(function() msg.post(SPAWNER, "stop_spawning") end)
+
+        timer.delay(0.6, false, function()
+            pcall(function()
+                msg.post(GAMEOVER, "show_game_over", {
+                    cause = "burger",
+                    distance = self.distance,
+                    score = self.score
+                })
+            end)
+        end)
+        return
+    end
+end
+
+function final(self)
+    -- Restore normal saturation when exiting Level 5
+    pcall(function()
+        msg.post("@render:", "set_saturation", { value = 1.0 })
+    end)
+    pcall(function()
+        sound.stop("#sound_rain")
+    end)
+end

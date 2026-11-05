@@ -1,0 +1,1144 @@
+name: "level5"
+scale_along_z: 0
+instances {
+  id: "arrows_down1"
+  prototype: "/main/lane_arrows_down.go"
+}
+instances {
+  id: "arrows_down2"
+  prototype: "/main/lane_arrows_down.go"
+}
+instances {
+  id: "arrows_up1"
+  prototype: "/main/lane_arrows_down.go"
+}
+instances {
+  id: "arrows_up2"
+  prototype: "/main/lane_arrows_down.go"
+}
+instances {
+  id: "arrows_down3"
+  prototype: "/main/lane_arrows_down.go"
+}
+instances {
+  id: "arrows_up3"
+  prototype: "/main/lane_arrows_down.go"
+}
+instances {
+  id: "player"
+  prototype: "/main/level5/bob_player.go"
+  position {
+    x: 216.0
+    y: 331.0
+    z: 0.0
+  }
+  rotation {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+    w: 1.0
+  }
+  scale3 {
+    x: 0.469
+    y: 0.469
+    z: 1.0
+  }
+}
+instances {
+  id: "level5_manager"
+  prototype: "/main/level5/level5_manager.go"
+  position {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+  }
+  rotation {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+    w: 1.0
+  }
+  scale3 {
+    x: 1.0
+    y: 1.0
+    z: 1.0
+  }
+}
+instances {
+  id: "spawner"
+  prototype: "/main/level5/spawner.go"
+  position {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+  }
+  rotation {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+    w: 1.0
+  }
+  scale3 {
+    x: 1.0
+    y: 1.0
+    z: 1.0
+  }
+}
+instances {
+  id: "rain"
+  prototype: "/main/level5/rain.go"
+  position {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+  }
+  rotation {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+    w: 1.0
+  }
+  scale3 {
+    x: 1.0
+    y: 1.0
+    z: 1.0
+  }
+}
+embedded_instances {
+  id: "hud"
+  data: "components {\n"
+  "  id: \"game_gui\"\n"
+  "  component: \"/main/game.gui\"\n"
+  "}\n"
+  ""
+  position {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+  }
+  rotation {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+    w: 1.0
+  }
+  scale3 {
+    x: 1.0
+    y: 1.0
+    z: 1.0
+  }
+}
+
+embedded_instances {
+  id: "game_over"
+  data: "components {\n"
+  "  id: \"game_over\"\n"
+  "  component: \"/main/game_over.gui\"\n"
+  "}\n"
+  ""
+  position {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+  }
+  rotation {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+    w: 1.0
+  }
+  scale3 {
+    x: 1.0
+    y: 1.0
+    z: 1.0
+  }
+}
+
+embedded_instances {
+  id: "water"
+  data: "embedded_components {\n"
+  "  id: \"sprite\"\n"
+  "  type: \"sprite\"\n"
+  "  data: \"default_animation: \\\"water_noise\\\"\\n"
+  "material: \\\"/main/water.material\\\"\\n"
+  "textures {\\n"
+  "  sampler: \\\"texture_sampler\\\"\\n"
+  "  texture: \\\"/main/water.atlas\\\"\\n"
+  "}\\n"
+  "\"\n"
+  "}\n"
+  ""
+  position {
+    x: 0.0
+    y: 640.0
+    z: -0.95
+  }
+  rotation {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+    w: 1.0
+  }
+  scale3 {
+    x: 1.0
+    y: 1.0
+    z: 1.0
+  }
+}
+
+embedded_instances {
+  id: "road_night"
+  data: "embedded_components {\n"
+  "  id: \"sprite\"\n"
+  "  type: \"sprite\"\n"
+  "  data: \"default_animation: \\\"water_noise\\\"\\n"
+  "material: \\\"/main/road_night.material\\\"\\n"
+  "textures {\\n"
+  "  sampler: \\\"texture_sampler\\\"\\n"
+  "  texture: \\\"/main/water.atlas\\\"\\n"
+  "}\\n"
+  "\"\n"
+  "}\n"
+  ""
+  position {
+    x: 360.0
+    y: 640.0
+    z: -0.9
+  }
+}
+
+embedded_instances {
+  id: "road_glow"
+  data: "embedded_components {\n"
+  "  id: \"sprite\"\n"
+  "  type: \"sprite\"\n"
+  "  data: \"default_animation: \\\"water_noise\\\"\\n"
+  "material: \\\"/main/road_glow.material\\\"\\n"
+  "blend_mode: BLEND_MODE_ADD\\n"
+  "textures {\\n"
+  "  sampler: \\\"texture_sampler\\\"\\n"
+  "  texture: \\\"/main/water.atlas\\\"\\n"
+  "}\\n"
+  "\"\n"
+  "}\n"
+  ""
+  position {
+    x: 360.0
+    y: 640.0
+    z: -0.85
+  }
+}
+
+embedded_instances {
+  id: "bg1"
+  data: "embedded_components {\n"
+  "  id: \"sprite\"\n"
+  "  type: \"sprite\"\n"
+  "  data: \"default_animation: \\\"coastal_bg\\\"\\n"
+  "material: \\\"/main/ground.material\\\"\\n"
+  "textures {\\n"
+  "  sampler: \\\"texture_sampler\\\"\\n"
+  "  texture: \\\"/main/ground.atlas\\\"\\n"
+  "}\\n"
+  "\"\n"
+  "}\n"
+  ""
+  position {
+    x: 360.0
+    y: 640.0
+    z: -0.9
+  }
+  rotation {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+    w: 1.0
+  }
+  scale3 {
+    x: 1.0
+    y: 1.0
+    z: 1.0
+  }
+}
+
+embedded_instances {
+  id: "bg2"
+  data: "embedded_components {\n"
+  "  id: \"sprite\"\n"
+  "  type: \"sprite\"\n"
+  "  data: \"default_animation: \\\"coastal_bg\\\"\\n"
+  "material: \\\"/main/ground.material\\\"\\n"
+  "textures {\\n"
+  "  sampler: \\\"texture_sampler\\\"\\n"
+  "  texture: \\\"/main/ground.atlas\\\"\\n"
+  "}\\n"
+  "\"\n"
+  "}\n"
+  ""
+  position {
+    x: 360.0
+    y: 1920.0
+    z: -0.9
+  }
+  rotation {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+    w: 1.0
+  }
+  scale3 {
+    x: 1.0
+    y: 1.0
+    z: 1.0
+  }
+}
+
+embedded_instances {
+  id: "bg3"
+  data: "embedded_components {\n"
+  "  id: \"sprite\"\n"
+  "  type: \"sprite\"\n"
+  "  data: \"default_animation: \\\"coastal_bg\\\"\\n"
+  "material: \\\"/main/ground.material\\\"\\n"
+  "textures {\\n"
+  "  sampler: \\\"texture_sampler\\\"\\n"
+  "  texture: \\\"/main/ground.atlas\\\"\\n"
+  "}\\n"
+  "\"\n"
+  "}\n"
+  ""
+  position {
+    x: 360.0
+    y: -640.0
+    z: -0.9
+  }
+  rotation {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+    w: 1.0
+  }
+  scale3 {
+    x: 1.0
+    y: 1.0
+    z: 1.0
+  }
+}
+
+embedded_instances {
+  id: "park1"
+  data: "embedded_components {\n"
+  "  id: \"sprite\"\n"
+  "  type: \"sprite\"\n"
+  "  data: \"default_animation: \\\"parking_lane\\\"\\n"
+  "material: \\\"/builtins/materials/sprite.material\\\"\\n"
+  "textures {\\n"
+  "  sampler: \\\"texture_sampler\\\"\\n"
+  "  texture: \\\"/main/main.atlas\\\"\\n"
+  "}\\n"
+  "\"\n"
+  "}\n"
+  ""
+  position {
+    x: 608.0
+    y: 640.0
+    z: -0.85
+  }
+  rotation {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+    w: 1.0
+  }
+  scale3 {
+    x: 1.0
+    y: 1.0
+    z: 1.0
+  }
+}
+
+embedded_instances {
+  id: "park2"
+  data: "embedded_components {\n"
+  "  id: \"sprite\"\n"
+  "  type: \"sprite\"\n"
+  "  data: \"default_animation: \\\"parking_lane\\\"\\n"
+  "material: \\\"/builtins/materials/sprite.material\\\"\\n"
+  "textures {\\n"
+  "  sampler: \\\"texture_sampler\\\"\\n"
+  "  texture: \\\"/main/main.atlas\\\"\\n"
+  "}\\n"
+  "\"\n"
+  "}\n"
+  ""
+  position {
+    x: 608.0
+    y: 1920.0
+    z: -0.85
+  }
+  rotation {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+    w: 1.0
+  }
+  scale3 {
+    x: 1.0
+    y: 1.0
+    z: 1.0
+  }
+}
+
+embedded_instances {
+  id: "park3"
+  data: "embedded_components {\n"
+  "  id: \"sprite\"\n"
+  "  type: \"sprite\"\n"
+  "  data: \"default_animation: \\\"parking_lane\\\"\\n"
+  "material: \\\"/builtins/materials/sprite.material\\\"\\n"
+  "textures {\\n"
+  "  sampler: \\\"texture_sampler\\\"\\n"
+  "  texture: \\\"/main/main.atlas\\\"\\n"
+  "}\\n"
+  "\"\n"
+  "}\n"
+  ""
+  position {
+    x: 608.0
+    y: -640.0
+    z: -0.85
+  }
+  rotation {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+    w: 1.0
+  }
+  scale3 {
+    x: 1.0
+    y: 1.0
+    z: 1.0
+  }
+}
+
+embedded_instances {
+  id: "background"
+  data: "components {\n"
+  "  id: \"background\"\n"
+  "  component: \"/main/background.script\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"side_factory\"\n"
+  "  type: \"factory\"\n"
+  "  data: \"prototype: \\\"/main/side_tile.go\\\"\\n"
+  "\"\n"
+  "}\n"
+  ""
+  position {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+  }
+  rotation {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+    w: 1.0
+  }
+  scale3 {
+    x: 1.0
+    y: 1.0
+    z: 1.0
+  }
+}
+
+embedded_instances {
+  id: "camera"
+  data: "embedded_components {\n"
+  "  id: \"camera\"\n"
+  "  type: \"camera\"\n"
+  "  data: \"aspect_ratio: 1.0\\n"
+  "fov: 0.7854\\n"
+  "near_z: -10.0\\n"
+  "far_z: 10.0\\n"
+  "orthographic_projection: 1\\n"
+  "orthographic_mode: ORTHO_MODE_AUTO_FIT\\n"
+  "orthographic_zoom: 1.0\\n"
+  "\"\n"
+  "}\n"
+  ""
+  position {
+    x: 360.0
+    y: 640.0
+    z: 0.0
+  }
+  rotation {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+    w: 1.0
+  }
+  scale3 {
+    x: 1.0
+    y: 1.0
+    z: 1.0
+  }
+}
+
+embedded_instances {
+  id: "wave1"
+  data: "components {\n"
+  "  id: \"animated_wave\"\n"
+  "  component: \"/main/animated_wave.script\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"wave_sound\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/ocean_waves.wav\\\"\\n"
+  "looping: 1\\n"
+  "group: \\\"master\\\"\\n"
+  "gain: 0.5\\n"
+  "pan: 0.0\\n"
+  "speed: 1.0\\n"
+  "loopcount: 0\\n"
+  "\"\n"
+  "}\n"
+  ""
+  position {
+    x: 60.0
+    y: 640.0
+    z: -0.1
+  }
+  rotation {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+    w: 1.0
+  }
+  scale3 {
+    x: 1.0
+    y: 1.0
+    z: 1.0
+  }
+}
+
+embedded_instances {
+  id: "wave2"
+  data: "components {\n"
+  "  id: \"animated_wave\"\n"
+  "  component: \"/main/animated_wave.script\"\n"
+  "}\n"
+  ""
+  position {
+    x: 60.0
+    y: 1920.0
+    z: -0.1
+  }
+  rotation {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+    w: 1.0
+  }
+  scale3 {
+    x: 1.0
+    y: 1.0
+    z: 1.0
+  }
+}
+
+embedded_instances {
+  id: "wave3"
+  data: "components {\n"
+  "  id: \"animated_wave\"\n"
+  "  component: \"/main/animated_wave.script\"\n"
+  "}\n"
+  ""
+  position {
+    x: 60.0
+    y: -640.0
+    z: -0.1
+  }
+  rotation {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+    w: 1.0
+  }
+  scale3 {
+    x: 1.0
+    y: 1.0
+    z: 1.0
+  }
+}
+
+embedded_instances {
+  id: "parking_manager"
+  data: "components {\n"
+  "  id: \"parking_manager\"\n"
+  "  component: \"/main/parking_manager.script\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"car_factory\"\n"
+  "  type: \"factory\"\n"
+  "  data: \"prototype: \\\"/main/parked_car.go\\\"\\n"
+  "\"\n"
+  "}\n"
+  ""
+  position {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+  }
+  rotation {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+    w: 1.0
+  }
+  scale3 {
+    x: 1.0
+    y: 1.0
+    z: 1.0
+  }
+}
+
+embedded_instances {
+  id: "sfx"
+  data: "components {\n"
+  "  id: \"sfx\"\n"
+  "  component: \"/main/sfx.script\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"fries_giggle_a\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/fries_giggle_a.wav\\\"\\n\"\n"
+  "  \"looping: 0\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"fries_giggle_b\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/fries_giggle_b.wav\\\"\\n\"\n"
+  "  \"looping: 0\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"fries_victory\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/fries_victory.wav\\\"\\n\"\n"
+  "  \"looping: 0\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"rod_swing\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/rod_swing.wav\\\"\\n\"\n"
+  "  \"looping: 0\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"reel_spin_out\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/reel_spin_out.wav\\\"\\n\"\n"
+  "  \"looping: 0\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"hook_warning\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/hook_warning.wav\\\"\\n\"\n"
+  "  \"looping: 0\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"hook_splash\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/hook_splash.wav\\\"\\n\"\n"
+  "  \"looping: 0\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"hook_sand\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/hook_sand.wav\\\"\\n\"\n"
+  "  \"looping: 0\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"reel_in\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/reel_in.wav\\\"\\n\"\n"
+  "  \"looping: 0\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"catch_hit\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/catch_hit.wav\\\"\\n\"\n"
+  "  \"looping: 0\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"yank_whoosh\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/yank_whoosh.wav\\\"\\n\"\n"
+  "  \"looping: 0\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"lid_blast\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/lid_blast.wav\\\"\\n\"\n"
+  "  \"looping: 0\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"lid_bounce\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/lid_bounce.wav\\\"\\n\"\n"
+  "  \"looping: 0\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"pizza_emerge\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/pizza_emerge.wav\\\"\\n\"\n"
+  "  \"looping: 0\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"pizza_growl_a\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/pizza_growl_a.wav\\\"\\n\"\n"
+  "  \"looping: 0\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"pizza_growl_b\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/pizza_growl_b.wav\\\"\\n\"\n"
+  "  \"looping: 0\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"grab_squish\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/grab_squish.wav\\\"\\n\"\n"
+  "  \"looping: 0\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"struggle\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/struggle.wav\\\"\\n\"\n"
+  "  \"looping: 0\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"drag_down_slurp\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/drag_down_slurp.wav\\\"\\n\"\n"
+  "  \"looping: 0\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"lid_slam\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/lid_slam.wav\\\"\\n\"\n"
+  "  \"looping: 0\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"pizza_miss_grumble\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/pizza_miss_grumble.wav\\\"\\n\"\n"
+  "  \"looping: 0\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"lid_close_soft\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/lid_close_soft.wav\\\"\\n\"\n"
+  "  \"looping: 0\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"boat_motor_loop_a\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/boat_motor_loop.wav\\\"\\n\"\n"
+  "  \"looping: 1\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"boat_motor_loop_b\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/boat_motor_loop.wav\\\"\\n\"\n"
+  "  \"looping: 1\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"boat_wake_loop_a\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/boat_wake_loop.wav\\\"\\n\"\n"
+  "  \"looping: 1\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"boat_wake_loop_b\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/boat_wake_loop.wav\\\"\\n\"\n"
+  "  \"looping: 1\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"hook_drag_loop\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/hook_drag_loop.wav\\\"\\n\"\n"
+  "  \"looping: 1\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"steam_hiss_loop\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/steam_hiss_loop.wav\\\"\\n\"\n"
+  "  \"looping: 1\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"lid_rattle_loop\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/lid_rattle_loop.wav\\\"\\n\"\n"
+  "  \"looping: 1\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"l1_lock_click\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/l1_lock_click.wav\\\"\\n\"\n"
+  "  \"looping: 0\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"l1_door_open\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/l1_door_open.wav\\\"\\n\"\n"
+  "  \"looping: 0\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"l1_door_slam\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/l1_door_slam.wav\\\"\\n\"\n"
+  "  \"looping: 0\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"l1_starter_fail\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/l1_starter_fail.wav\\\"\\n\"\n"
+  "  \"looping: 0\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"l1_engine_start\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/l1_engine_start.wav\\\"\\n\"\n"
+  "  \"looping: 0\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"l1_engine_loop\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/l1_engine_loop.wav\\\"\\n\"\n"
+  "  \"looping: 1\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"l1_knock\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/l1_knock.wav\\\"\\n\"\n"
+  "  \"looping: 0\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"l1_wrench_hit\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/l1_wrench_hit.wav\\\"\\n\"\n"
+  "  \"looping: 0\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"l1_horn\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/l1_horn.wav\\\"\\n\"\n"
+  "  \"looping: 0\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"l1_skid\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/l1_skid.wav\\\"\\n\"\n"
+  "  \"looping: 0\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"l1_blowout\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/l1_blowout.wav\\\"\\n\"\n"
+  "  \"looping: 0\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"l1_tire_thump\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/l1_tire_thump.wav\\\"\\n\"\n"
+  "  \"looping: 0\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"l1_hazard_tick\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/l1_hazard_tick.wav\\\"\\n\"\n"
+  "  \"looping: 0\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"l1_shoulder_crunch\"\n"
+  "  type: \"sound\"\n"
+  "  data: \"sound: \\\"/assets/audio/l1_shoulder_crunch.wav\\\"\\n\"\n"
+  "  \"looping: 0\\n\"\n"
+  "  \"group: \\\"master\\\"\\n\"\n"
+  "  \"gain: 1.0\\n\"\n"
+  "  \"pan: 0.0\\n\"\n"
+  "  \"speed: 1.0\\n\"\n"
+  "  \"loopcount: 0\\n\"\n"
+  "  \"\"\n"
+  "}\n"
+  position {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+  }
+  rotation {
+    x: 0.0
+    y: 0.0
+    z: 0.0
+    w: 1.0
+  }
+  scale3 {
+    x: 1.0
+    y: 1.0
+    z: 1.0
+  }
+}

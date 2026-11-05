@@ -1,0 +1,12 @@
+-- rain.script
+function init(self)
+    pcall(function()
+        particlefx.play("#particlefx")
+    end)
+end
+
+function final(self)
+    pcall(function()
+        particlefx.stop("#particlefx")
+    end)
+end

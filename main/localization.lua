@@ -158,6 +158,9 @@ local STRINGS = {
         l5_tbc_title     = "TO BE CONTINUED",
         l5_tbc_sub       = "Chapter 3 coming soon",
         l5_btn_menu      = "MAIN MENU",
+        start_level5     = "Level 5: Bob's Flashback",
+        l5_start_level   = "START FLASHBACK",
+        l5_complete_title= "FLASHBACK COMPLETE",
     },
     ru = {
         menu_subtitle    = "УБЕГИ ОТ ГОЛОДНЫХ БУРГЕРОВ!",
@@ -289,6 +292,9 @@ local STRINGS = {
         l5_tbc_title     = "ПРОДОЛЖЕНИЕ СЛЕДУЕТ",
         l5_tbc_sub       = "Глава 3 скоро появится",
         l5_btn_menu      = "В МЕНЮ",
+        start_level5     = "Уровень 5: Воспоминания Боба",
+        l5_start_level   = "В БОЙ! (УРОВЕНЬ 5)",
+        l5_complete_title= "ВОСПОМИНАНИЕ ПРОЙДЕНО",
     },
 }
 

@@ -39,7 +39,10 @@ M.POINTS = {
     -- 8. Катсцена 5: Воспоминания Боба (Начало вторжения)
     { id = "cutscene5_flashback",  label = "start_cutscene5_flashback",  available = true, mode = game_mode.LEVEL2, level = 2, loader = "show_cutscene5" },
 
-    -- 9. Свободная игра
+    -- 9. Уровень 5: Воспоминания Боба (Flashback Runner + Shooter)
+    { id = "level5_flashback",     label = "start_level5",               available = true, mode = game_mode.LEVEL5, level = 5, loader = "show_level5" },
+
+    -- 10. Свободная игра
     { id = "free_play",            label = "start_free_play",            available = true, mode = game_mode.FREE,   level = 1, loader = "show_game" },
 }
 

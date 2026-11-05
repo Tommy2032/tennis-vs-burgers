@@ -1,0 +1,8 @@
+-- burger_splat.script
+function init(self)
+    pcall(function() particlefx.play("#particlefx") end)
+    pcall(function() sound.play("#sound_splat") end)
+    timer.delay(0.65, false, function()
+        go.delete()
+    end)
+end

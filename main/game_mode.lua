@@ -12,6 +12,8 @@ local M = {}
 M.FREE, M.STORY, M.LEVEL1 = "free", "story", "level1"
 -- "level2" = Story Level 2: the night forest runner in its own proxy (main/level2/, loader message show_level2)
 M.LEVEL2 = "level2"
+-- "level5" = Level 5: Bob's Flashback (Runner + Shooter)
+M.LEVEL5 = "level5"
 
 M.mode = M.FREE
 M.level = 1
@@ -84,6 +86,7 @@ end
 function M.is_story() return M.mode == M.STORY end
 function M.is_level1() return M.mode == M.LEVEL1 end
 function M.is_level2() return M.mode == M.LEVEL2 end
+function M.is_level5() return M.mode == M.LEVEL5 end
 
 -- Flat table of numbers for the current mode/level (a new table: call once, in init)
 function M.tuning()

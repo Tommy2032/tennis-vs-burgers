@@ -1,0 +1,92 @@
+-- burger_enemy.script
+-- Running burger enemy in Level 5 ("Bob's Memories").
+-- Spawns at the top of the road, runs aggressively downward towards Bob, wobbling ferociously.
+
+go.property("speed", 270.0)
+go.property("hp", 1.0)
+go.property("wobble_angle", 14.0)
+
+local SPLAT_FACTORY = "#splat_factory"
+
+function init(self)
+    self.is_dead = false
+
+    -- Start running flipbook
+    pcall(function()
+        sprite.play_flipbook("#sprite", "burger_run")
+    end)
+
+    -- Aggressive running wobble (ferocious charging attitude)
+    go.set(".", "euler.z", -self.wobble_angle)
+    go.animate(".", "euler.z", go.PLAYBACK_LOOP_PINGPONG, self.wobble_angle, go.EASING_INOUTQUAD, 0.13)
+
+    -- Aggressive stomping squash & stretch
+    go.animate("#sprite", "scale", go.PLAYBACK_LOOP_PINGPONG, vmath.vector3(1.08, 0.92, 1.0), go.EASING_INOUTSINE, 0.11)
+end
+
+local function destroy_burger(self)
+    if self.is_dead then return end
+    self.is_dead = true
+
+    local pos = go.get_position()
+    pcall(function()
+        msg.post("#collisionobject", "disable")
+    end)
+
+    -- Spawn burger explosion / crumbs burst
+    pcall(function()
+        factory.create(SPLAT_FACTORY, pos)
+    end)
+
+    -- Notify Level 5 Manager of kill
+    pcall(function()
+        msg.post("/level5_manager#level5_manager", "enemy_killed")
+    end)
+
+    go.delete()
+end
+
+function update(self, dt)
+    if self.is_dead then return end
+
+    local pos = go.get_position()
+    pos.y = pos.y - self.speed * dt
+    go.set_position(pos)
+
+    -- Past the bottom of the screen
+    if pos.y < -120 then
+        self.is_dead = true
+        go.delete()
+    end
+end
+
+function on_message(self, message_id, message, sender)
+    if self.is_dead then return end
+
+    if message_id == hash("hit_by_cork") or message_id == hash("hit") then
+        self.hp = self.hp - (message.damage or 1)
+        if self.hp <= 0 then
+            destroy_burger(self)
+        else
+            -- Flash red if taking multiple hits
+            pcall(function()
+                go.set("#sprite", "tint", vmath.vector4(1, 0.4, 0.4, 1))
+                timer.delay(0.08, false, function()
+                    go.set("#sprite", "tint", vmath.vector4(1, 1, 1, 1))
+                end)
+            end)
+        end
+        return
+    end
+
+    if message_id == hash("collision_response") or message_id == hash("trigger_response") then
+        local other_group = message.other_group or message.group
+        if other_group == hash("projectile") then
+            destroy_burger(self)
+        elseif other_group == hash("player") then
+            pcall(function()
+                msg.post(message.other_id, "burger_contact", { enemy = go.get_id() })
+            end)
+        end
+    end
+end

@@ -1,0 +1,54 @@
+-- cork.script
+-- High-speed champagne cork projectile fired from Bob's double-barrel shotgun.
+
+go.property("speed", 1200.0)
+go.property("vx", 0.0)
+
+local TOP_Y = 1350
+
+function init(self)
+    self.is_destroyed = false
+    -- Slight spin in flight for realistic cork trajectory
+    local spin = (math.random() * 2 - 1) * 45
+    go.animate(".", "euler.z", go.PLAYBACK_ONCE_FORWARD, spin, go.EASING_LINEAR, 1.2)
+end
+
+function update(self, dt)
+    if self.is_destroyed then return end
+    local pos = go.get_position()
+    pos.y = pos.y + self.speed * dt
+    pos.x = pos.x + self.vx * dt
+    go.set_position(pos)
+
+    if pos.y > TOP_Y or pos.x < -100 or pos.x > 820 then
+        self.is_destroyed = true
+        go.delete()
+    end
+end
+
+local function on_hit(self, other_id, other_group)
+    if self.is_destroyed then return end
+    self.is_destroyed = true
+
+    if other_group == hash("enemy") then
+        pcall(function()
+            msg.post(other_id, "hit_by_cork", { damage = 1 })
+        end)
+    elseif other_group == hash("crate") or other_group == hash("obstacle") then
+        pcall(function()
+            msg.post(other_id, "hit", { damage = 1 })
+        end)
+    end
+
+    go.delete()
+end
+
+function on_message(self, message_id, message, sender)
+    if self.is_destroyed then return end
+
+    if message_id == hash("collision_response") or message_id == hash("trigger_response") then
+        local target_id = message.other_id or sender
+        local group = message.other_group or message.group
+        on_hit(self, target_id, group)
+    end
+end

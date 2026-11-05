@@ -14,6 +14,7 @@ M.DEFAULTS = {
     level2_cabin_done = false,   -- Level 2 forester's cabin cutscene finished
     cutscene4_done    = false,   -- Cutscene 4: Tea and Bob's story finished
     cutscene5_done    = false,   -- Cutscene 5: Bob's flashback finished
+    level5_done       = false,   -- Level 5: Bob's memories (flashback runner + shooter) finished
 }
 
 -- Other save keys (not inside `progress`) that the test menu's "Reset progress" wipes. The language is kept.

@@ -511,14 +511,25 @@ function init(self)
     gui.set_color(self.tbc_sub, COL.text_sub)
     gui.set_parent(self.tbc_sub, self.tbc_group, false)
 
+    -- Start Level 5 Button
+    self.btn_start = gui.new_box_node(v3(0, -35, 0), v3(340, 68, 0))
+    gui.set_color(self.btn_start, v4(0.22, 0.58, 0.92, 1))
+    gui.set_parent(self.btn_start, self.tbc_group, false)
+
+    self.btn_start_text = gui.new_text_node(v3(0, 0, 0), L.t("l5_start_level") or "START LEVEL 5")
+    gui.set_font(self.btn_start_text, "bold")
+    gui.set_scale(self.btn_start_text, v3(0.68, 0.68, 1))
+    gui.set_color(self.btn_start_text, COL.white)
+    gui.set_parent(self.btn_start_text, self.btn_start, false)
+
     -- Main Menu Return Button
-    self.btn_menu = gui.new_box_node(v3(0, -70, 0), v3(240, 64, 0))
+    self.btn_menu = gui.new_box_node(v3(0, -120, 0), v3(240, 56, 0))
     gui.set_color(self.btn_menu, v4(0.18, 0.22, 0.32, 1))
     gui.set_parent(self.btn_menu, self.tbc_group, false)
 
     self.btn_menu_text = gui.new_text_node(v3(0, 0, 0), L.t("l5_btn_menu") or "MAIN MENU")
     gui.set_font(self.btn_menu_text, "bold")
-    gui.set_scale(self.btn_menu_text, v3(0.75, 0.75, 1))
+    gui.set_scale(self.btn_menu_text, v3(0.70, 0.70, 1))
     gui.set_color(self.btn_menu_text, COL.white)
     gui.set_parent(self.btn_menu_text, self.btn_menu, false)
 
@@ -784,6 +795,15 @@ function on_input(self, action_id, action)
     if not self.active then return false end
     if action_id == hash("touch") and action.pressed then
         if self.in_tbc then
+            -- Click Start Level 5 button
+            if gui.pick_node(self.btn_start, action.x, action.y) then
+                gui.animate(self.btn_start, "scale", v3(0.92, 0.92, 1), gui.EASING_OUTQUAD, 0.08, 0, function()
+                    stop_all_sounds()
+                    msg.post(LOADER, "show_level5")
+                end)
+                return true
+            end
+
             -- Click Menu button to return
             if gui.pick_node(self.btn_menu, action.x, action.y) then
                 gui.animate(self.btn_menu, "scale", v3(0.92, 0.92, 1), gui.EASING_OUTQUAD, 0.08, 0, function()
