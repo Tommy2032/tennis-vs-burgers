@@ -15,181 +15,230 @@ function savePng(svg, filename) {
     console.log('Saved:', dest);
 }
 
-// 1. Top-Down Double-Barreled Shotgun (48 x 96 px)
+// 1. Massive Top-Down Double-Barreled Shotgun / Elephant Gun (128 x 240 px)
 // Pointing UP (+Y in 2D), viewed from above at ~50 deg pitch.
 function renderShotgun() {
-    const w = 64;
-    const h = 104;
-    // Barrels are at top (y: 8 to 56), receiver at (y: 56 to 70), stock at (y: 70 to 98)
+    const w = 128;
+    const h = 240;
+    const cx = w / 2; // 64
+
     const svg = `
     <svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
         <defs>
-            <!-- Barrel metallic gradient -->
+            <!-- Barrel blued steel gradient -->
             <linearGradient id="barrelGradL" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#181c24"/>
-                <stop offset="35%" stop-color="#4a5568"/>
-                <stop offset="70%" stop-color="#2d3748"/>
-                <stop offset="100%" stop-color="#151a21"/>
+                <stop offset="0%" stop-color="#11151c"/>
+                <stop offset="25%" stop-color="#3b4657"/>
+                <stop offset="55%" stop-color="#64748b"/>
+                <stop offset="80%" stop-color="#334155"/>
+                <stop offset="100%" stop-color="#0f172a"/>
             </linearGradient>
             <linearGradient id="barrelGradR" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#181c24"/>
-                <stop offset="35%" stop-color="#556276"/>
-                <stop offset="70%" stop-color="#2d3748"/>
-                <stop offset="100%" stop-color="#151a21"/>
+                <stop offset="0%" stop-color="#11151c"/>
+                <stop offset="25%" stop-color="#3b4657"/>
+                <stop offset="55%" stop-color="#718096"/>
+                <stop offset="80%" stop-color="#334155"/>
+                <stop offset="100%" stop-color="#0f172a"/>
             </linearGradient>
-            <!-- Wood stock gradient -->
+            <!-- Heavy rib gradient -->
+            <linearGradient id="ribGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#2d3748"/>
+                <stop offset="50%" stop-color="#1a202c"/>
+                <stop offset="100%" stop-color="#171923"/>
+            </linearGradient>
+            <!-- Rich Dark Walnut Wood -->
             <linearGradient id="woodGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#421f0b"/>
-                <stop offset="25%" stop-color="#783c16"/>
-                <stop offset="60%" stop-color="#934d1d"/>
-                <stop offset="100%" stop-color="#3b1c09"/>
+                <stop offset="0%" stop-color="#2b1406"/>
+                <stop offset="20%" stop-color="#592b0e"/>
+                <stop offset="50%" stop-color="#8a4417"/>
+                <stop offset="75%" stop-color="#633010"/>
+                <stop offset="100%" stop-color="#241004"/>
             </linearGradient>
-            <!-- Receiver metallic -->
-            <linearGradient id="receiverGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#4a5568"/>
-                <stop offset="50%" stop-color="#2b323f"/>
-                <stop offset="100%" stop-color="#1a1e27"/>
+            <!-- Receiver metallic case-hardened -->
+            <linearGradient id="receiverGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#475569"/>
+                <stop offset="40%" stop-color="#1e293b"/>
+                <stop offset="70%" stop-color="#334155"/>
+                <stop offset="100%" stop-color="#0f172a"/>
             </linearGradient>
-            <!-- Brass accents -->
+            <!-- Solid Brass Accents -->
             <linearGradient id="brassGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#f6e05e"/>
-                <stop offset="100%" stop-color="#b7791f"/>
+                <stop offset="0%" stop-color="#fef08a"/>
+                <stop offset="45%" stop-color="#eab308"/>
+                <stop offset="80%" stop-color="#a16207"/>
+                <stop offset="100%" stop-color="#713f12"/>
             </linearGradient>
         </defs>
 
-        <!-- Drop Shadow -->
-        <ellipse cx="32" cy="56" rx="14" ry="44" fill="#000000" opacity="0.32" filter="blur(2px)" />
+        <!-- Dynamic Drop Shadow under entire weapon -->
+        <ellipse cx="${cx}" cy="130" rx="34" ry="105" fill="#000000" opacity="0.45" filter="blur(4px)" />
 
-        <!-- Wooden Buttstock (bottom) -->
-        <!-- Contoured shotgun stock widening toward shoulder -->
-        <path d="M 28 66 L 36 66 L 38 82 L 40 96 L 24 96 L 26 82 Z"
-              fill="url(#woodGrad)" stroke="#1a0d05" stroke-width="2.2" stroke-linejoin="round"/>
-        <!-- Stock Buttplate (rubber recoil pad) -->
-        <path d="M 23 96 C 23 96 32 99 41 96 L 41 100 C 32 103 23 100 23 100 Z"
-              fill="#111317" stroke="#0a0b0d" stroke-width="1.8"/>
-        <!-- Stock checkering / grain detail -->
-        <path d="M 29 74 L 35 74 M 28 79 L 36 79 M 27 84 L 37 84"
-              stroke="#381907" stroke-width="1.2" opacity="0.6"/>
-
-        <!-- Forend (wooden handguard under middle of barrels) -->
-        <rect x="25" y="44" width="14" height="18" rx="4"
-              fill="url(#woodGrad)" stroke="#1a0d05" stroke-width="2"/>
-        <line x1="28" y1="48" x2="28" y2="58" stroke="#381907" stroke-width="1" opacity="0.6"/>
-        <line x1="36" y1="48" x2="36" y2="58" stroke="#381907" stroke-width="1" opacity="0.6"/>
-
-        <!-- Metallic Breech / Receiver -->
-        <rect x="25.5" y="58" width="13" height="11" rx="2"
-              fill="url(#receiverGrad)" stroke="#12161f" stroke-width="2"/>
-        <!-- Top lever / thumb latch -->
-        <path d="M 31 59 L 33 59 L 33 63 L 31 63 Z" fill="url(#brassGrad)" stroke="#12161f" stroke-width="1"/>
-        <!-- Twin firing pins / breach hinge -->
-        <circle cx="29" cy="59" r="1.5" fill="#e2e8f0"/>
-        <circle cx="35" cy="59" r="1.5" fill="#e2e8f0"/>
-
-        <!-- Double Barrels (Left and Right) -->
-        <!-- Left Barrel -->
-        <rect x="24.5" y="10" width="7" height="49" rx="2.5"
-              fill="url(#barrelGradL)" stroke="#12161f" stroke-width="2"/>
-        <!-- Right Barrel -->
-        <rect x="32.5" y="10" width="7" height="49" rx="2.5"
-              fill="url(#barrelGradR)" stroke="#12161f" stroke-width="2"/>
+        <!-- 1. Wooden Buttstock (rear, y: 150 to 232) -->
+        <!-- Contoured heavy hunting stock -->
+        <path d="M 54 150 L 74 150 L 80 185 L 84 226 L 44 226 L 48 185 Z"
+              fill="url(#woodGrad)" stroke="#130802" stroke-width="3.5" stroke-linejoin="round"/>
         
-        <!-- Center connecting rib between barrels -->
-        <rect x="30.5" y="12" width="3" height="46"
-              fill="#1e242f" stroke="#10131a" stroke-width="1"/>
+        <!-- Recoil Pad (Rubber & steel buttplate at base) -->
+        <path d="M 42 226 C 42 226 64 234 86 226 L 86 236 C 64 244 42 236 42 236 Z"
+              fill="#18181b" stroke="#09090b" stroke-width="3"/>
+        <line x1="50" y1="230" x2="78" y2="230" stroke="#3f3f46" stroke-width="1.8" />
 
-        <!-- Muzzle crowns (openings at top) -->
-        <ellipse cx="28" cy="11" rx="2.8" ry="1.8" fill="#08090c" stroke="#374151" stroke-width="1.2"/>
-        <ellipse cx="36" cy="11" rx="2.8" ry="1.8" fill="#08090c" stroke="#374151" stroke-width="1.2"/>
+        <!-- Stock Grip Checkering & Woodgrain Details -->
+        <path d="M 55 168 L 73 168 M 53 178 L 75 178 M 51 188 L 77 188 M 49 198 L 79 198 M 47 208 L 81 208"
+              stroke="#2e1406" stroke-width="2.2" opacity="0.75"/>
+        <line x1="64" y1="160" x2="64" y2="215" stroke="#a16207" stroke-width="1.0" opacity="0.4"/>
 
-        <!-- Front bead sight (brass dot) -->
-        <circle cx="32" cy="11.5" r="1.4" fill="url(#brassGrad)" stroke="#12161f" stroke-width="0.8"/>
+        <!-- Brass Sling Swivel Stud -->
+        <circle cx="${cx}" cy="214" r="3.2" fill="url(#brassGrad)" stroke="#1a0f05" stroke-width="1.5"/>
+
+        <!-- 2. Metallic Breech & Heavy Receiver (y: 124 to 154) -->
+        <!-- Receiver Housing -->
+        <rect x="49" y="125" width="30" height="28" rx="4"
+              fill="url(#receiverGrad)" stroke="#090d16" stroke-width="3.2"/>
+        
+        <!-- Ornate Engraving plate on receiver top -->
+        <rect x="53" y="130" width="22" height="18" rx="2"
+              fill="#1e293b" stroke="#64748b" stroke-width="1.4"/>
+        <path d="M 57 139 Q 64 133 71 139 Q 64 145 57 139" fill="none" stroke="url(#brassGrad)" stroke-width="1.6"/>
+
+        <!-- Break-Action Top Lever (Brass latch) -->
+        <path d="M 61 127 L 67 127 L 66 137 L 62 137 Z" fill="url(#brassGrad)" stroke="#1e1808" stroke-width="1.8"/>
+        <circle cx="${cx}" cy="136" r="2.2" fill="#fef08a"/>
+
+        <!-- External Double Hammers (Cocked) -->
+        <path d="M 45 132 L 49 130 L 49 138 L 44 140 Z" fill="url(#brassGrad)" stroke="#0f172a" stroke-width="1.8"/>
+        <path d="M 83 132 L 79 130 L 79 138 L 84 140 Z" fill="url(#brassGrad)" stroke="#0f172a" stroke-width="1.8"/>
+
+        <!-- 3. Wooden Forend / Handguard (y: 92 to 128) -->
+        <path d="M 47 98 C 47 94 54 92 64 92 C 74 92 81 94 81 98 L 82 126 L 46 126 Z"
+              fill="url(#woodGrad)" stroke="#130802" stroke-width="3.2"/>
+        <line x1="53" y1="96" x2="53" y2="124" stroke="#2e1406" stroke-width="2"/>
+        <line x1="75" y1="96" x2="75" y2="124" stroke="#2e1406" stroke-width="2"/>
+
+        <!-- 4. Massive Double Barrels (y: 12 to 125) -->
+        <!-- Center Connecting Rib with ventilation slots -->
+        <rect x="60" y="16" width="8" height="108" fill="url(#ribGrad)" stroke="#090d16" stroke-width="2"/>
+        <!-- Heat shield slots -->
+        <line x1="64" y1="26" x2="64" y2="34" stroke="#475569" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="64" y1="44" x2="64" y2="52" stroke="#475569" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="64" y1="62" x2="64" y2="70" stroke="#475569" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="64" y1="80" x2="64" y2="88" stroke="#475569" stroke-width="2.5" stroke-linecap="round"/>
+
+        <!-- Left Heavy Barrel (diameter 17px) -->
+        <rect x="46" y="14" width="16" height="112" rx="5"
+              fill="url(#barrelGradL)" stroke="#090d16" stroke-width="3.2"/>
+        <!-- Right Heavy Barrel (diameter 17px) -->
+        <rect x="66" y="14" width="16" height="112" rx="5"
+              fill="url(#barrelGradR)" stroke="#090d16" stroke-width="3.2"/>
+
+        <!-- Barrel Highlights (Long metallic sheen) -->
+        <line x1="53" y1="18" x2="53" y2="120" stroke="#94a3b8" stroke-width="2.2" opacity="0.75"/>
+        <line x1="73" y1="18" x2="73" y2="120" stroke="#cbd5e1" stroke-width="2.4" opacity="0.85"/>
+
+        <!-- Muzzle Crowns & Twin Dark Bores at top -->
+        <!-- Left Muzzle opening -->
+        <ellipse cx="54" cy="15" rx="7.0" ry="4.5" fill="#040608" stroke="#64748b" stroke-width="2.4"/>
+        <ellipse cx="54" cy="15" rx="4.5" ry="2.5" fill="#000000"/>
+        <!-- Right Muzzle opening -->
+        <ellipse cx="74" cy="15" rx="7.0" ry="4.5" fill="#040608" stroke="#64748b" stroke-width="2.4"/>
+        <ellipse cx="74" cy="15" rx="4.5" ry="2.5" fill="#000000"/>
+
+        <!-- Golden Front Sight Bead (Heavy brass ball) -->
+        <circle cx="${cx}" cy="16" r="3.2" fill="url(#brassGrad)" stroke="#090d16" stroke-width="1.8"/>
+        <circle cx="${cx - 0.8}" cy="15.2" r="1.0" fill="#ffffff"/>
     </svg>`;
     savePng(svg, 'shotgun_top.png');
 }
 
-// 2. Champagne Cork Projectile (36 x 48 px)
+// 2. Giant Champagne Cork Projectile (96 x 132 px)
 function renderCork() {
-    const w = 40;
-    const h = 52;
+    const w = 96;
+    const h = 132;
+    const cx = w / 2;
+
     const svg = `
     <svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
         <defs>
-            <!-- Natural cork grain gradient -->
             <linearGradient id="corkBody" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#a77a4a"/>
-                <stop offset="25%" stop-color="#cf9f6e"/>
-                <stop offset="60%" stop-color="#dfb486"/>
-                <stop offset="85%" stop-color="#cf9f6e"/>
-                <stop offset="100%" stop-color="#8a5e32"/>
+                <stop offset="0%" stop-color="#9a6e3e"/>
+                <stop offset="20%" stop-color="#c9955f"/>
+                <stop offset="50%" stop-color="#dfb486"/>
+                <stop offset="80%" stop-color="#c9955f"/>
+                <stop offset="100%" stop-color="#7c5025"/>
             </linearGradient>
-            <!-- Rounded mushroom head gradient -->
-            <radialGradient id="corkHead" cx="40%" cy="30%" r="65%">
-                <stop offset="0%" stop-color="#eed0a8"/>
-                <stop offset="45%" stop-color="#d9aa77"/>
-                <stop offset="85%" stop-color="#b88350"/>
-                <stop offset="100%" stop-color="#84572e"/>
+            <radialGradient id="corkHead" cx="42%" cy="28%" r="68%">
+                <stop offset="0%" stop-color="#f5e0c3"/>
+                <stop offset="35%" stop-color="#deb07d"/>
+                <stop offset="75%" stop-color="#b67e48"/>
+                <stop offset="100%" stop-color="#72451c"/>
             </radialGradient>
-            <!-- Gold wire cage / foil band -->
             <linearGradient id="goldWire" x1="0%" y1="0%" x2="100%" y2="100%">
                 <stop offset="0%" stop-color="#fef08a"/>
-                <stop offset="50%" stop-color="#ca8a04"/>
-                <stop offset="100%" stop-color="#854d0e"/>
+                <stop offset="40%" stop-color="#eab308"/>
+                <stop offset="80%" stop-color="#a16207"/>
+                <stop offset="100%" stop-color="#713f12"/>
             </linearGradient>
         </defs>
 
         <!-- Drop Shadow -->
-        <ellipse cx="20" cy="46" rx="9" ry="4" fill="#000000" opacity="0.3" filter="blur(1.5px)"/>
+        <ellipse cx="${cx}" cy="118" rx="26" ry="10" fill="#000000" opacity="0.38" filter="blur(3px)"/>
 
-        <!-- Lower plug / shank (inserted into bottle) -->
-        <rect x="12" y="24" width="16" height="20" rx="3"
-              fill="url(#corkBody)" stroke="#4a301a" stroke-width="2"/>
+        <!-- Lower plug / shank -->
+        <rect x="28" y="58" width="40" height="52" rx="8"
+              fill="url(#corkBody)" stroke="#3e240f" stroke-width="4.2"/>
 
-        <!-- Cork textured stripes & specks -->
-        <line x1="14" y1="28" x2="26" y2="28" stroke="#84572e" stroke-width="1.2" opacity="0.7"/>
-        <line x1="15" y1="34" x2="25" y2="34" stroke="#84572e" stroke-width="1.2" opacity="0.7"/>
-        <line x1="14" y1="39" x2="26" y2="39" stroke="#84572e" stroke-width="1.2" opacity="0.7"/>
-        <circle cx="16" cy="31" r="0.8" fill="#5c3818"/>
-        <circle cx="23" cy="36" r="0.9" fill="#5c3818"/>
+        <!-- Realistic Cork Pores and Textures -->
+        <line x1="34" y1="70" x2="62" y2="70" stroke="#72451c" stroke-width="2.5" opacity="0.75"/>
+        <line x1="36" y1="84" x2="60" y2="84" stroke="#72451c" stroke-width="2.5" opacity="0.75"/>
+        <line x1="34" y1="98" x2="62" y2="98" stroke="#72451c" stroke-width="2.5" opacity="0.75"/>
+        <circle cx="39" cy="76" r="2.2" fill="#522f11"/>
+        <circle cx="56" cy="80" r="2.4" fill="#522f11"/>
+        <circle cx="45" cy="92" r="2.0" fill="#522f11"/>
+        <circle cx="57" cy="102" r="2.2" fill="#522f11"/>
 
-        <!-- Upper mushroom head (bulbous top) -->
-        <path d="M 8 16 C 8 8 13 4 20 4 C 27 4 32 8 32 16 C 32 23 28 25 20 25 C 12 25 8 23 8 16 Z"
-              fill="url(#corkHead)" stroke="#4a301a" stroke-width="2.2" stroke-linejoin="round"/>
+        <!-- Massive Upper Mushroom Bulb Head -->
+        <path d="M 18 38 C 18 16 30 6 48 6 C 66 6 78 16 78 38 C 78 54 68 60 48 60 C 28 60 18 54 18 38 Z"
+              fill="url(#corkHead)" stroke="#3e240f" stroke-width="4.5" stroke-linejoin="round"/>
 
-        <!-- Winery crest stamp on top -->
-        <ellipse cx="20" cy="13" rx="5" ry="3.5" fill="none" stroke="#6b3f18" stroke-width="1" opacity="0.6"/>
-        <polygon points="20,11 21.5,14 18.5,14" fill="#6b3f18" opacity="0.7"/>
+        <!-- Winery Crest Stamp on bulb head -->
+        <ellipse cx="${cx}" cy="32" rx="14" ry="9" fill="none" stroke="#633914" stroke-width="2.2" opacity="0.7"/>
+        <polygon points="${cx},26 ${cx + 5},34 ${cx - 5},34" fill="#633914" opacity="0.8"/>
+        <circle cx="${cx}" cy="34" r="1.8" fill="#633914"/>
 
-        <!-- Gold wire cage (muselet) collar wrapped around waist -->
-        <path d="M 10 21 Q 20 24 30 21" fill="none" stroke="url(#goldWire)" stroke-width="2"/>
-        <circle cx="20" cy="23" r="1.5" fill="#fef08a" stroke="#854d0e" stroke-width="0.8"/>
+        <!-- Gold Wire Cage (Muselet) Band -->
+        <path d="M 22 50 Q ${cx} 58 74 50" fill="none" stroke="url(#goldWire)" stroke-width="4.5"/>
+        <circle cx="${cx}" cy="54" r="4.0" fill="#fef08a" stroke="#713f12" stroke-width="2"/>
     </svg>`;
     savePng(svg, 'cork.png');
 }
 
-// 3. Burger Crumb Particle (16 x 16 px)
+// 3. Burger Crumb Particle (24 x 24 px)
 function renderCrumb(name, color, dark) {
-    const w = 20;
-    const h = 20;
+    const w = 28;
+    const h = 28;
     const svg = `
     <svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
-        <polygon points="10,2 17,7 15,16 6,17 3,9"
-                 fill="${color}" stroke="${dark}" stroke-width="1.8" stroke-linejoin="round"/>
-        <circle cx="10" cy="9" r="2" fill="#ffffff" opacity="0.35"/>
+        <polygon points="14,2 25,9 22,23 8,25 3,13"
+                 fill="${color}" stroke="${dark}" stroke-width="2.5" stroke-linejoin="round"/>
+        <circle cx="14" cy="12" r="3" fill="#ffffff" opacity="0.4"/>
     </svg>`;
     savePng(svg, name);
 }
 
-// 4. Muzzle Flash / Pop Smoke (32 x 32 px)
+// 4. Giant Fiery Muzzle Flash (80 x 80 px)
 function renderMuzzleFlash() {
-    const w = 36;
-    const h = 36;
+    const w = 84;
+    const h = 84;
     const svg = `
     <svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
-        <polygon points="18,2 22,12 32,8 25,18 34,26 22,24 18,34 14,24 2,26 11,18 4,8 14,12"
-                 fill="#fef08a" stroke="#ea580c" stroke-width="2" stroke-linejoin="round"/>
-        <polygon points="18,7 21,14 27,11 22,18 28,23 20,22 18,28 16,22 8,23 14,18 9,11 15,14"
-                 fill="#ffffff"/>
+        <!-- Outer blast spikes -->
+        <polygon points="42,4 51,28 76,16 60,40 82,58 54,54 42,80 30,54 2,58 24,40 8,16 33,28"
+                 fill="#f59e0b" stroke="#b91c1c" stroke-width="3.5" stroke-linejoin="round"/>
+        <!-- Mid bright yellow blast -->
+        <polygon points="42,14 49,32 66,24 54,42 70,54 50,50 42,68 34,50 14,54 30,42 18,24 35,32"
+                 fill="#fef08a" stroke="#ea580c" stroke-width="2.5"/>
+        <!-- Inner white-hot core -->
+        <circle cx="42" cy="42" r="14" fill="#ffffff" opacity="0.95"/>
     </svg>`;
     savePng(svg, 'muzzle_flash.png');
 }
@@ -200,4 +249,4 @@ renderCrumb('crumb_bun.png', '#e8952e', '#8a480d');
 renderCrumb('crumb_patty.png', '#6e3b1f', '#3b1c09');
 renderCrumb('crumb_pickle.png', '#4fb33c', '#1d5e12');
 renderMuzzleFlash();
-console.log('All Level 5 art rendered successfully!');
+console.log('All High-Res Level 5 art rendered successfully!');

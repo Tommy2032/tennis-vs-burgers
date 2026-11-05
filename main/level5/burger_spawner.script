@@ -1,11 +1,12 @@
 -- burger_spawner.script
--- Generates running burger enemies and static obstacles across road lanes based on distance traveled (0 -> 320 m).
+-- Generates dense charging HORDE of burger enemies across road lanes based on distance traveled (0 -> 320 m).
+-- Spawns dense rows of 2-3 burgers simultaneously so the player must constantly shoot to carve a path.
+-- Crates and static obstacles are disabled for focused shooter gameplay.
 
 local lanes = require "main.lanes"
 local visual = require "main.visual_config"
 
 local BURGER_FACTORY = "#burger_factory"
-local CRATE_FACTORY = "#obstacle_factory"
 
 local SPAWN_Y = 1350
 local SPAWN_LANES = { lanes.BEACH, lanes.SIDEWALK, lanes.ONCOMING, lanes.SAME_DIR }
@@ -15,26 +16,15 @@ function init(self)
     self.distance = 0.0
     self.target_distance = 320.0
 
-    self.burger_timer = 1.0     -- First burger after 1s
-    self.obstacle_timer = 2.5   -- First crate after 2.5s
-
-    self.spawned_count = 0
+    self.spawn_timer = 0.8     -- first horde wave after 0.8s
+    self.wave_count = 0
 end
 
 local function spawn_burger(lane_id, speed)
     local x = lanes.center(lane_id)
     local pos = vmath.vector3(x, SPAWN_Y, visual.z_of and visual.z_of("burger", SPAWN_Y) or 0.3)
     pcall(function()
-        factory.create(BURGER_FACTORY, pos, nil, { speed = speed or 270.0 })
-    end)
-end
-
-local function spawn_crate(lane_id)
-    local x = lanes.center(lane_id)
-    local pos = vmath.vector3(x, SPAWN_Y, visual.z_of and visual.z_of("crate", SPAWN_Y) or 0.2)
-    pcall(function()
-        -- Crates move downward at world scroll speed
-        factory.create(CRATE_FACTORY, pos, nil, { hp = 2, fall_speed = 180.0 }, vmath.vector3(visual.CRATE_SCALE or 0.45, visual.CRATE_SCALE or 0.45, 1))
+        factory.create(BURGER_FACTORY, pos, nil, { speed = speed or 290.0 })
     end)
 end
 
@@ -45,55 +35,47 @@ function update(self, dt)
         return
     end
 
-    -- Distance-based difficulty scaling
-    local interval, burger_speed, multi_chance
-    if self.distance < 45 then
-        interval = 2.8
-        burger_speed = 260.0
-        multi_chance = 0.0
-    elseif self.distance < 110 then
-        interval = 2.2
+    -- Distance-based horde scaling: faster waves, higher multi-count
+    local interval, burger_speed, row_size_dist
+    if self.distance < 60 then
+        interval = 0.82
         burger_speed = 280.0
-        multi_chance = 0.30
-    elseif self.distance < 210 then
-        interval = 1.6
+        row_size_dist = { 2, 2, 3 }               -- 66% 2-in-a-row, 33% 3-in-a-row
+    elseif self.distance < 140 then
+        interval = 0.68
         burger_speed = 300.0
-        multi_chance = 0.50
-    elseif self.distance < 290 then
-        interval = 1.25
+        row_size_dist = { 2, 3, 2, 3 }            -- 50% 2-in-a-row, 50% 3-in-a-row
+    elseif self.distance < 240 then
+        interval = 0.55
         burger_speed = 320.0
-        multi_chance = 0.70
+        row_size_dist = { 2, 3, 3, 3 }            -- 75% 3-in-a-row!
     else
-        interval = 1.1
-        burger_speed = 330.0
-        multi_chance = 0.85
+        interval = 0.44
+        burger_speed = 345.0
+        row_size_dist = { 3, 3, 3, 2 }            -- Relentless barrage of 3-in-a-row!
     end
 
-    -- 1. Burger Spawn Timer
-    self.burger_timer = self.burger_timer - dt
-    if self.burger_timer <= 0 then
-        self.burger_timer = interval
+    self.spawn_timer = self.spawn_timer - dt
+    if self.spawn_timer <= 0 then
+        self.spawn_timer = interval
+        self.wave_count = self.wave_count + 1
 
-        -- Pick 1 or 2 lanes without overlap
+        -- Shuffle 4 road lanes
         local shuffled = { unpack(SPAWN_LANES) }
         for i = #shuffled, 2, -1 do
             local j = math.random(i)
             shuffled[i], shuffled[j] = shuffled[j], shuffled[i]
         end
 
-        local count = (math.random() < multi_chance) and 2 or 1
-        for k = 1, count do
-            spawn_burger(shuffled[k], burger_speed)
-        end
-    end
+        -- Determine number of burgers in this row (2 or 3)
+        local count = row_size_dist[math.random(#row_size_dist)]
 
-    -- 2. Static Obstacle (Crate) Timer: creates navigation maze between burgers
-    self.obstacle_timer = self.obstacle_timer - dt
-    if self.obstacle_timer <= 0 then
-        self.obstacle_timer = 4.2
-        -- Spawn crate in a single random walkable lane
-        local crate_lane = SPAWN_LANES[math.random(#SPAWN_LANES)]
-        spawn_crate(crate_lane)
+        -- Spawn the row across chosen lanes simultaneously
+        for k = 1, count do
+            -- Slight jitter in speed (±15) for natural swarm organic movement
+            local spd = burger_speed + (math.random() * 30 - 15)
+            spawn_burger(shuffled[k], spd)
+        end
     end
 end
 

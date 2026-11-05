@@ -18,8 +18,8 @@ embedded_components {
     z: 0.0
   }
   scale {
-    x: 0.88
-    y: 0.88
+    x: 1.05
+    y: 1.05
     z: 1.0
   }
 }
@@ -57,8 +57,8 @@ embedded_components {
   "    count: 3\n"
   "    id: \"box\"\n"
   "  }\n"
-  "  data: 38.0\n"
-  "  data: 42.0\n"
+  "  data: 44.0\n"
+  "  data: 44.0\n"
   "  data: 10.0\n"
   "}\n"
   ""
