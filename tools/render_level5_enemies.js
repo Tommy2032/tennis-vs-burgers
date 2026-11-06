@@ -373,47 +373,43 @@ function renderBurger(frame) {
         <path d="M 26 74 Q 38 80 50 74 Q 62 80 74 74 Q 86 80 98 74 Q 108 79 114 74"
               fill="none" stroke="#4f9e3a" stroke-width="1.5"/>
 
-        <!-- 5. Menacing Mouth with Sharp Teeth (under the top bun) -->
-        <path d="M 44 68 Q 70 78 96 68 Q 70 65 44 68 Z" fill="#260f06" stroke="${INK}" stroke-width="1.8"/>
-        <!-- Sharp white fangs -->
-        <polygon points="50,68 53,74 56,68" fill="#ffffff"/>
-        <polygon points="59,68 62,74 65,68" fill="#ffffff"/>
-        <polygon points="68,68 71,75 74,68" fill="#ffffff"/>
-        <polygon points="77,68 80,74 83,68" fill="#ffffff"/>
-        <polygon points="86,68 89,74 92,68" fill="#ffffff"/>
-
-        <!-- 6. Top Sesame Bun (Dome) -->
+        <!-- 5. Top Sesame Bun (Dome) -->
         <!-- Curved bun body -->
-        <path d="M 22 66 C 22 42 42 26 70 26 C 98 26 118 42 118 66 Q 70 72 22 66 Z"
+        <path d="M 22 66 C 22 38 42 22 70 22 C 98 22 118 38 118 66 Q 70 72 22 66 Z"
               fill="url(#bunDome)" stroke="${INK}" stroke-width="2.8"/>
         <!-- Glossy highlight on top bun -->
-        <path d="M 32 50 C 36 34 50 30 68 29" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity="0.6"/>
+        <path d="M 32 46 C 36 30 50 26 68 25" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity="0.6"/>
 
         <!-- Toasted sesame seeds on upper bun -->
-        <ellipse cx="44" cy="38" rx="2.5" ry="1.4" transform="rotate(-15 44 38)" fill="#fff7db" stroke="${INK}" stroke-width="0.8"/>
-        <ellipse cx="62" cy="34" rx="2.5" ry="1.4" transform="rotate(5 62 34)" fill="#fff7db" stroke="${INK}" stroke-width="0.8"/>
-        <ellipse cx="78" cy="33" rx="2.5" ry="1.4" transform="rotate(-8 78 33)" fill="#fff7db" stroke="${INK}" stroke-width="0.8"/>
-        <ellipse cx="94" cy="38" rx="2.5" ry="1.4" transform="rotate(18 94 38)" fill="#fff7db" stroke="${INK}" stroke-width="0.8"/>
-        <ellipse cx="52" cy="44" rx="2.4" ry="1.3" transform="rotate(-5 52 44)" fill="#fff7db" stroke="${INK}" stroke-width="0.8"/>
-        <ellipse cx="88" cy="44" rx="2.4" ry="1.3" transform="rotate(12 88 44)" fill="#fff7db" stroke="${INK}" stroke-width="0.8"/>
+        <ellipse cx="44" cy="34" rx="2.5" ry="1.4" transform="rotate(-15 44 34)" fill="#fff7db" stroke="${INK}" stroke-width="0.8"/>
+        <ellipse cx="62" cy="30" rx="2.5" ry="1.4" transform="rotate(5 62 30)" fill="#fff7db" stroke="${INK}" stroke-width="0.8"/>
+        <ellipse cx="78" cy="29" rx="2.5" ry="1.4" transform="rotate(-8 78 29)" fill="#fff7db" stroke="${INK}" stroke-width="0.8"/>
+        <ellipse cx="94" cy="34" rx="2.5" ry="1.4" transform="rotate(18 94 34)" fill="#fff7db" stroke="${INK}" stroke-width="0.8"/>
 
-        <!-- 7. MENACING / ANGRY EYES (Directly looking at the player!) -->
+        <!-- 6. BIG EXPRESSIVE ANGRY EYES (Super clear and visible!) -->
         <!-- Left Eye (White Sclera) -->
-        <ellipse cx="54" cy="54" rx="9" ry="10" fill="#ffffff" stroke="${INK}" stroke-width="2.4"/>
+        <ellipse cx="52" cy="48" rx="12" ry="13.5" fill="#ffffff" stroke="${INK}" stroke-width="2.8"/>
         <!-- Right Eye (White Sclera) -->
-        <ellipse cx="86" cy="54" rx="9" ry="10" fill="#ffffff" stroke="${INK}" stroke-width="2.4"/>
+        <ellipse cx="88" cy="48" rx="12" ry="13.5" fill="#ffffff" stroke="${INK}" stroke-width="2.8"/>
 
         <!-- Pupils (Dilated, focused right on Bob below) -->
-        <circle cx="56" cy="56" r="4.5" fill="${INK}"/>
-        <circle cx="84" cy="56" r="4.5" fill="${INK}"/>
+        <circle cx="55" cy="50" r="5.6" fill="${INK}"/>
+        <circle cx="85" cy="50" r="5.6" fill="${INK}"/>
 
         <!-- Crisp white catchlight gleams -->
-        <circle cx="54" cy="53.5" r="1.6" fill="#ffffff"/>
-        <circle cx="82" cy="53.5" r="1.6" fill="#ffffff"/>
+        <circle cx="52.5" cy="47" r="2.0" fill="#ffffff"/>
+        <circle cx="82.5" cy="47" r="2.0" fill="#ffffff"/>
 
         <!-- Aggressive Thick Eyebrows (Tilted downward towards nose) -->
-        <path d="M 42 45 L 64 52" stroke="${INK}" stroke-width="3.8" stroke-linecap="round"/>
-        <path d="M 98 45 L 76 52" stroke="${INK}" stroke-width="3.8" stroke-linecap="round"/>
+        <path d="M 38 37 L 64 46" stroke="${INK}" stroke-width="4.5" stroke-linecap="round"/>
+        <path d="M 102 37 L 76 46" stroke="${INK}" stroke-width="4.5" stroke-linecap="round"/>
+
+        <!-- 7. Menacing Monster Mouth with Sharp Fangs (clearly visible on front) -->
+        <path d="M 50 63 Q 70 75 90 63 Q 70 59 50 63 Z" fill="#300d07" stroke="${INK}" stroke-width="2.2"/>
+        <polygon points="56,62 59,68 62,62" fill="#ffffff"/>
+        <polygon points="64,62 67,69 70,62" fill="#ffffff"/>
+        <polygon points="70,62 73,69 76,62" fill="#ffffff"/>
+        <polygon points="78,62 81,68 84,62" fill="#ffffff"/>
     </svg>`;
 
     savePng(svg, `burger_run_${frame}.png`);

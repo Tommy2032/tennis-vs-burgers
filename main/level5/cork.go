@@ -18,8 +18,8 @@ embedded_components {
     z: 0.5
   }
   scale {
-    x: 0.325
-    y: 0.325
+    x: 0.25
+    y: 0.25
     z: 1.0
   }
 }
@@ -51,7 +51,7 @@ embedded_components {
   "    index: 0\n"
   "    count: 1\n"
   "  }\n"
-  "  data: 12.0\n"
+  "  data: 10.0\n"
   "}\n"
   ""
 }

@@ -32,6 +32,8 @@ end
 
 function init(self)
     self.is_dead = false
+    self.base_x = nil
+    self.sway_time = math.random() * 6.28
 
     -- Register with spawner for AOE barrel blasts
     pcall(function()
@@ -119,16 +121,13 @@ function update(self, dt)
     -- Move forward towards Bob
     pos.y = pos.y - self.speed * dt
 
-    -- Agile lateral drift / zig-zag (e.g. for sprinting fries)
+    -- Agile lateral drift / zig-zag within lane (e.g. for sprinting fries)
     if self.lateral_speed ~= 0.0 then
-        pos.x = pos.x + self.lateral_speed * dt
-        if pos.x < 110.0 then
-            pos.x = 110.0
-            self.lateral_speed = math.abs(self.lateral_speed)
-        elseif pos.x > 610.0 then
-            pos.x = 610.0
-            self.lateral_speed = -math.abs(self.lateral_speed)
+        if not self.base_x then
+            self.base_x = pos.x
         end
+        self.sway_time = self.sway_time + dt
+        pos.x = self.base_x + math.sin(self.sway_time * 3.8) * 32.0
     end
 
     -- Keep enemies within road boundaries
@@ -156,6 +155,14 @@ function on_message(self, message_id, message, sender)
             pcall(function()
                 msg.post(message.other_id, "burger_contact", { enemy = go.get_id() })
             end)
+            if self.hp > 5 then
+                -- Mini-boss knocks back slightly instead of self-destructing
+                local pos = go.get_position()
+                pos.y = pos.y + 140.0
+                go.set_position(pos)
+            else
+                destroy_burger(self)
+            end
         end
         return
     end

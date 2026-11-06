@@ -55,19 +55,19 @@ local function get_spread_angles(bullet_count)
     if bullet_count <= 1 then
         return { 0.0 }
     elseif bullet_count == 2 then
-        return { -3.5, 3.5 }
+        return { -4.5, 4.5 }
     elseif bullet_count == 3 then
-        return { -7.0, 0.0, 7.0 }
+        return { -9.0, 0.0, 9.0 }
     elseif bullet_count == 4 then
-        return { -10.5, -3.5, 3.5, 10.5 }
+        return { -13.5, -4.5, 4.5, 13.5 }
     elseif bullet_count == 5 then
-        return { -14.0, -7.0, 0.0, 7.0, 14.0 }
+        return { -18.0, -9.0, 0.0, 9.0, 18.0 }
     elseif bullet_count == 6 then
-        return { -17.5, -10.5, -3.5, 3.5, 10.5, 17.5 }
+        return { -22.5, -13.5, -4.5, 4.5, 13.5, 22.5 }
     elseif bullet_count == 7 then
-        return { -21.0, -14.0, -7.0, 0.0, 7.0, 14.0, 21.0 }
+        return { -27.0, -18.0, -9.0, 0.0, 9.0, 18.0, 27.0 }
     else
-        return { -24.5, -17.5, -10.5, -3.5, 3.5, 10.5, 17.5, 24.5 }
+        return { -31.5, -22.5, -13.5, -4.5, 4.5, 13.5, 22.5, 31.5 }
     end
 end
 
@@ -87,7 +87,7 @@ local function fire_shotgun(self)
         local rad = math.rad(ang)
         local vx = BASE_CORK_SPEED * math.sin(rad)
         local vy = BASE_CORK_SPEED * math.cos(rad)
-        local ox = 25.0 + ((ang <= 0) and -4 or 4)
+        local ox = 25.0 + math.sin(rad) * 18.0
         local cork_pos = vmath.vector3(pos.x + ox, pos.y + 78, pos.z + 0.1)
         pcall(function()
             factory.create("#cork_factory", cork_pos, nil, {

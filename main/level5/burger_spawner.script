@@ -60,22 +60,20 @@ local function spawn_enemy_at(self, kind, x, y, base_speed, custom_hp, custom_sc
 
     if kind == "fries" then
         factory_id = FRIES_FACTORY
-        -- French Fries: high-speed sprinters requiring quick target priority
-        spd = (base_speed or 230.0) * 1.34 + math.random(-6, 12)
+        -- French Fries: swift sprinters with agile in-lane weaving
+        spd = (base_speed or 230.0) * 1.15
         hp_val = 1.0
         wobble = 18.0
-        if math.random() < 0.6 then
-            lateral = (math.random() < 0.5 and 1 or -1) * (40.0 + math.random() * 30.0)
-        end
+        lateral = 1.0 -- activates in-lane sinusoidal sway
     elseif kind == "pizza" then
         factory_id = PIZZA_FACTORY
-        -- Pizza: heavy armored tank (3 HP) with HP badge, shields followers
-        spd = (base_speed or 230.0) * 0.85 + math.random(-4, 4)
+        -- Pizza: heavy armored tank (3 HP) with HP badge
+        spd = (base_speed or 230.0) * 0.78
         hp_val = 3.0
         wobble = 10.0
     else
-        -- Classic Burger: steady swarmer
-        spd = (base_speed or 230.0) * 1.0 + math.random(-6, 6)
+        -- Classic Burger: steady swarmer with front-facing angry eyes
+        spd = (base_speed or 230.0) * 0.95
         hp_val = custom_hp or 1.0
         wobble = 14.0
     end
@@ -152,88 +150,117 @@ local function spawn_boss_burger(self, hp_val, scale_val)
     end)
 end
 
--- Wave Formations
-local function spawn_tactical_wave(self, form_type, base_speed)
+-- Wave Formations by Enemy Type (Strictly Pure Waves with Spaced Lanes)
+local function spawn_burger_wave(self, form, base_speed)
     local y_base = SPAWN_Y
-
-    if self.distance < 45 then
-        -- Stage 1 (0m-45m): Humble twin-shot combat. Small manageable waves.
-        if form_type == 1 then
-            -- 2 Burgers + 1 sprinting Fries
-            local lane = SPAWN_LANES[math.random(2, 3)]
-            spawn_enemy_at(self, "fries", lanes.center(lane), y_base + 30, base_speed)
-            spawn_enemy_at(self, "burger", lanes.center(SPAWN_LANES[1]), y_base, base_speed)
-            spawn_enemy_at(self, "burger", lanes.center(SPAWN_LANES[4]), y_base, base_speed)
-        else
-            -- 3 spaced Burgers
-            spawn_enemy_at(self, "burger", lanes.center(SPAWN_LANES[2]), y_base, base_speed)
-            spawn_enemy_at(self, "burger", lanes.center(SPAWN_LANES[3]), y_base + 35, base_speed)
-            spawn_enemy_at(self, "fries", lanes.center(SPAWN_LANES[math.random(1, 4)]), y_base + 70, base_speed)
+    if form == 1 then
+        -- 4 Burgers in clean 2x2 grid with ample vertical spacing
+        spawn_enemy_at(self, "burger", lanes.center(SPAWN_LANES[1]), y_base, base_speed)
+        spawn_enemy_at(self, "burger", lanes.center(SPAWN_LANES[4]), y_base, base_speed)
+        spawn_enemy_at(self, "burger", lanes.center(SPAWN_LANES[2]), y_base + 95, base_speed)
+        spawn_enemy_at(self, "burger", lanes.center(SPAWN_LANES[3]), y_base + 95, base_speed)
+    elseif form == 2 then
+        -- Arrowhead Wedge of 4 Burgers
+        spawn_enemy_at(self, "burger", 360.0, y_base, base_speed)
+        spawn_enemy_at(self, "burger", 230.0, y_base + 85, base_speed)
+        spawn_enemy_at(self, "burger", 490.0, y_base + 85, base_speed)
+        spawn_enemy_at(self, "burger", 360.0, y_base + 170, base_speed)
+    else
+        -- 3 Burgers staggered across lanes (leaves 1 clear lane)
+        local safe_lane = math.random(1, 4)
+        local idx = 0
+        for i, lane in ipairs(SPAWN_LANES) do
+            if i ~= safe_lane then
+                idx = idx + 1
+                spawn_enemy_at(self, "burger", lanes.center(lane), y_base + (idx - 1) * 80, base_speed)
+            end
         end
+    end
+end
 
-    elseif self.distance < 120 then
-        -- Stage 2 (45m-120m): Escalation & Priority Pick-offs
-        if form_type == 1 then
-            -- 1 Armored Pizza (3 HP) leading in center, 2 sprinting Fries flanking
-            spawn_enemy_at(self, "fries", lanes.center(SPAWN_LANES[1]), y_base + 20, base_speed)
-            spawn_enemy_at(self, "pizza", 360.0, y_base, base_speed)
-            spawn_enemy_at(self, "fries", lanes.center(SPAWN_LANES[4]), y_base + 20, base_speed)
-            spawn_enemy_at(self, "burger", lanes.center(SPAWN_LANES[2]), y_base + 70, base_speed)
-            spawn_enemy_at(self, "burger", lanes.center(SPAWN_LANES[3]), y_base + 70, base_speed)
-        elseif form_type == 2 then
-            -- 3 Fast Fries rushing down one flank, 2 Burgers on the other
-            local left = (math.random() < 0.5)
-            local fries_lane = left and SPAWN_LANES[1] or SPAWN_LANES[4]
-            local burg_lane = left and SPAWN_LANES[4] or SPAWN_LANES[1]
-            for i = 1, 3 do
-                spawn_enemy_at(self, "fries", lanes.center(fries_lane) + math.random(-15, 15), y_base + (i - 1) * 35, base_speed)
-                spawn_enemy_at(self, "burger", lanes.center(burg_lane) + math.random(-15, 15), y_base + (i - 1) * 45, base_speed)
+local function spawn_fries_wave(self, form, base_speed)
+    local y_base = SPAWN_Y
+    if form == 1 then
+        -- Flank Sprinters (lanes 1 and 4) + delayed center runner
+        spawn_enemy_at(self, "fries", lanes.center(SPAWN_LANES[1]), y_base, base_speed)
+        spawn_enemy_at(self, "fries", lanes.center(SPAWN_LANES[4]), y_base, base_speed)
+        local mid_lane = (math.random() < 0.5) and SPAWN_LANES[2] or SPAWN_LANES[3]
+        spawn_enemy_at(self, "fries", lanes.center(mid_lane), y_base + 105, base_speed)
+    elseif form == 2 then
+        -- Staggered Zigzag Sprint (3 fries, each on its own lane, 95px apart)
+        spawn_enemy_at(self, "fries", lanes.center(SPAWN_LANES[1]), y_base, base_speed)
+        spawn_enemy_at(self, "fries", lanes.center(SPAWN_LANES[3]), y_base + 95, base_speed)
+        spawn_enemy_at(self, "fries", lanes.center(SPAWN_LANES[2]), y_base + 190, base_speed)
+    else
+        -- Tandem Sprinters (lanes 2 and 3) + flanker
+        spawn_enemy_at(self, "fries", lanes.center(SPAWN_LANES[2]), y_base, base_speed)
+        spawn_enemy_at(self, "fries", lanes.center(SPAWN_LANES[3]), y_base + 95, base_speed)
+        local flank = (math.random() < 0.5) and SPAWN_LANES[1] or SPAWN_LANES[4]
+        spawn_enemy_at(self, "fries", lanes.center(flank), y_base + 190, base_speed)
+    end
+end
+
+local function spawn_pizza_wave(self, form, base_speed)
+    local y_base = SPAWN_Y
+    if form == 1 then
+        -- Armored Shield Wall: 3 tanky Pizzas (each 3 HP with visible [3] badges)
+        local open_lane = math.random(1, 4)
+        for i, lane in ipairs(SPAWN_LANES) do
+            if i ~= open_lane then
+                spawn_enemy_at(self, "pizza", lanes.center(lane), y_base, base_speed)
             end
-        else
-            -- V-Formation: 1 Pizza, 2 Fries, 2 Burgers
-            spawn_enemy_at(self, "pizza", 360.0, y_base, base_speed)
-            spawn_enemy_at(self, "fries", 280.0, y_base + 45, base_speed)
-            spawn_enemy_at(self, "fries", 440.0, y_base + 45, base_speed)
-            spawn_enemy_at(self, "burger", 200.0, y_base + 90, base_speed)
-            spawn_enemy_at(self, "burger", 520.0, y_base + 90, base_speed)
         end
+    elseif form == 2 then
+        -- Tandem Heavy Tanks in central lanes + rear backup
+        spawn_enemy_at(self, "pizza", lanes.center(SPAWN_LANES[2]), y_base, base_speed)
+        spawn_enemy_at(self, "pizza", lanes.center(SPAWN_LANES[3]), y_base, base_speed)
+        local flank_lane = (math.random() < 0.5) and SPAWN_LANES[1] or SPAWN_LANES[4]
+        spawn_enemy_at(self, "pizza", lanes.center(flank_lane), y_base + 100, base_speed)
+    else
+        -- Triangular Heavy Formation
+        spawn_enemy_at(self, "pizza", 360.0, y_base, base_speed)
+        spawn_enemy_at(self, "pizza", 220.0, y_base + 90, base_speed)
+        spawn_enemy_at(self, "pizza", 500.0, y_base + 90, base_speed)
+    end
+end
 
-    elseif self.distance < 200 then
-        -- Stage 3 (120m-200m): Heavy Armored Waves
-        if form_type == 1 then
-            -- Armored Wall: 2 Pizzas (center), 2 Fries (flanks), 4 Burgers (rear)
-            spawn_enemy_at(self, "fries", lanes.center(SPAWN_LANES[1]), y_base, base_speed)
-            spawn_enemy_at(self, "pizza", lanes.center(SPAWN_LANES[2]), y_base, base_speed)
-            spawn_enemy_at(self, "pizza", lanes.center(SPAWN_LANES[3]), y_base, base_speed)
-            spawn_enemy_at(self, "fries", lanes.center(SPAWN_LANES[4]), y_base, base_speed)
-            for _, lane in ipairs(SPAWN_LANES) do
-                spawn_enemy_at(self, "burger", lanes.center(lane) + math.random(-15, 15), y_base + 65, base_speed)
-            end
-        elseif form_type == 2 then
-            -- Sprint Blitz: 5 fast Fries rushing all lanes with 2 tanky Pizzas behind
-            for i, lane in ipairs(SPAWN_LANES) do
-                spawn_enemy_at(self, "fries", lanes.center(lane), y_base + math.random(0, 40), base_speed)
-            end
-            spawn_enemy_at(self, "pizza", 300.0, y_base + 90, base_speed)
-            spawn_enemy_at(self, "pizza", 420.0, y_base + 90, base_speed)
+-- Wave Director: dispatches pure waves by phase and rotating waves in mid-game
+local function spawn_tactical_wave(self, base_speed)
+    self.wave_count = self.wave_count + 1
+    local form = ((self.wave_count - 1) % 3) + 1
+
+    if self.distance < 50 then
+        -- Phase 1 (0m-50m): ВОЛНА БУРГЕРОВ (Pure Burger Waves with visible angry eyes)
+        spawn_burger_wave(self, form, base_speed)
+
+    elseif self.distance < 110 then
+        -- Phase 2 (50m-110m): ВОЛНА КАРТОШКИ ФРИ (Pure French Fries Waves)
+        spawn_fries_wave(self, form, base_speed)
+
+    elseif self.distance < 175 then
+        -- Phase 3 (110m-175m): ВОЛНА ПИЦЦ (Pure Armored Pizza Waves with [3] HP badges)
+        spawn_pizza_wave(self, form, base_speed)
+
+    elseif self.distance < 240 then
+        -- Phase 4 (175m-240m): ЧЕРЕДУЮЩИЕСЯ ТЕМАТИЧЕСКИЕ МОНО-ВОЛНЫ (Rotating Specialized Waves)
+        local wave_type = (self.wave_count % 3)
+        if wave_type == 1 then
+            spawn_fries_wave(self, form, base_speed)
+        elseif wave_type == 2 then
+            spawn_pizza_wave(self, form, base_speed)
         else
-            -- Dense Column Swarm
-            for i = 1, 8 do
-                local lane = SPAWN_LANES[((i - 1) % #SPAWN_LANES) + 1]
-                local kind = (i % 3 == 0) and "pizza" or ((i % 2 == 0) and "fries" or "burger")
-                spawn_enemy_at(self, kind, lanes.center(lane) + math.random(-20, 20), y_base + (i - 1) * 28, base_speed)
-            end
+            spawn_burger_wave(self, form, base_speed)
         end
 
     else
-        -- Stage 4 (200m-320m): Lawnmower Climax!
-        -- Player has 6-8 bullets / machinegun tempo: feed massive, satisfying waves of 10-12 enemies!
-        for i = 1, 10 do
-            local lane = SPAWN_LANES[((i - 1) % #SPAWN_LANES) + 1]
-            local kind = (i == 1 or i == 5) and "pizza" or ((i % 2 == 0) and "fries" or "burger")
-            local x = lanes.center(lane) + math.random(-30, 30)
-            local y = y_base + (i - 1) * 22 + math.random(-8, 8)
-            spawn_enemy_at(self, kind, x, y, base_speed)
+        -- Phase 5 (240m-320m): ФИНАЛЬНЫЙ ШТУРМ (Climax Pure Squad Assaults - NO overlapping blob!)
+        local wave_type = (self.wave_count % 3)
+        if wave_type == 1 then
+            spawn_burger_wave(self, form, base_speed)
+        elseif wave_type == 2 then
+            spawn_fries_wave(self, form, base_speed)
+        else
+            spawn_pizza_wave(self, form, base_speed)
         end
     end
 end
@@ -289,30 +316,30 @@ function update(self, dt)
         spawn_boss_burger(self, 25.0, 1.85)
     end
 
-    -- 4. Dynamic Wave Interval & Speed Scaling
+    -- 4. Dynamic Wave Interval & Speed Scaling (Generous pacing to prevent pileups)
     local interval, base_speed
-    if self.distance < 45 then
-        interval = 1.40
-        base_speed = 220.0
-    elseif self.distance < 120 then
-        interval = 1.05
+    if self.distance < 50 then
+        interval = 1.85
+        base_speed = 215.0
+    elseif self.distance < 110 then
+        interval = 1.75
         base_speed = 240.0
-    elseif self.distance < 200 then
-        interval = 0.82
+    elseif self.distance < 175 then
+        interval = 2.15
+        base_speed = 245.0
+    elseif self.distance < 240 then
+        interval = 1.85
         base_speed = 260.0
     else
-        interval = 0.62
-        base_speed = 280.0
+        interval = 1.45
+        base_speed = 275.0
     end
 
     -- 5. Spawn tactical waves
     self.spawn_timer = self.spawn_timer - dt
     if self.spawn_timer <= 0 then
         self.spawn_timer = interval
-        self.wave_count = self.wave_count + 1
-
-        local form = ((self.wave_count - 1) % 3) + 1
-        spawn_tactical_wave(self, form, base_speed)
+        spawn_tactical_wave(self, base_speed)
     end
 end
 
