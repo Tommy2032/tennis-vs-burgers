@@ -12,8 +12,9 @@ local M = {}
 M.FREE, M.STORY, M.LEVEL1 = "free", "story", "level1"
 -- "level2" = Story Level 2: the night forest runner in its own proxy (main/level2/, loader message show_level2)
 M.LEVEL2 = "level2"
--- "level5" = Level 5: Bob's Flashback (Runner + Shooter)
-M.LEVEL5 = "level5"
+-- "level4" = Level 4: Bob's Flashback (Runner + Shooter)
+M.LEVEL4 = "level4"
+M.LEVEL5 = M.LEVEL4 -- backward compatibility
 
 M.mode = M.FREE
 M.level = 1
@@ -79,14 +80,15 @@ function M.set(mode, level)
     M.mode = mode
     M.level = level or 1
     M.l1_restart, M.l1_attempt, M.l1_crashes = false, 0, 0       -- a start from the menu always plays the whole opening
-    -- Level 1 and Level 5 run on the 4-lane layout (shoulder/curb | 4 lanes | shoulder/curb); Free play runs on the coast
-    lanes.set_layout((mode == M.LEVEL1 or mode == M.LEVEL5) and "level1" or "default")
+    -- Level 1 and Level 4 run on the 4-lane layout (shoulder/curb | 4 lanes | shoulder/curb); Free play runs on the coast
+    lanes.set_layout((mode == M.LEVEL1 or mode == M.LEVEL4 or mode == "level5") and "level1" or "default")
 end
 
 function M.is_story() return M.mode == M.STORY end
 function M.is_level1() return M.mode == M.LEVEL1 end
 function M.is_level2() return M.mode == M.LEVEL2 end
-function M.is_level5() return M.mode == M.LEVEL5 end
+function M.is_level4() return M.mode == M.LEVEL4 or M.mode == "level5" end
+function M.is_level5() return M.is_level4() end
 
 -- Flat table of numbers for the current mode/level (a new table: call once, in init)
 function M.tuning()

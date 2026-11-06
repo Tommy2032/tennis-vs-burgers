@@ -8,14 +8,14 @@ local visual = require "main.visual_config"
 
 go.property("target_distance", 320.0)
 
-local BASE_RUN_SPEED = 2.67   -- Exactly 120s (~2:00 minutes) to reach 320m
-local BASE_WORLD_SPEED = 115.0 -- Crisp, immersive road scrolling speed
+local BASE_RUN_SPEED = 4.005  -- 1.5x character forward run speed (was 2.67: 80s to reach 320m)
+local BASE_WORLD_SPEED = 172.5 -- 1.5x crisp road scrolling speed (was 115.0)
 local HUD = "/hud#game_gui"
 local GAMEOVER = "/game_over#game_over"
 local SPAWNER = "/spawner#burger_spawner"
 
 function init(self)
-    game_mode.set(game_mode.LEVEL5, 5)
+    game_mode.set(game_mode.LEVEL4, 4)
 
     local q = html5 and html5.run("location.search") or ""
     local test_dist = tonumber(q:match("dist=(%d+)"))
@@ -45,7 +45,7 @@ function init(self)
         msg.post(HUD, "set_player_hp", { hp = 3, max_hp = 3 })
     end)
 
-    print("[Level5Manager] Bob's Memories (Urban Shooter) initialized! Distance goal: 320 m")
+    print("[Level4Manager] Bob's Memories (Urban Shooter) initialized! Distance goal: 320 m")
 end
 
 local function stop_world_scroll()
@@ -58,13 +58,13 @@ local function trigger_level_complete(self)
     self.is_complete = true
     self.distance = self.target_distance
 
-    print("[Level5Manager] LEVEL 5 COMPLETE! 320m reached. Flashback survived!")
+    print("[Level4Manager] LEVEL 4 COMPLETE! 320m reached. Flashback survived!")
 
     stop_world_scroll()
 
     -- Save progression
     pcall(function()
-        progression.set_level5_done()
+        progression.set_level4_done()
     end)
 
     -- Notify player & spawner
@@ -79,7 +79,7 @@ local function trigger_level_complete(self)
             final_distance = self.target_distance,
             target_distance = self.target_distance,
             score = self.score,
-            title_key = "l5_complete_title"
+            title_key = "l4_complete_title"
         })
     end)
 end

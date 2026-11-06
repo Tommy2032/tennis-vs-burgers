@@ -33,9 +33,10 @@ function init(self)
     self.is_dead = false
     self.is_won = false
 
-    -- Set base run animation
+    -- Set base run animation (1.5x speed to match road progression)
     pcall(function()
         sprite.play_flipbook("#sprite", "player_run_up")
+        go.set("#sprite", "playback_rate", 1.5)
     end)
 
     -- Hide muzzle flash initially

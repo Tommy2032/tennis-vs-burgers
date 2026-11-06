@@ -17,7 +17,7 @@ high_dpi = 1
 fullscreen = 0
 
 [test]
-mode = 0
+mode = 3
 
 [ios]
 app_icon_120x120 = /assets/app_icons/icon_120.png
@@ -44,7 +44,7 @@ app_icon_144x144 = /assets/app_icons/icon_144.png
 app_icon_192x192 = /assets/app_icons/icon_192.png
 input_method = HiddenInputField
 minimum_sdk_version = 24
-version_code = 7
+version_code = 600
 package = ru.sevenom32.tennisvsburgers
 
 [script]
@@ -77,5 +77,4 @@ max_count = 32
 
 [graphics]
 texture_profiles = /main/level2/l2.texture_profiles
-
 

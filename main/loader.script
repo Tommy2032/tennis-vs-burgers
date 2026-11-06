@@ -135,9 +135,9 @@ function init(self)
     elseif q:find("c5") or q:find("cutscene5") then
         msg.post("#", "show_cutscene5")
         return
-    elseif q:find("l5") or q:find("level5") then
-        require("main.game_mode").set("level5", 5)
-        msg.post("#", "show_level5")
+    elseif q:find("l4") or q:find("level4") or q:find("l5") or q:find("level5") then
+        require("main.game_mode").set("level4", 4)
+        msg.post("#", "show_level4")
         return
     end
     msg.post("#", "show_menu")
@@ -209,9 +209,9 @@ function on_message(self, message_id, message, sender)
         unload_proxy(self)
         msg.post("#cutscene5_proxy", "load")
         self.current_proxy = "#cutscene5_proxy"
-    elseif message_id == hash("show_level5") then
+    elseif message_id == hash("show_level4") or message_id == hash("show_level5") then
         unload_proxy(self)
-        game_mode.set("level5", 5)
+        game_mode.set("level4", 4)
         msg.post("#level5_proxy", "load")
         self.current_proxy = "#level5_proxy"
     elseif message_id == hash("show_intro") then

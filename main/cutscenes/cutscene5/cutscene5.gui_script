@@ -759,7 +759,7 @@ function init(self)
         hide_subtitles(self, 0.30)
 
         -- ══════════════════════════════════════════════════════════════════════
-        -- OUTRO & FINAL SCREEN
+        -- OUTRO & DIRECT TRANSITION TO LEVEL 4
         -- ══════════════════════════════════════════════════════════════════════
         gui.animate(self.fader, "color.w", 1, gui.EASING_INOUTQUAD, T.fade_out)
         stop_all_sounds()
@@ -773,7 +773,19 @@ function init(self)
         gui.set_visible(self.safe, false)
         gui.set_visible(self.shotgun, false)
 
-        show_tbc(self)
+        -- Save progress: Cutscene 5 completed!
+        pcall(function()
+            local save_file = sys.get_save_file("scroll_to_fit", "save")
+            local data = sys.load(save_file) or {}
+            local p = data.progress or {}
+            p.cutscene5_done = true
+            data.progress = p
+            sys.save(save_file, data)
+            print("[Cutscene5] Progress saved: cutscene5_done = true")
+        end)
+
+        stop_all_sounds()
+        msg.post(LOADER, "show_level4")
     end)
 
     self.cs:on_skip(function(cs)
@@ -788,8 +800,21 @@ function init(self)
         stop_all_sounds()
         hide_subtitles(self, 0)
         gui.set_visible(self.calendar, false)
+
+        -- Save progress: Cutscene 5 completed!
+        pcall(function()
+            local save_file = sys.get_save_file("scroll_to_fit", "save")
+            local data = sys.load(save_file) or {}
+            local p = data.progress or {}
+            p.cutscene5_done = true
+            data.progress = p
+            sys.save(save_file, data)
+            print("[Cutscene5] Progress saved: cutscene5_done = true")
+        end)
+
         gui.animate(self.fader, "color.w", 1, gui.EASING_OUTQUAD, T.skip_fade, 0, function()
-            show_tbc(self)
+            stop_all_sounds()
+            msg.post(LOADER, "show_level4")
         end)
     end)
 

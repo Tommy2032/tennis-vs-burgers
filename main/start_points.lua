@@ -15,35 +15,47 @@ local game_mode = require "main.game_mode"
 local M = {}
 
 M.POINTS = {
-    -- 1. Катсцена 1: Том и бургер (корт/набережная)
-    { id = "cutscene1",       label = "start_cutscene1",      available = true, mode = game_mode.LEVEL1, level = 1, loader = "show_intro",        args = { replay = true } },
+    -- ── 1. ИГРОВЫЕ УРОВНИ (LEVELS) ──────────────────────────────────────────
+    -- Уровень 1: Побег из багажника (бег по шоссе 100 м)
+    { id = "level1_escape",   category = "level", num = "01", tag = "tag_escape",  desc = "desc_level1_escape",
+      label = "start_level1_escape",  available = true, mode = game_mode.LEVEL1, level = 1, l1_restart = true, loader = "show_level1", args = { from = "trunk" } },
 
-    -- 2. Катсцена 2: Чёрная машина (ночное вступление)
-    { id = "cutscene2",       label = "start_cutscene2",      available = true, mode = game_mode.LEVEL1, level = 1, loader = "show_story",        args = { replay = true } },
+    -- Уровень 2: Сели в красную машинку и погнали (погоня на машине)
+    { id = "level1_drive",    category = "level", num = "02", tag = "tag_drive",   desc = "desc_level1_drive",
+      label = "start_level1_drive",   available = true, mode = game_mode.LEVEL1, level = 1, l1_restart = "getaway", loader = "show_level1", args = { from = "getaway" } },
 
-    -- 3. Уровень 1: Побег из багажника (бег по шоссе 100 м)
-    { id = "level1_escape",   label = "start_level1_escape",  available = true, mode = game_mode.LEVEL1, level = 1, l1_restart = true,            loader = "show_level1", args = { from = "trunk" } },
+    -- Уровень 3: Бег по лесу (раннер Level 2)
+    { id = "level2_forest",   category = "level", num = "03", tag = "tag_runner",  desc = "desc_level2_forest",
+      label = "start_level2_forest",  available = true, mode = game_mode.LEVEL2, level = 2, loader = "show_level2" },
 
-    -- 4. Уровень 2: Сели в красную машинку и погнали (погоня на машине)
-    { id = "level1_drive",    label = "start_level1_drive",   available = true, mode = game_mode.LEVEL1, level = 1, l1_restart = "getaway",       loader = "show_level1", args = { from = "getaway" } },
+    -- Уровень 4: Воспоминания Боба (Flashback Runner + Shooter)
+    { id = "level4_flashback", category = "level", num = "04", tag = "tag_shooter", desc = "desc_level4_flashback",
+      label = "start_level4",          available = true, mode = game_mode.LEVEL4, level = 4, loader = "show_level4" },
 
-    -- 5. Уровень 3: Бег по лесу (раннер Level 2)
-    { id = "level2_forest",   label = "start_level2_forest",  available = true, mode = game_mode.LEVEL2, level = 2, loader = "show_level2" },
+    -- Свободная игра
+    { id = "free_play",        category = "level", num = "★",  tag = "tag_arcade",  desc = "desc_free_play",
+      label = "start_free_play",       available = true, mode = game_mode.FREE,   level = 1, loader = "show_game" },
 
-    -- 6. Катсцена 3: Прибежали в дом (хижина лесничего)
-    { id = "cutscene3_cabin", label = "start_cutscene3_cabin", available = true, mode = game_mode.LEVEL2, level = 2, loader = "show_level2_cabin" },
+    -- ── 2. СЮЖЕТНЫЕ КАТСЦЕНЫ (CUTSCENES) ────────────────────────────────────
+    -- Катсцена 1: Том и бургер (корт/набережная)
+    { id = "cutscene1",       category = "cutscene", num = "01", tag = "tag_intro",    desc = "desc_cutscene1",
+      label = "start_cutscene1",      available = true, mode = game_mode.LEVEL1, level = 1, loader = "show_intro", args = { replay = true } },
 
-    -- 7. Катсцена 4: Чай и история Боба
-    { id = "cutscene4_tea",        label = "start_cutscene4_tea",        available = true, mode = game_mode.LEVEL2, level = 2, loader = "show_cutscene4" },
+    -- Катсцена 2: Чёрная машина (ночное вступление)
+    { id = "cutscene2",       category = "cutscene", num = "02", tag = "tag_ambush",   desc = "desc_cutscene2",
+      label = "start_cutscene2",      available = true, mode = game_mode.LEVEL1, level = 1, loader = "show_story", args = { replay = true } },
 
-    -- 8. Катсцена 5: Воспоминания Боба (Начало вторжения)
-    { id = "cutscene5_flashback",  label = "start_cutscene5_flashback",  available = true, mode = game_mode.LEVEL2, level = 2, loader = "show_cutscene5" },
+    -- Катсцена 3: Прибежали в дом (хижина лесничего)
+    { id = "cutscene3_cabin", category = "cutscene", num = "03", tag = "tag_cabin",    desc = "desc_cutscene3_cabin",
+      label = "start_cutscene3_cabin", available = true, mode = game_mode.LEVEL2, level = 2, loader = "show_level2_cabin" },
 
-    -- 9. Уровень 5: Воспоминания Боба (Flashback Runner + Shooter)
-    { id = "level5_flashback",     label = "start_level5",               available = true, mode = game_mode.LEVEL5, level = 5, loader = "show_level5" },
+    -- Катсцена 4: Чай и история Боба
+    { id = "cutscene4_tea",   category = "cutscene", num = "04", tag = "tag_dialogue", desc = "desc_cutscene4_tea",
+      label = "start_cutscene4_tea",   available = true, mode = game_mode.LEVEL2, level = 2, loader = "show_cutscene4" },
 
-    -- 10. Свободная игра
-    { id = "free_play",            label = "start_free_play",            available = true, mode = game_mode.FREE,   level = 1, loader = "show_game" },
+    -- Катсцена 5: Воспоминания Боба (Начало вторжения)
+    { id = "cutscene5_flashback", category = "cutscene", num = "05", tag = "tag_invasion", desc = "desc_cutscene5_flashback",
+      label = "start_cutscene5_flashback", available = true, mode = game_mode.LEVEL2, level = 2, loader = "show_cutscene5" },
 }
 
 return M

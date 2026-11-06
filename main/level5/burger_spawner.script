@@ -49,7 +49,7 @@ function init(self)
     self.is_active = true
     self.distance = 0.0
     self.target_distance = 320.0
-    self.world_speed = 110.0
+    self.world_speed = 172.5
 
     self.spawn_timer = 0.65    -- quick responsive start before first wave
     self.micro_event_timer = 5.0 + math.random() * 3.0 -- initial delay for first micro-event
@@ -255,7 +255,7 @@ local function spawn_car_ambush(self)
     pcall(function()
         local car_id = factory.create(CAR_FACTORY, pos, nil, {
             speed = 700.0,
-            scroll_speed = self.world_speed or 120.0
+            scroll_speed = self.world_speed or 172.5
         })
         if car_id then
             self.active_car = car_id
@@ -269,7 +269,7 @@ local function spawn_trash_tornado(self)
     local pos = vmath.vector3(start_x, 1150.0, 0.32)
     pcall(function()
         factory.create(TORNADO_FACTORY, pos, nil, {
-            speed = self.world_speed or 130.0,
+            speed = self.world_speed or 172.5,
             start_x = start_x
         })
     end)
@@ -285,7 +285,7 @@ local function spawn_gangster_skater(self)
         factory.create(SKATER_FACTORY, pos, nil, {
             direction = dir,
             speed_x = 420.0,
-            scroll_speed = self.world_speed or 125.0,
+            scroll_speed = self.world_speed or 172.5,
             hp = 3.0
         })
     end)
