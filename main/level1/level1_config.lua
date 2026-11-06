@@ -775,6 +775,6 @@ M.SPAWN = {
 }
 
 -- Debug: draws the generated safe corridor as a translucent line on the road (level1_director.script), to check by eye.
-M.DEBUG_SAFE_PATH = true
+M.DEBUG_SAFE_PATH = false
 
 return M
