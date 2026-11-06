@@ -25,7 +25,7 @@ function init(self)
     self.target_distance = 320.0
     self.world_speed = 110.0
 
-    self.spawn_timer = 1.0    -- short breather before first light wave
+    self.spawn_timer = 0.65    -- quick responsive start before first wave
     self.wave_count = 0
 
     -- Registry of alive enemies for AOE explosive barrel blasts
@@ -136,10 +136,19 @@ local function spawn_enemy_at(self, kind, x, y, base_speed, custom_hp, custom_sc
         sub_t = hash("black")
     else
         -- Classic Burger: steady swarmer with front-facing angry eyes
-        spd = (base_speed or 220.0) * 1.00
+        spd = (base_speed or 320.0) * 1.00
         hp_val = custom_hp or 1.0
         wobble = 12.0
     end
+
+    -- Progressive late-game HP scaling (Phases 5 & 6) as player stacks upgrades
+    local dist_hp_boost = 0
+    if self.distance >= 270 then
+        dist_hp_boost = 1
+    elseif self.distance >= 210 and (kind == "pizza" or kind == "burger_double" or kind == "burger_black") then
+        dist_hp_boost = 1
+    end
+    hp_val = hp_val + dist_hp_boost
 
     local pos = vmath.vector3(x, y, 0.3)
     pcall(function()
@@ -202,8 +211,8 @@ local function spawn_boss_burger(self, hp_val, scale_val)
     local pos = vmath.vector3(360.0, SPAWN_Y + 50, 0.35)
     pcall(function()
         local boss_id = factory.create(BURGER_FACTORY, pos, nil, {
-            speed = 175.0,
-            hp = hp_val or 15.0,
+            speed = 195.0,
+            hp = hp_val or 100.0,
             wobble_angle = 8.0,
             lateral_speed = 0.0
         })
@@ -413,14 +422,14 @@ function update(self, dt)
         end
     end
 
-    -- 3. Check Boss Milestones
+    -- 3. Check Boss Milestones (High TTK requiring active micro-kiting)
     if self.distance >= 138 and not self.bosses[138] then
         self.bosses[138] = true
-        spawn_boss_burger(self, 15.0, 1.65)
+        spawn_boss_burger(self, 100.0, 1.65)
     end
     if self.distance >= 265 and not self.bosses[265] then
         self.bosses[265] = true
-        spawn_boss_burger(self, 25.0, 1.85)
+        spawn_boss_burger(self, 240.0, 1.85)
     end
 
     -- 4. Check Car Ambush Milestones (twice in level: 65m and 175m)
@@ -431,26 +440,26 @@ function update(self, dt)
         end
     end
 
-    -- 5. Dynamic Wave Interval & Speed Scaling (Brisk viral shooter pacing with safe lane spacing)
+    -- 5. Dynamic Wave Interval & Speed Scaling (High-intensity bullet-hell runner)
     local interval, base_speed
     if self.distance < 45 then
-        interval = 1.35
-        base_speed = 215.0
+        interval = 0.90
+        base_speed = 320.0
     elseif self.distance < 90 then
-        interval = 1.25
-        base_speed = 225.0
+        interval = 0.85
+        base_speed = 350.0
     elseif self.distance < 145 then
-        interval = 1.30
-        base_speed = 230.0
+        interval = 0.80
+        base_speed = 380.0
     elseif self.distance < 210 then
-        interval = 1.40
-        base_speed = 235.0
+        interval = 0.85
+        base_speed = 405.0
     elseif self.distance < 270 then
-        interval = 1.25
-        base_speed = 245.0
+        interval = 0.75
+        base_speed = 430.0
     else
-        interval = 1.10
-        base_speed = 255.0
+        interval = 0.65
+        base_speed = 460.0
     end
 
     -- 5. Spawn tactical waves

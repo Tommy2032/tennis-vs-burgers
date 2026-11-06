@@ -127,7 +127,8 @@ local function take_damage(self, amount)
             end)
         end)
         local pos = go.get_position()
-        pos.y = pos.y + 22.0
+        local knockback = (self.hp > 8) and 2.5 or 20.0
+        pos.y = pos.y + knockback
         go.set_position(pos)
     end
 end
@@ -145,16 +146,16 @@ function update(self, dt)
         local cx = _G.L5_CAR_OBSTACLE.x or 360.0
         local cy = _G.L5_CAR_OBSTACLE.y or 670.0
         local dy = pos.y - cy
-        -- When approaching the car (from 240px above down to 130px past bumper)
-        if dy > -130.0 and dy < 240.0 then
+        -- When approaching the car (from 320px above down to 130px past bumper)
+        if dy > -130.0 and dy < 320.0 then
             -- Car + 2 Pizza Gunners span central corridor (x from 155 to 565)
             if pos.x >= 155.0 and pos.x <= 565.0 then
                 if pos.x < cx then
                     -- Steer smoothly left into open Lane 1 (x ~ 125)
-                    pos.x = math.max(125.0, pos.x - 300.0 * dt)
+                    pos.x = math.max(125.0, pos.x - 450.0 * dt)
                 else
                     -- Steer smoothly right into open Lane 4 (x ~ 595)
-                    pos.x = math.min(595.0, pos.x + 300.0 * dt)
+                    pos.x = math.min(595.0, pos.x + 450.0 * dt)
                 end
             end
         end
