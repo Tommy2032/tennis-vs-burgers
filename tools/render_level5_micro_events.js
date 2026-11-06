@@ -385,3 +385,4 @@ renderPng('hazard_warning_circle', buildHazardWarningCircleSvg(), 180, 180);
 renderPng('firecracker_blast', buildFirecrackerBlastSvg(), 180, 180);
 
 console.log('All Micro-Encounters sprites rendered successfully!');
+
