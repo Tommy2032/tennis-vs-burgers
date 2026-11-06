@@ -1,0 +1,68 @@
+-- pizza_bullet.script
+-- Molten pepperoni / fiery tomato plasma bullet fired by Pizza Gunner.
+-- Flies downward towards Bob at moderate speed (380 px/s) allowing the player to dodge!
+
+go.property("vx", 0.0)
+go.property("vy", -380.0)
+
+function init(self)
+    self.is_destroyed = false
+    self.time = 0.0
+
+    -- Align visual rotation with velocity vector
+    local angle = math.atan2(self.vx, -self.vy) * (180 / math.pi)
+    go.set(".", "euler.z", -angle)
+
+    -- Pulsating glow
+    go.animate("#sprite", "scale", go.PLAYBACK_LOOP_PINGPONG, vmath.vector3(1.15, 1.15, 1.0), go.EASING_INOUTSINE, 0.18)
+end
+
+function update(self, dt)
+    if self.is_destroyed then return end
+
+    self.time = self.time + dt
+    local pos = go.get_position()
+    pos.x = pos.x + self.vx * dt
+    pos.y = pos.y + self.vy * dt
+    go.set_position(pos)
+
+    -- Despawn off-screen
+    if pos.y < -60 or pos.x < 30 or pos.x > 690 then
+        self.is_destroyed = true
+        go.delete()
+    end
+end
+
+local function on_hit_player(self, player_id)
+    if self.is_destroyed then return end
+    self.is_destroyed = true
+
+    pcall(function()
+        msg.post("#collisionobject", "disable")
+    end)
+
+    -- Deal 1 damage to Bob
+    pcall(function()
+        msg.post(player_id or "/player", "burger_contact")
+    end)
+
+    -- Small splat dissipation
+    pcall(function()
+        go.animate("#sprite", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(1.6, 1.6, 1.0), go.EASING_OUTQUAD, 0.12)
+        go.animate("#sprite", "tint.w", go.PLAYBACK_ONCE_FORWARD, 0.0, go.EASING_OUTQUAD, 0.12, 0, function()
+            go.delete()
+        end)
+    end)
+end
+
+function on_message(self, message_id, message, sender)
+    if self.is_destroyed then return end
+
+    if message_id == hash("collision_response") or message_id == hash("trigger_response") then
+        if message.enter == false then return end
+        local other_group = message.other_group or message.group
+        if other_group == hash("player") then
+            on_hit_player(self, message.other_id)
+        end
+    end
+end

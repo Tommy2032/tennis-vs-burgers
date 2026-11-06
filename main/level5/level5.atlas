@@ -111,6 +111,26 @@ images {
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {
+  image: "/assets/level5/mafia_car.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/level5/pizza_bullet.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/level5/laser_aim.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/level5/pizza_gunner_0.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/level5/pizza_gunner_1.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
   image: "/assets/level5/badge_hp_3.png"
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
@@ -320,6 +340,28 @@ animations {
   }
   playback: PLAYBACK_ONCE_FORWARD
   fps: 12
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "pizza_gunner"
+  images {
+    image: "/assets/level5/pizza_gunner_0.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "pizza_gunner_fire"
+  images {
+    image: "/assets/level5/pizza_gunner_1.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
   flip_horizontal: 0
   flip_vertical: 0
 }

@@ -14,6 +14,7 @@ local PIZZA_FACTORY  = "#pizza_factory"
 local COLA_FACTORY   = "#cola_factory"
 local GATE_FACTORY   = "#gate_factory"
 local BARREL_FACTORY = "#barrel_factory"
+local CAR_FACTORY    = "#car_factory"
 
 local SPAWN_Y = 1360
 local SPAWN_LANES = { lanes.BEACH, lanes.SIDEWALK, lanes.ONCOMING, lanes.SAME_DIR }
@@ -30,32 +31,59 @@ function init(self)
     -- Registry of alive enemies for AOE explosive barrel blasts
     self.enemies = {}
 
-    -- Progression Milestones (Choice Gates, Barrels, Bosses)
-    -- More frequent choice gates (every ~30m-35m) with viral ad positive and negative choices
+    -- Progression Milestones (Choice Gates, Barrels, Bosses, Car Ambushes)
+    -- Gates and Car Ambushes are placed in alternating clean zones so they never collide
     self.gates = {
-        [18]  = { left_type = 1, left_lvl = 1, right_type = 4, right_lvl = 1, spawned = false }, -- +1 ПУЛЯ vs -1 ПУЛЯ
-        [48]  = { left_type = 5, left_lvl = 1, right_type = 2, right_lvl = 1, spawned = false }, -- -СКОРОСТЬ vs +СКОРОСТЬ
-        [82]  = { left_type = 1, left_lvl = 1, right_type = 3, right_lvl = 1, spawned = false }, -- +1 ПУЛЯ vs +УРОН
-        [118] = { left_type = 4, left_lvl = 2, right_type = 1, right_lvl = 2, spawned = false }, -- -2 ПУЛИ vs +2 ПУЛИ
-        [155] = { left_type = 2, left_lvl = 1, right_type = 4, right_lvl = 1, spawned = false }, -- +СКОРОСТЬ vs -1 ПУЛЯ
-        [190] = { left_type = 3, left_lvl = 1, right_type = 5, right_lvl = 1, spawned = false }, -- +УРОН vs -СКОРОСТЬ
-        [228] = { left_type = 4, left_lvl = 2, right_type = 2, right_lvl = 2, spawned = false }, -- -2 ПУЛИ vs ++СКОРОСТЬ
-        [262] = { left_type = 1, left_lvl = 2, right_type = 3, right_lvl = 2, spawned = false }, -- +2 ПУЛИ vs ++УРОН
-        [292] = { left_type = 1, left_lvl = 3, right_type = 4, right_lvl = 2, spawned = false }, -- +3 ПУЛИ vs -2 ПУЛИ
+        [15]  = { left_type = 1, left_lvl = 1, right_type = 4, right_lvl = 1, spawned = false }, -- +1 ПУЛЯ vs -1 ПУЛЯ
+        [40]  = { left_type = 5, left_lvl = 1, right_type = 2, right_lvl = 1, spawned = false }, -- -СКОРОСТЬ vs +СКОРОСТЬ
+        [115] = { left_type = 1, left_lvl = 1, right_type = 3, right_lvl = 1, spawned = false }, -- +1 ПУЛЯ vs +УРОН
+        [155] = { left_type = 4, left_lvl = 2, right_type = 1, right_lvl = 2, spawned = false }, -- -2 ПУЛИ vs +2 ПУЛИ
+        [225] = { left_type = 2, left_lvl = 2, right_type = 5, right_lvl = 1, spawned = false }, -- ++СКОРОСТЬ vs -СКОРОСТЬ
+        [265] = { left_type = 1, left_lvl = 2, right_type = 3, right_lvl = 2, spawned = false }, -- +2 ПУЛИ vs ++УРОН
     }
 
     self.barrels = {
-        [55]  = false,
-        [105] = false,
-        [140] = false,
-        [195] = false,
-        [265] = false,
+        [32]  = false,
+        [104] = false,
+        [134] = false,
+        [214] = false,
+        [250] = false,
     }
 
     self.bosses = {
         [138] = false,
         [265] = false,
     }
+
+    -- Car Ambushes (Occur twice in level: 80m and 190m)
+    self.car_ambushes = {
+        [80]  = false,
+        [190] = false,
+    }
+
+    -- In test mode with skip-ahead distance, mark past milestones as already spawned
+    if self.distance > 0 then
+        for dist, g in pairs(self.gates) do
+            if dist < self.distance - 15 then
+                g.spawned = true
+            end
+        end
+        for dist, _ in pairs(self.barrels) do
+            if dist < self.distance - 15 then
+                self.barrels[dist] = true
+            end
+        end
+        for dist, _ in pairs(self.car_ambushes) do
+            if dist < self.distance - 15 then
+                self.car_ambushes[dist] = true
+            end
+        end
+        for dist, _ in pairs(self.bosses) do
+            if dist < self.distance - 15 then
+                self.bosses[dist] = true
+            end
+        end
+    end
 end
 
 local function spawn_enemy_at(self, kind, x, y, base_speed, custom_hp, custom_scale)
@@ -183,6 +211,15 @@ local function spawn_boss_burger(self, hp_val, scale_val)
             self.enemies[tostring(boss_id)] = boss_id
             go.set(boss_id, "scale", vmath.vector3(scale_val or 1.65, scale_val or 1.65, 1.0))
         end
+    end)
+end
+
+local function spawn_car_ambush(self)
+    local pos = vmath.vector3(360.0, 1150.0, 0.3)
+    pcall(function()
+        factory.create(CAR_FACTORY, pos, nil, {
+            speed = 680.0
+        })
     end)
 end
 
@@ -351,29 +388,25 @@ function update(self, dt)
     end
 
     -- 2. Check Explosive Barrel Milestones
-    if self.distance >= 55 and not self.barrels[55] then
-        self.barrels[55] = true
-        spawn_barrel_at(self, 360.0, SPAWN_Y)
-    end
-    if self.distance >= 105 and not self.barrels[105] then
-        self.barrels[105] = true
-        spawn_barrel_at(self, 280.0, SPAWN_Y)
-        spawn_barrel_at(self, 440.0, SPAWN_Y)
-    end
-    if self.distance >= 140 and not self.barrels[140] then
-        self.barrels[140] = true
-        spawn_barrel_at(self, 180.0, SPAWN_Y + 60)
-        spawn_barrel_at(self, 540.0, SPAWN_Y + 60)
-    end
-    if self.distance >= 195 and not self.barrels[195] then
-        self.barrels[195] = true
-        spawn_barrel_at(self, 300.0, SPAWN_Y)
-        spawn_barrel_at(self, 420.0, SPAWN_Y)
-    end
-    if self.distance >= 265 and not self.barrels[265] then
-        self.barrels[265] = true
-        spawn_barrel_at(self, 200.0, SPAWN_Y + 50)
-        spawn_barrel_at(self, 520.0, SPAWN_Y + 50)
+    for dist, spawned in pairs(self.barrels) do
+        if self.distance >= dist and not spawned then
+            self.barrels[dist] = true
+            if dist == 32 then
+                spawn_barrel_at(self, 360.0, SPAWN_Y)
+            elseif dist == 104 then
+                spawn_barrel_at(self, 280.0, SPAWN_Y)
+                spawn_barrel_at(self, 440.0, SPAWN_Y)
+            elseif dist == 134 then
+                spawn_barrel_at(self, 180.0, SPAWN_Y + 60)
+                spawn_barrel_at(self, 540.0, SPAWN_Y + 60)
+            elseif dist == 214 then
+                spawn_barrel_at(self, 300.0, SPAWN_Y)
+                spawn_barrel_at(self, 420.0, SPAWN_Y)
+            elseif dist == 250 then
+                spawn_barrel_at(self, 200.0, SPAWN_Y + 50)
+                spawn_barrel_at(self, 520.0, SPAWN_Y + 50)
+            end
+        end
     end
 
     -- 3. Check Boss Milestones
@@ -386,7 +419,15 @@ function update(self, dt)
         spawn_boss_burger(self, 25.0, 1.85)
     end
 
-    -- 4. Dynamic Wave Interval & Speed Scaling (Brisk viral shooter pacing with safe lane spacing)
+    -- 4. Check Car Ambush Milestones (twice in level: 65m and 175m)
+    for dist, spawned in pairs(self.car_ambushes) do
+        if self.distance >= dist and not spawned then
+            self.car_ambushes[dist] = true
+            spawn_car_ambush(self)
+        end
+    end
+
+    -- 5. Dynamic Wave Interval & Speed Scaling (Brisk viral shooter pacing with safe lane spacing)
     local interval, base_speed
     if self.distance < 45 then
         interval = 1.35
@@ -455,7 +496,30 @@ function on_message(self, message_id, message, sender)
     end
 
     if message_id == hash("set_distance") then
+        local first_set = (self.distance == 0.0 and (message.distance or 0) > 0)
         self.distance = message.distance or self.distance
+        if first_set then
+            for dist, g in pairs(self.gates) do
+                if dist < self.distance - 15 then
+                    g.spawned = true
+                end
+            end
+            for dist, _ in pairs(self.barrels) do
+                if dist < self.distance - 15 then
+                    self.barrels[dist] = true
+                end
+            end
+            for dist, _ in pairs(self.car_ambushes) do
+                if dist < self.distance - 15 then
+                    self.car_ambushes[dist] = true
+                end
+            end
+            for dist, _ in pairs(self.bosses) do
+                if dist < self.distance - 15 then
+                    self.bosses[dist] = true
+                end
+            end
+        end
         if self.distance >= self.target_distance then
             self.is_active = false
         end

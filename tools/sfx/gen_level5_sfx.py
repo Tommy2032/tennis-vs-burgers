@@ -66,6 +66,50 @@ def burger_splat():
         data.append(sample)
     return data
 
+def pizza_shot():
+    # Punchy comic pistol crack / gunshot
+    n = int(SR * 0.22)
+    r = random.Random(77)
+    data = []
+    for i in range(n):
+        t = i / SR
+        # Sharp gunshot crack: 950 Hz -> 90 Hz drop
+        freq = 880 * math.exp(-t * 40) + 85
+        sine = math.sin(2 * math.pi * freq * t) * math.exp(-t * 26)
+        
+        # Gunpowder noise burst
+        noise = r.uniform(-1, 1) * math.exp(-t * 30) * (1.2 if t < 0.04 else 0.4)
+        
+        # High-frequency hammer click
+        click = math.sin(2 * math.pi * 2400 * t) * math.exp(-t * 120) * 0.5
+        
+        sample = (sine * 1.1 + noise * 0.85 + click) * min(1.0, t * 1500)
+        data.append(sample)
+    return data
+
+def car_skid():
+    # Dramatic tire screech / brake skid
+    n = int(SR * 0.65)
+    r = random.Random(333)
+    data = []
+    for i in range(n):
+        t = i / SR
+        # Modulated friction screech: 1400 Hz modulated at 28 Hz
+        mod = 1.0 + 0.35 * math.sin(2 * math.pi * 28 * t)
+        screech_f = (1200 + 400 * math.exp(-t * 4)) * mod
+        s1 = math.sin(2 * math.pi * screech_f * t)
+        s2 = math.sin(2 * math.pi * (screech_f * 1.48) * t) * 0.5
+        
+        # Asphalt smoke hiss
+        hiss = r.uniform(-1, 1) * (0.6 + 0.4 * math.sin(2 * math.pi * 14 * t))
+        
+        env = math.sin(math.pi * min(1.0, t / 0.65)) * math.exp(-t * 2.2)
+        sample = (s1 * 0.7 + s2 * 0.4 + hiss * 0.45) * env
+        data.append(sample)
+    return data
+
 if __name__ == "__main__":
     write_wav("sfx_cork_pop.wav", cork_pop())
     write_wav("sfx_burger_splat.wav", burger_splat())
+    write_wav("sfx_pizza_shot.wav", pizza_shot())
+    write_wav("sfx_car_skid.wav", car_skid())

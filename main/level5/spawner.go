@@ -38,3 +38,9 @@ embedded_components {
   data: "prototype: \"/main/level5/explosive_barrel.go\"\n"
   ""
 }
+embedded_components {
+  id: "car_factory"
+  type: "factory"
+  data: "prototype: \"/main/level5/mafia_car.go\"\n"
+  ""
+}

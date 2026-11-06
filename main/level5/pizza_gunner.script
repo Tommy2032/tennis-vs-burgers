@@ -1,0 +1,223 @@
+-- pizza_gunner.script
+-- Mafia Pizza hitman with dark sunglasses armed with a pistol.
+-- Steps out of the car, aims telegraphed shots at Bob with a laser line, and fires dodgeable bullets!
+
+go.property("side", -1.0) -- -1 for Left, 1 for Right
+go.property("hp", 3.0)
+
+local SPLAT_FACTORY = "#splat_factory"
+local BULLET_FACTORY = "#bullet_factory"
+
+local function update_badge(self)
+    pcall(function()
+        if self.hp <= 1 then
+            go.set("#badge_sprite", "tint.w", 0.0)
+        else
+            go.set("#badge_sprite", "tint.w", 1.0)
+            if self.hp >= 3 then
+                sprite.play_flipbook("#badge_sprite", "badge_hp_3")
+            elseif self.hp == 2 then
+                sprite.play_flipbook("#badge_sprite", "badge_hp_2")
+            else
+                sprite.play_flipbook("#badge_sprite", "badge_hp_1")
+            end
+        end
+    end)
+end
+
+function init(self)
+    self.is_dead = false
+    self.car_id = nil
+    self.shoot_timer = (self.side < 0) and 1.05 or 1.95
+    self.is_aiming = false
+    self.aim_duration = 0.50
+    self.entrance_invulnerable = 0.85
+
+    -- Laser aiming line hidden initially
+    pcall(function()
+        go.set("#laser_sprite", "tint.w", 0.0)
+    end)
+
+    update_badge(self)
+
+    -- Idle breathing / combat stance squash
+    go.animate("#sprite", "scale", go.PLAYBACK_LOOP_PINGPONG, vmath.vector3(1.05, 0.95, 1.0), go.EASING_INOUTSINE, 0.28)
+end
+
+local function fire_shot(self)
+    if self.is_dead then return end
+
+    -- 1. Hide laser line
+    pcall(function()
+        go.set("#laser_sprite", "tint.w", 0.0)
+    end)
+    self.is_aiming = false
+
+    -- 2. Play gunner fire animation (muzzle flash!)
+    pcall(function()
+        sprite.play_flipbook("#sprite", "pizza_gunner_1")
+        timer.delay(0.14, false, function()
+            pcall(function()
+                if not self.is_dead then
+                    sprite.play_flipbook("#sprite", "pizza_gunner_0")
+                end
+            end)
+        end)
+    end)
+
+    -- 3. Play gunshot sound
+    pcall(function()
+        sound.play("#sound_shot", { gain = 0.95, speed = 0.95 + math.random() * 0.1 })
+    end)
+
+    -- 4. Calculate bullet velocity aimed towards Bob's lane
+    local my_pos = go.get_position()
+    local target_x = my_pos.x
+    pcall(function()
+        local player_pos = go.get_position("/player")
+        if player_pos then
+            target_x = player_pos.x
+        end
+    end)
+
+    local dx = target_x - my_pos.x
+    local bullet_speed = 380.0
+    local vx = math.max(-125.0, math.min(125.0, (dx / 480.0) * bullet_speed))
+    local vy = -bullet_speed
+
+    -- 5. Spawn projectile
+    local bullet_pos = vmath.vector3(my_pos.x + (self.side * 28.0), my_pos.y - 18.0, 0.35)
+    pcall(function()
+        factory.create(BULLET_FACTORY, bullet_pos, nil, {
+            vx = vx,
+            vy = vy
+        })
+    end)
+
+    -- 6. Recoil kickback
+    pcall(function()
+        local cur = go.get_position()
+        go.animate(".", "position.y", go.PLAYBACK_ONCE_FORWARD, cur.y + 12.0, go.EASING_OUTQUAD, 0.08, 0, function()
+            pcall(function()
+                go.animate(".", "position.y", go.PLAYBACK_ONCE_FORWARD, cur.y, go.EASING_INOUTSINE, 0.12)
+            end)
+        end)
+    end)
+end
+
+local function start_aiming(self)
+    if self.is_dead then return end
+    self.is_aiming = true
+
+    -- Show telegraph laser line pointing towards Bob
+    pcall(function()
+        go.set("#laser_sprite", "tint.w", 0.85)
+        go.animate("#laser_sprite", "tint.w", go.PLAYBACK_LOOP_PINGPONG, 1.0, go.EASING_INOUTSINE, 0.10)
+    end)
+
+    -- Aim duration then fire
+    timer.delay(self.aim_duration, false, function()
+        if not self.is_dead and self.is_aiming then
+            fire_shot(self)
+        end
+    end)
+end
+
+function update(self, dt)
+    if self.is_dead then return end
+
+    if self.entrance_invulnerable > 0 then
+        self.entrance_invulnerable = self.entrance_invulnerable - dt
+    end
+
+    -- Update aim laser angle towards player
+    if self.is_aiming then
+        pcall(function()
+            local my_pos = go.get_position()
+            local target_x = my_pos.x
+            local p_pos = go.get_position("/player")
+            if p_pos then target_x = p_pos.x end
+            local angle = math.atan2(target_x - my_pos.x, 420.0) * (180 / math.pi)
+            go.set("#laser_sprite", "euler.z", -angle)
+        end)
+    end
+
+    -- Shooting cadence
+    if not self.is_aiming then
+        self.shoot_timer = self.shoot_timer - dt
+        if self.shoot_timer <= 0 then
+            self.shoot_timer = 2.05 -- cadence between shots
+            start_aiming(self)
+        end
+    end
+end
+
+local function destroy_gunner(self)
+    if self.is_dead then return end
+    self.is_dead = true
+
+    local pos = go.get_position()
+    pcall(function()
+        msg.post("#collisionobject", "disable")
+    end)
+
+    -- Splat explosion
+    pcall(function()
+        factory.create(SPLAT_FACTORY, pos)
+    end)
+
+    -- Notify parent car
+    if self.car_id then
+        pcall(function()
+            msg.post(self.car_id, "gunner_died", { id = go.get_id() })
+        end)
+    end
+
+    -- Notify Level 5 Manager of kill
+    pcall(function()
+        msg.post("/level5_manager#level5_manager", "enemy_killed")
+    end)
+
+    go.delete()
+end
+
+local function take_damage(self, amount)
+    if self.is_dead then return end
+    if self.entrance_invulnerable > 0 then return end
+
+    self.hp = self.hp - (amount or 1)
+    if self.hp <= 0 then
+        destroy_gunner(self)
+    else
+        update_badge(self)
+        -- Flash bright red
+        pcall(function()
+            go.set("#sprite", "tint", vmath.vector4(1.8, 0.3, 0.3, 1.0))
+            timer.delay(0.09, false, function()
+                pcall(function()
+                    go.set("#sprite", "tint", vmath.vector4(1.0, 1.0, 1.0, 1.0))
+                end)
+            end)
+        end)
+    end
+end
+
+function on_message(self, message_id, message, sender)
+    if self.is_dead then return end
+
+    if message_id == hash("hit_by_cork") then
+        take_damage(self, message.damage or 1)
+        return
+    end
+
+    if message_id == hash("set_parent_car") then
+        self.car_id = message.car_id
+        return
+    end
+
+    if message_id == hash("retreat") then
+        self.is_dead = true
+        go.delete()
+        return
+    end
+end

@@ -267,7 +267,7 @@ function on_message(self, message_id, message, sender)
 
     if message_id == hash("collision_response") or message_id == hash("trigger_response") then
         local other_group = message.other_group or message.group
-        if other_group == hash("enemy") then
+        if other_group == hash("enemy") or other_group == hash("enemy_projectile") or other_group == hash("car") then
             take_player_hit(self)
             return
         end

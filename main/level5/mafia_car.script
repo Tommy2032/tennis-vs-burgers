@@ -1,0 +1,179 @@
+-- mafia_car.script
+-- Oncoming black gangster sedan in Level 5 ("Bob's Memories").
+-- Drives down from the top, brakes with tire screech, disgorges 2 Mafia Pizza Gunners,
+-- and serves as a physical roadblock that other fast-food enemies navigate around!
+-- Speeds away when both gunners are defeated.
+
+go.property("speed", 680.0)
+
+local GUNNER_FACTORY = "#gunner_factory"
+
+function init(self)
+    self.state = "drive_in"
+    self.parked_speed = 35.0 -- gentle forward drift while parked to give ample combat time
+    self.parked_time = 0.0
+    self.skid_played = false
+    self.gunners = {}
+    self.gunner_count = 0
+    self.away_speed = 180.0
+
+    -- Car engine idle rumble
+    go.animate("#sprite", "scale", go.PLAYBACK_LOOP_PINGPONG, vmath.vector3(1.02, 0.99, 1.0), go.EASING_INOUTSINE, 0.08)
+end
+
+function final(self)
+    if _G.L5_CAR_OBSTACLE then
+        _G.L5_CAR_OBSTACLE.active = false
+    end
+end
+
+local function on_gunner_died(self, gunner_id)
+    local id_str = tostring(gunner_id)
+    if self.gunners[id_str] then
+        self.gunners[id_str] = nil
+        self.gunner_count = math.max(0, self.gunner_count - 1)
+    end
+
+    -- If all gunners eliminated, peel out and speed away!
+    if self.gunner_count <= 0 and self.state == "parked" then
+        timer.delay(0.35, false, function()
+            if self.state == "parked" then
+                self.state = "speeding_away"
+                if _G.L5_CAR_OBSTACLE then
+                    _G.L5_CAR_OBSTACLE.active = false
+                end
+                pcall(function()
+                    sound.play("#sound_alarm", { gain = 0.9 })
+                end)
+            end
+        end)
+    end
+end
+
+local function spawn_gunners(self)
+    local car_pos = go.get_position()
+
+    -- Spawn Left Gunner (Lane 1 flank at x = 180.0)
+    local left_pos = vmath.vector3(180.0, car_pos.y, 0.35)
+    local left_id = factory.create(GUNNER_FACTORY, left_pos, nil, {
+        side = -1.0,
+        hp = 3.0
+    })
+
+    -- Spawn Right Gunner (Lane 4 flank at x = 540.0)
+    local right_pos = vmath.vector3(540.0, car_pos.y, 0.35)
+    local right_id = factory.create(GUNNER_FACTORY, right_pos, nil, {
+        side = 1.0,
+        hp = 3.0
+    })
+
+    if left_id then
+        self.gunners[tostring(left_id)] = left_id
+        self.gunner_count = self.gunner_count + 1
+        msg.post(left_id, "set_parent_car", { car_id = go.get_id() })
+        -- Punchy step-out entrance animation
+        go.set(left_id, "scale", vmath.vector3(0.1, 0.1, 1.0))
+        go.animate(left_id, "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(1.0, 1.0, 1.0), go.EASING_OUTBACK, 0.28)
+    end
+
+    if right_id then
+        self.gunners[tostring(right_id)] = right_id
+        self.gunner_count = self.gunner_count + 1
+        msg.post(right_id, "set_parent_car", { car_id = go.get_id() })
+        -- Punchy step-out entrance animation
+        go.set(right_id, "scale", vmath.vector3(0.1, 0.1, 1.0))
+        go.animate(right_id, "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(1.0, 1.0, 1.0), go.EASING_OUTBACK, 0.28)
+    end
+end
+
+function update(self, dt)
+    local pos = go.get_position()
+
+    if self.state == "drive_in" then
+        -- Rushing down from top of the road
+        pos.y = pos.y - self.speed * dt
+
+        -- Brake skid sound when approaching target position
+        if pos.y <= 750.0 and not self.skid_played then
+            self.skid_played = true
+            pcall(function()
+                sound.play("#sound_skid", { gain = 0.95 })
+            end)
+            -- Front bumper squat on heavy braking
+            go.animate(".", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(1.08, 0.94, 1.0), go.EASING_OUTQUAD, 0.20, 0, function()
+                pcall(function()
+                    go.animate(".", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(1.0, 1.0, 1.0), go.EASING_OUTBOUNCE, 0.25)
+                end)
+            end)
+        end
+
+        -- Parked stop at y = 660
+        if pos.y <= 660.0 then
+            pos.y = 660.0
+            self.state = "parked"
+
+            -- Set global obstacle for NPC fast-foods to steer around
+            _G.L5_CAR_OBSTACLE = { x = pos.x, y = pos.y, active = true }
+
+            -- Exit pizza gunners!
+            spawn_gunners(self)
+        end
+
+        go.set_position(pos)
+
+    elseif self.state == "parked" then
+        self.parked_time = self.parked_time + dt
+        local dy = self.parked_speed * dt
+        pos.y = pos.y - dy
+        go.set_position(pos)
+
+        -- Update global obstacle position
+        if _G.L5_CAR_OBSTACLE then
+            _G.L5_CAR_OBSTACLE.y = pos.y
+        end
+
+        -- Keep alive gunners in formation beside the car
+        for _, gid in pairs(self.gunners) do
+            local success, gpos = pcall(function() return go.get_position(gid) end)
+            if success and gpos then
+                gpos.y = gpos.y - dy
+                pcall(function() go.set_position(gpos, gid) end)
+            end
+        end
+
+        -- Safety timeout: if car reached close to Bob (y < 230) or combat lasted > 14s
+        if pos.y <= 230.0 or self.parked_time >= 14.0 then
+            self.state = "speeding_away"
+            if _G.L5_CAR_OBSTACLE then
+                _G.L5_CAR_OBSTACLE.active = false
+            end
+            for _, gid in pairs(self.gunners) do
+                pcall(function() msg.post(gid, "retreat") end)
+            end
+            self.gunners = {}
+            self.gunner_count = 0
+            pcall(function() sound.play("#sound_alarm", { gain = 0.8 }) end)
+        end
+
+    elseif self.state == "speeding_away" then
+        -- Rapidly accelerate downwards past Bob off-screen
+        self.away_speed = self.away_speed + 1200.0 * dt
+        pos.y = pos.y - self.away_speed * dt
+        go.set_position(pos)
+
+        if pos.y < -320.0 then
+            go.delete()
+        end
+    end
+end
+
+function on_message(self, message_id, message, sender)
+    if message_id == hash("gunner_died") then
+        on_gunner_died(self, message.id or sender)
+        return
+    end
+
+    if message_id == hash("set_scroll_speed") then
+        return
+    end
+end

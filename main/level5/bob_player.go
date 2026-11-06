@@ -107,6 +107,7 @@ embedded_components {
   "mask: \"car\"\n"
   "mask: \"gate\"\n"
   "mask: \"barrel\"\n"
+  "mask: \"enemy_projectile\"\n"
   "embedded_collision_shape {\n"
   "  shapes {\n"
   "    shape_type: TYPE_BOX\n"
