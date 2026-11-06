@@ -415,10 +415,155 @@ function renderBurger(frame) {
     savePng(svg, `burger_run_${frame}.png`);
 }
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// 4. COCA-COLA / SODA BOTTLE ENEMY (140 x 140 px)
+// Running glass bottle with red label (no logo), crown cap, menacing eyes and sneakers!
+// ═══════════════════════════════════════════════════════════════════════════════
+function renderCola(frame) {
+    const W = 140;
+    const H = 140;
+    const cx = W / 2; // 70
+
+    // Running feet positions
+    const legL_y = frame === 0 ? 122 : 110;
+    const legL_x = frame === 0 ? 54 : 52;
+    const legR_y = frame === 0 ? 110 : 122;
+    const legR_x = frame === 0 ? 86 : 88;
+
+    const armL_y = frame === 0 ? 82 : 72;
+    const armL_x = frame === 0 ? 28 : 26;
+    const armR_y = frame === 0 ? 72 : 82;
+    const armR_x = frame === 0 ? 112 : 114;
+
+    const svg = `
+    <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+            <linearGradient id="colaLiquid" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#140502"/>
+                <stop offset="25%" stop-color="#2d0e06"/>
+                <stop offset="60%" stop-color="#45180a"/>
+                <stop offset="85%" stop-color="#2d0e06"/>
+                <stop offset="100%" stop-color="#140502"/>
+            </linearGradient>
+            <linearGradient id="colaGlass" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.6"/>
+                <stop offset="20%" stop-color="#ffffff" stop-opacity="0.3"/>
+                <stop offset="80%" stop-color="#ffffff" stop-opacity="0.1"/>
+                <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.5"/>
+            </linearGradient>
+            <linearGradient id="redLabelGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#991b1b"/>
+                <stop offset="20%" stop-color="#dc2626"/>
+                <stop offset="50%" stop-color="#ef4444"/>
+                <stop offset="80%" stop-color="#dc2626"/>
+                <stop offset="100%" stop-color="#991b1b"/>
+            </linearGradient>
+            <linearGradient id="capGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#f8fafc"/>
+                <stop offset="50%" stop-color="#cbd5e1"/>
+                <stop offset="100%" stop-color="#64748b"/>
+            </linearGradient>
+            <radialGradient id="shadowGC" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#000000" stop-opacity="0.45"/>
+                <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+            </radialGradient>
+        </defs>
+
+        <!-- Drop Shadow -->
+        <ellipse cx="${cx}" cy="122" rx="38" ry="10" fill="url(#shadowGC)"/>
+
+        <!-- Running Feet (Black sneakers with white soles) -->
+        <g stroke="${INK}" stroke-width="2.2">
+            <!-- Left Foot -->
+            <ellipse cx="${legL_x}" cy="${legL_y}" rx="8" ry="6" fill="#18181b"/>
+            <ellipse cx="${legL_x}" cy="${legL_y + 3}" rx="7" ry="2" fill="#ffffff"/>
+            <!-- Right Foot -->
+            <ellipse cx="${legR_x}" cy="${legR_y}" rx="8" ry="6" fill="#18181b"/>
+            <ellipse cx="${legR_x}" cy="${legR_y + 3}" rx="7" ry="2" fill="#ffffff"/>
+        </g>
+
+        <!-- Gloved Hands -->
+        <g stroke="${INK}" stroke-width="2.2">
+            <circle cx="${armL_x}" cy="${armL_y}" r="6.5" fill="#ffffff"/>
+            <circle cx="${armR_x}" cy="${armR_y}" r="6.5" fill="#ffffff"/>
+        </g>
+
+        <!-- 1. Silver Crown Cap -->
+        <!-- Fluted crimped edges -->
+        <path d="M 59 18 L 81 18 L 83 24 L 57 24 Z" fill="url(#capGrad)" stroke="${INK}" stroke-width="2.2"/>
+        <rect x="61" y="12" width="18" height="7" rx="3" fill="url(#capGrad)" stroke="${INK}" stroke-width="2.4"/>
+
+        <!-- 2. Glass Bottle Contour Body -->
+        <!-- Profile: Neck (63-77), Shoulder (48-92), Waist (52-88), Hip (48-92), Base (52-88) -->
+        <path d="M 64 24
+                 L 64 36
+                 C 64 45 46 54 46 68
+                 C 46 76 50 82 50 88
+                 C 50 94 45 100 45 108
+                 C 45 116 52 118 70 118
+                 C 88 118 95 116 95 108
+                 C 95 100 90 94 90 88
+                 C 90 82 94 76 94 68
+                 C 94 54 76 45 76 36
+                 L 76 24 Z"
+              fill="url(#colaLiquid)" stroke="${INK}" stroke-width="3"/>
+
+        <!-- Glass Highlights / Specular Glare -->
+        <path d="M 49 68 C 49 58 64 48 66 40" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
+        <path d="M 48 95 C 48 106 52 114 62 115" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+
+        <!-- Effervescent Cola Bubbles inside liquid -->
+        <circle cx="58" cy="106" r="2.2" fill="#fef3c7" opacity="0.7"/>
+        <circle cx="82" cy="104" r="2.4" fill="#fef3c7" opacity="0.7"/>
+        <circle cx="68" cy="98" r="1.8" fill="#fef3c7" opacity="0.8"/>
+        <circle cx="55" cy="52" r="2.0" fill="#fef3c7" opacity="0.6"/>
+        <circle cx="84" cy="50" r="2.2" fill="#fef3c7" opacity="0.6"/>
+
+        <!-- 3. Red Label Band (Trademark safe: NO text, iconic red wrapper with white ribbon swoop) -->
+        <path d="M 46 64
+                 C 46 74 50 80 50 86
+                 L 90 86
+                 C 90 80 94 74 94 64
+                 C 80 62 60 62 46 64 Z"
+              fill="url(#redLabelGrad)" stroke="${INK}" stroke-width="2.4"/>
+
+        <!-- Dynamic White Ribbon Swoop / Wave across red label -->
+        <path d="M 47 77 Q 68 66 93 78" fill="none" stroke="#ffffff" stroke-width="3.8" stroke-linecap="round"/>
+        <path d="M 52 82 Q 72 73 90 82" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" opacity="0.7"/>
+
+        <!-- 4. MENACING / ANGRY EYES (Positioned boldly on the red label/upper bottle) -->
+        <!-- Left Eye White -->
+        <ellipse cx="56" cy="62" rx="8.5" ry="9.5" fill="#ffffff" stroke="${INK}" stroke-width="2.4"/>
+        <!-- Right Eye White -->
+        <ellipse cx="84" cy="62" rx="8.5" ry="9.5" fill="#ffffff" stroke="${INK}" stroke-width="2.4"/>
+
+        <!-- Dark Dilated Pupils focused on player -->
+        <circle cx="58" cy="64" r="4.2" fill="${INK}"/>
+        <circle cx="82" cy="64" r="4.2" fill="${INK}"/>
+
+        <!-- Crisp white catchlight glints -->
+        <circle cx="56.5" cy="61.5" r="1.6" fill="#ffffff"/>
+        <circle cx="80.5" cy="61.5" r="1.6" fill="#ffffff"/>
+
+        <!-- Aggressive Thick Eyebrows -->
+        <path d="M 46 53 L 66 60" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>
+        <path d="M 94 53 L 74 60" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>
+
+        <!-- 5. Menacing Mouth with Sharp Teeth (under the eyes on the red label) -->
+        <path d="M 58 76 Q 70 83 82 76 Q 70 72 58 76 Z" fill="#2d0505" stroke="${INK}" stroke-width="1.8"/>
+        <polygon points="62,75 65,79 68,75" fill="#ffffff"/>
+        <polygon points="72,75 75,79 78,75" fill="#ffffff"/>
+    </svg>`;
+
+    savePng(svg, `cola_run_${frame}.png`);
+}
+
 renderFries(0);
 renderFries(1);
 renderPizza(0);
 renderPizza(1);
 renderBurger(0);
 renderBurger(1);
+renderCola(0);
+renderCola(1);
 console.log('All Level 5 enemy sprites rendered successfully!');

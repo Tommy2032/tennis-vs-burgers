@@ -1,16 +1,32 @@
 -- burger_splat.script
 function init(self)
     pcall(function() particlefx.play("#particlefx") end)
-    pcall(function() sound.play("#sound_splat", { gain = 0.75, speed = 0.92 + math.random() * 0.2 }) end)
+    pcall(function() sound.play("#sound_splat", { gain = 0.85, speed = 0.94 + math.random() * 0.16 }) end)
 
-    -- Juicy impact burst flash
+    -- Comic Death Animation
     pcall(function()
-        go.set("#splat_flash", "tint", vmath.vector4(1.0, 0.85, 0.25, 0.95))
-        go.animate("#splat_flash", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(2.5, 2.5, 1.0), go.EASING_OUTQUAD, 0.14)
+        sprite.play_flipbook("#death_sprite", "burger_die")
+    end)
+
+    -- Juicy squash, stretch and pop
+    go.set(".", "scale", vmath.vector3(1.35, 0.75, 1.0))
+    go.animate(".", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(1.0, 1.0, 1.0), go.EASING_OUTBACK, 0.18)
+
+    -- Juicy impact burst flash behind death sprite
+    pcall(function()
+        go.set("#splat_flash", "tint", vmath.vector4(1.0, 0.9, 0.3, 0.95))
+        go.animate("#splat_flash", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(2.8, 2.8, 1.0), go.EASING_OUTQUAD, 0.12)
         go.animate("#splat_flash", "tint.w", go.PLAYBACK_ONCE_FORWARD, 0.0, go.EASING_OUTQUAD, 0.14)
     end)
 
-    timer.delay(0.65, false, function()
+    -- Fade out death sprite smoothly at the end of animation
+    timer.delay(0.28, false, function()
+        pcall(function()
+            go.animate("#death_sprite", "tint.w", go.PLAYBACK_ONCE_FORWARD, 0.0, go.EASING_INQUAD, 0.14)
+        end)
+    end)
+
+    timer.delay(0.55, false, function()
         go.delete()
     end)
 end

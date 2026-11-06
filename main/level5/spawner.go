@@ -21,6 +21,12 @@ embedded_components {
   ""
 }
 embedded_components {
+  id: "cola_factory"
+  type: "factory"
+  data: "prototype: \"/main/level5/cola_enemy.go\"\n"
+  ""
+}
+embedded_components {
   id: "gate_factory"
   type: "factory"
   data: "prototype: \"/main/level5/upgrade_gate.go\"\n"

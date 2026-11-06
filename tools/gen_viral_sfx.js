@@ -89,8 +89,34 @@ function genGateDing() {
     return finish(x, { peakDb: -1.5, fin: 0.001, fout: 0.02 });
 }
 
+// 4. SFX COLA POP & FIZZ (0.45s)
+function genColaPop() {
+    const dur = 0.45;
+    const n = N(dur);
+    const x = zeros(n);
+
+    // 1. Sharp bottle cap pressure POP! (starts 850 Hz drops fast to 180 Hz)
+    const pop = sweep(0.08, (t) => 850 * Math.exp(-t / 0.02) + 160, (t) => Math.exp(-t / 0.025));
+    drive(pop, 1.8);
+    mix(x, pop, 0, 0.85);
+
+    // 2. High-pressure escaping fizz hiss (Psssssh!)
+    const fizz = mulv(hp(noise(N(0.38)), 4200), (t) => {
+        const attack = Math.min(1.0, t / 0.015);
+        return attack * Math.exp(-t / 0.12);
+    });
+    mix(x, fizz, 0.01, 0.7);
+
+    // 3. Bubbling effervescence / liquid gurgle
+    const bubble = sweep(0.25, (t) => 450 + 200 * Math.sin(TAU * 18 * t), (t) => Math.exp(-t / 0.1));
+    mix(x, bubble, 0.04, 0.4);
+
+    return finish(x, { peakDb: -1.0, fin: 0.001, fout: 0.03 });
+}
+
 writeWav('sfx_upgrade', genUpgrade());
 writeWav('sfx_barrel_boom', genBarrelBoom());
 writeWav('sfx_gate_ding', genGateDing());
+writeWav('sfx_cola_pop', genColaPop());
 
-console.log('Synthesized viral sfx: sfx_upgrade.wav, sfx_barrel_boom.wav, sfx_gate_ding.wav');
+console.log('Synthesized viral sfx: sfx_upgrade.wav, sfx_barrel_boom.wav, sfx_gate_ding.wav, sfx_cola_pop.wav');

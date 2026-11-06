@@ -1,0 +1,32 @@
+-- cola_splat.script
+function init(self)
+    pcall(function() particlefx.play("#particlefx") end)
+    pcall(function() sound.play("#sound_splat", { gain = 0.95, speed = 0.95 + math.random() * 0.14 }) end)
+
+    -- Comic Death Animation: cap rockets off + fizzy foam explosion
+    pcall(function()
+        sprite.play_flipbook("#death_sprite", "cola_die")
+    end)
+
+    -- Juicy squash and spring pop
+    go.set(".", "scale", vmath.vector3(1.3, 0.75, 1.0))
+    go.animate(".", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(1.0, 1.0, 1.0), go.EASING_OUTBACK, 0.18)
+
+    -- Effervescent blue/amber pressure shock flash
+    pcall(function()
+        go.set("#splat_flash", "tint", vmath.vector4(0.3, 0.75, 1.0, 0.95))
+        go.animate("#splat_flash", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(2.8, 2.8, 1.0), go.EASING_OUTQUAD, 0.12)
+        go.animate("#splat_flash", "tint.w", go.PLAYBACK_ONCE_FORWARD, 0.0, go.EASING_OUTQUAD, 0.14)
+    end)
+
+    -- Fade out death sprite
+    timer.delay(0.28, false, function()
+        pcall(function()
+            go.animate("#death_sprite", "tint.w", go.PLAYBACK_ONCE_FORWARD, 0.0, go.EASING_INQUAD, 0.14)
+        end)
+    end)
+
+    timer.delay(0.55, false, function()
+        go.delete()
+    end)
+end

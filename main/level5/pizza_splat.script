@@ -1,16 +1,32 @@
 -- pizza_splat.script
 function init(self)
     pcall(function() particlefx.play("#particlefx") end)
-    pcall(function() sound.play("#sound_splat", { gain = 0.85, speed = 0.92 + math.random() * 0.15 }) end)
+    pcall(function() sound.play("#sound_splat", { gain = 0.95, speed = 0.92 + math.random() * 0.16 }) end)
 
-    -- Fiery marinara & melted cheese burst flash
+    -- Comic Death Animation
     pcall(function()
-        go.set("#splat_flash", "tint", vmath.vector4(1.0, 0.4, 0.2, 0.95))
-        go.animate("#splat_flash", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(2.8, 2.8, 1.0), go.EASING_OUTQUAD, 0.15)
-        go.animate("#splat_flash", "tint.w", go.PLAYBACK_ONCE_FORWARD, 0.0, go.EASING_OUTQUAD, 0.15)
+        sprite.play_flipbook("#death_sprite", "pizza_die")
     end)
 
-    timer.delay(0.65, false, function()
+    -- Heavy impact wobble & snap
+    go.set(".", "scale", vmath.vector3(1.4, 0.75, 1.0))
+    go.animate(".", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(1.0, 1.0, 1.0), go.EASING_OUTBACK, 0.18)
+
+    -- Spicy marinara & melted cheese impact burst flash
+    pcall(function()
+        go.set("#splat_flash", "tint", vmath.vector4(1.0, 0.5, 0.15, 0.95))
+        go.animate("#splat_flash", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(2.9, 2.9, 1.0), go.EASING_OUTQUAD, 0.12)
+        go.animate("#splat_flash", "tint.w", go.PLAYBACK_ONCE_FORWARD, 0.0, go.EASING_OUTQUAD, 0.14)
+    end)
+
+    -- Fade out death sprite
+    timer.delay(0.28, false, function()
+        pcall(function()
+            go.animate("#death_sprite", "tint.w", go.PLAYBACK_ONCE_FORWARD, 0.0, go.EASING_INQUAD, 0.14)
+        end)
+    end)
+
+    timer.delay(0.55, false, function()
         go.delete()
     end)
 end

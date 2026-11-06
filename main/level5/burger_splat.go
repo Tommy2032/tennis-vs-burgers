@@ -7,6 +7,27 @@ components {
   component: "/main/level5/burger_burst.particlefx"
 }
 embedded_components {
+  id: "death_sprite"
+  type: "sprite"
+  data: "default_animation: \"burger_die\"\n"
+  "material: \"/builtins/materials/sprite.material\"\n"
+  "textures {\n"
+  "  sampler: \"texture_sampler\"\n"
+  "  texture: \"/main/level5/level5.atlas\"\n"
+  "}\n"
+  ""
+  position {
+    x: 0.0
+    y: 0.0
+    z: 0.4
+  }
+  scale {
+    x: 1.15
+    y: 1.15
+    z: 1.0
+  }
+}
+embedded_components {
   id: "splat_flash"
   type: "sprite"
   data: "default_animation: \"muzzle_flash\"\n"
@@ -20,7 +41,7 @@ embedded_components {
   position {
     x: 0.0
     y: 0.0
-    z: 0.5
+    z: 0.2
   }
   scale {
     x: 1.0

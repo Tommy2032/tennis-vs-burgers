@@ -11,6 +11,7 @@ local lanes = require "main.lanes"
 local BURGER_FACTORY = "#burger_factory"
 local FRIES_FACTORY  = "#fries_factory"
 local PIZZA_FACTORY  = "#pizza_factory"
+local COLA_FACTORY   = "#cola_factory"
 local GATE_FACTORY   = "#gate_factory"
 local BARREL_FACTORY = "#barrel_factory"
 
@@ -71,6 +72,13 @@ local function spawn_enemy_at(self, kind, x, y, base_speed, custom_hp, custom_sc
         spd = (base_speed or 230.0) * 0.78
         hp_val = 3.0
         wobble = 10.0
+    elseif kind == "cola" then
+        factory_id = COLA_FACTORY
+        -- Soda Bottle: pressurized running enemy (2 HP) with fizzing agility
+        spd = (base_speed or 230.0) * 1.05
+        hp_val = custom_hp or 2.0
+        wobble = 15.0
+        lateral = 1.0 -- in-lane sinusoidal sway
     else
         -- Classic Burger: steady swarmer with front-facing angry eyes
         spd = (base_speed or 230.0) * 0.95
@@ -224,41 +232,70 @@ local function spawn_pizza_wave(self, form, base_speed)
     end
 end
 
+local function spawn_cola_wave(self, form, base_speed)
+    local y_base = SPAWN_Y
+    if form == 1 then
+        -- 3 Soda Bottles: Twin flankers (lanes 1 & 4) + delayed center rush
+        spawn_enemy_at(self, "cola", lanes.center(SPAWN_LANES[1]), y_base, base_speed)
+        spawn_enemy_at(self, "cola", lanes.center(SPAWN_LANES[4]), y_base, base_speed)
+        local mid_lane = (math.random() < 0.5) and SPAWN_LANES[2] or SPAWN_LANES[3]
+        spawn_enemy_at(self, "cola", lanes.center(mid_lane), y_base + 95, base_speed)
+    elseif form == 2 then
+        -- Staggered zigzag column of 3 bottles (lanes 2, 3, 1 spaced by 90px)
+        spawn_enemy_at(self, "cola", lanes.center(SPAWN_LANES[2]), y_base, base_speed)
+        spawn_enemy_at(self, "cola", lanes.center(SPAWN_LANES[3]), y_base + 90, base_speed)
+        spawn_enemy_at(self, "cola", lanes.center(SPAWN_LANES[1]), y_base + 180, base_speed)
+    else
+        -- Triangle wedge of 3 bottles
+        spawn_enemy_at(self, "cola", 360.0, y_base, base_speed)
+        spawn_enemy_at(self, "cola", 230.0, y_base + 85, base_speed)
+        spawn_enemy_at(self, "cola", 490.0, y_base + 85, base_speed)
+    end
+end
+
 -- Wave Director: dispatches pure waves by phase and rotating waves in mid-game
 local function spawn_tactical_wave(self, base_speed)
     self.wave_count = self.wave_count + 1
     local form = ((self.wave_count - 1) % 3) + 1
 
-    if self.distance < 50 then
-        -- Phase 1 (0m-50m): ВОЛНА БУРГЕРОВ (Pure Burger Waves with visible angry eyes)
+    if self.distance < 45 then
+        -- Phase 1 (0m-45m): ВОЛНА БУРГЕРОВ (Pure Burger Waves with visible angry eyes)
         spawn_burger_wave(self, form, base_speed)
 
-    elseif self.distance < 110 then
-        -- Phase 2 (50m-110m): ВОЛНА КАРТОШКИ ФРИ (Pure French Fries Waves)
+    elseif self.distance < 90 then
+        -- Phase 2 (45m-90m): ВОЛНА КАРТОШКИ ФРИ (Pure French Fries Waves)
         spawn_fries_wave(self, form, base_speed)
 
-    elseif self.distance < 175 then
-        -- Phase 3 (110m-175m): ВОЛНА ПИЦЦ (Pure Armored Pizza Waves with [3] HP badges)
+    elseif self.distance < 145 then
+        -- Phase 3 (90m-145m): ВОЛНА БУТЫЛОК КОЛЫ (Pure Soda Bottle Waves with [2] HP badges)
+        spawn_cola_wave(self, form, base_speed)
+
+    elseif self.distance < 210 then
+        -- Phase 4 (145m-210m): ВОЛНА ПИЦЦ (Pure Armored Pizza Waves with [3] HP badges)
         spawn_pizza_wave(self, form, base_speed)
 
-    elseif self.distance < 240 then
-        -- Phase 4 (175m-240m): ЧЕРЕДУЮЩИЕСЯ ТЕМАТИЧЕСКИЕ МОНО-ВОЛНЫ (Rotating Specialized Waves)
-        local wave_type = (self.wave_count % 3)
+    elseif self.distance < 270 then
+        -- Phase 5 (210m-270m): ЧЕРЕДУЮЩИЕСЯ ТЕМАТИЧЕСКИЕ МОНО-ВОЛНЫ (4 enemy types rotating)
+        local wave_type = (self.wave_count % 4)
         if wave_type == 1 then
             spawn_fries_wave(self, form, base_speed)
         elseif wave_type == 2 then
+            spawn_cola_wave(self, form, base_speed)
+        elseif wave_type == 3 then
             spawn_pizza_wave(self, form, base_speed)
         else
             spawn_burger_wave(self, form, base_speed)
         end
 
     else
-        -- Phase 5 (240m-320m): ФИНАЛЬНЫЙ ШТУРМ (Climax Pure Squad Assaults - NO overlapping blob!)
-        local wave_type = (self.wave_count % 3)
+        -- Phase 6 (270m-320m): ФИНАЛЬНЫЙ ШТУРМ (Climax Pure Squad Assaults)
+        local wave_type = (self.wave_count % 4)
         if wave_type == 1 then
             spawn_burger_wave(self, form, base_speed)
         elseif wave_type == 2 then
             spawn_fries_wave(self, form, base_speed)
+        elseif wave_type == 3 then
+            spawn_cola_wave(self, form, base_speed)
         else
             spawn_pizza_wave(self, form, base_speed)
         end
@@ -318,18 +355,21 @@ function update(self, dt)
 
     -- 4. Dynamic Wave Interval & Speed Scaling (Generous pacing to prevent pileups)
     local interval, base_speed
-    if self.distance < 50 then
+    if self.distance < 45 then
         interval = 1.85
         base_speed = 215.0
-    elseif self.distance < 110 then
+    elseif self.distance < 90 then
         interval = 1.75
         base_speed = 240.0
-    elseif self.distance < 175 then
-        interval = 2.15
+    elseif self.distance < 145 then
+        interval = 1.80
         base_speed = 245.0
-    elseif self.distance < 240 then
-        interval = 1.85
-        base_speed = 260.0
+    elseif self.distance < 210 then
+        interval = 2.15
+        base_speed = 250.0
+    elseif self.distance < 270 then
+        interval = 1.80
+        base_speed = 265.0
     else
         interval = 1.45
         base_speed = 275.0
