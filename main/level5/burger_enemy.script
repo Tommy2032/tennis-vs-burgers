@@ -7,6 +7,7 @@ go.property("speed", 240.0)
 go.property("hp", 1.0)
 go.property("wobble_angle", 14.0)
 go.property("lateral_speed", 0.0)
+go.property("sub_type", hash(""))
 
 local SPLAT_FACTORY = "#splat_factory"
 local SPAWNER = "/spawner#burger_spawner"
@@ -43,11 +44,19 @@ function init(self)
     -- Update floating HP badge
     update_badge(self)
 
-    -- Start running flipbook if not already playing default animation
+    -- Start running flipbook matching sub_type if specified
     pcall(function()
-        local anim = go.get("#sprite", "animation")
-        if not anim or anim == hash("") then
-            sprite.play_flipbook("#sprite", "burger_run")
+        if self.sub_type == hash("double") then
+            sprite.play_flipbook("#sprite", "burger_double_run")
+        elseif self.sub_type == hash("spicy") then
+            sprite.play_flipbook("#sprite", "burger_spicy_run")
+        elseif self.sub_type == hash("black") then
+            sprite.play_flipbook("#sprite", "burger_black_run")
+        else
+            local anim = go.get("#sprite", "animation")
+            if not anim or anim == hash("") then
+                sprite.play_flipbook("#sprite", "burger_run")
+            end
         end
     end)
 
