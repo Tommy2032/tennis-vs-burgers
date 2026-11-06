@@ -281,8 +281,148 @@ function renderPizza(frame) {
     savePng(svg, `pizza_run_${frame}.png`);
 }
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// 3. FRONT-FACING BURGER ENEMY WITH MENACING EYES (140 x 140 px)
+// ═══════════════════════════════════════════════════════════════════════════════
+function renderBurger(frame) {
+    const W = 140;
+    const H = 140;
+    const cx = W / 2; // 70
+    const cy = 64;
+
+    // Running feet positions
+    const legL_y = frame === 0 ? 114 : 100;
+    const legL_x = frame === 0 ? 52 : 50;
+    const legR_y = frame === 0 ? 100 : 114;
+    const legR_x = frame === 0 ? 88 : 90;
+
+    const armL_y = frame === 0 ? 72 : 62;
+    const armL_x = frame === 0 ? 22 : 20;
+    const armR_y = frame === 0 ? 62 : 72;
+    const armR_x = frame === 0 ? 118 : 120;
+
+    const svg = `
+    <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+            <radialGradient id="bunDome" cx="40%" cy="30%" r="75%">
+                <stop offset="0%" stop-color="#ffe3a6"/>
+                <stop offset="25%" stop-color="#f6b85a"/>
+                <stop offset="65%" stop-color="#dc8d2c"/>
+                <stop offset="100%" stop-color="#9a4e12"/>
+            </radialGradient>
+            <linearGradient id="bunBottom" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#f6b85a"/>
+                <stop offset="50%" stop-color="#dc8d2c"/>
+                <stop offset="100%" stop-color="#8a440e"/>
+            </linearGradient>
+            <linearGradient id="pattyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#6e452e"/>
+                <stop offset="50%" stop-color="#4e3120"/>
+                <stop offset="100%" stop-color="#301e13"/>
+            </linearGradient>
+            <linearGradient id="cheeseGradB" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#fff08a"/>
+                <stop offset="40%" stop-color="#facc15"/>
+                <stop offset="100%" stop-color="#eab308"/>
+            </linearGradient>
+            <radialGradient id="shadowGB" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#000000" stop-opacity="0.45"/>
+                <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+            </radialGradient>
+        </defs>
+
+        <!-- Drop Shadow -->
+        <ellipse cx="${cx}" cy="116" rx="46" ry="12" fill="url(#shadowGB)"/>
+
+        <!-- Running Feet (Dark sneakers with white rubber soles) -->
+        <g stroke="${INK}" stroke-width="2.2">
+            <!-- Left Foot -->
+            <ellipse cx="${legL_x}" cy="${legL_y}" rx="8.5" ry="6.5" fill="#18181b"/>
+            <ellipse cx="${legL_x}" cy="${legL_y + 3}" rx="7.5" ry="2" fill="#ffffff"/>
+
+            <!-- Right Foot -->
+            <ellipse cx="${legR_x}" cy="${legR_y}" rx="8.5" ry="6.5" fill="#18181b"/>
+            <ellipse cx="${legR_x}" cy="${legR_y + 3}" rx="7.5" ry="2" fill="#ffffff"/>
+        </g>
+
+        <!-- Little Gloved Hands -->
+        <g stroke="${INK}" stroke-width="2.2">
+            <circle cx="${armL_x}" cy="${armL_y}" r="7" fill="#ffffff"/>
+            <circle cx="${armR_x}" cy="${armR_y}" r="7" fill="#ffffff"/>
+        </g>
+
+        <!-- 1. Bottom Bun -->
+        <ellipse cx="${cx}" cy="94" rx="44" ry="14" fill="url(#bunBottom)" stroke="${INK}" stroke-width="2.5"/>
+
+        <!-- 2. Grilled Beef Patty with grill marks -->
+        <ellipse cx="${cx}" cy="85" rx="48" ry="14" fill="url(#pattyGrad)" stroke="${INK}" stroke-width="2.6"/>
+        <!-- Charred grill stripes -->
+        <line x1="42" y1="81" x2="48" y2="90" stroke="#1f140c" stroke-width="2" stroke-linecap="round"/>
+        <line x1="56" y1="80" x2="62" y2="90" stroke="#1f140c" stroke-width="2" stroke-linecap="round"/>
+        <line x1="70" y1="79" x2="76" y2="91" stroke="#1f140c" stroke-width="2" stroke-linecap="round"/>
+        <line x1="84" y1="80" x2="90" y2="90" stroke="#1f140c" stroke-width="2" stroke-linecap="round"/>
+        <line x1="96" y1="82" x2="100" y2="88" stroke="#1f140c" stroke-width="2" stroke-linecap="round"/>
+
+        <!-- 3. Melting Cheddar Cheese with pointed drips -->
+        <path d="M 24 76 L 116 76 L 114 83 L 105 92 L 96 82 L 85 96 L 76 83 L 64 94 L 54 82 L 40 93 L 32 82 L 24 84 Z"
+              fill="url(#cheeseGradB)" stroke="${INK}" stroke-width="1.8"/>
+
+        <!-- 4. Fresh Wavy Lettuce Ruffle -->
+        <path d="M 22 75 Q 30 83 38 76 Q 46 84 54 75 Q 62 84 70 75 Q 78 84 86 75 Q 94 84 102 76 Q 110 83 118 75 Q 118 69 110 68 Q 70 65 22 68 Z"
+              fill="#8ccf5c" stroke="${INK}" stroke-width="2"/>
+        <path d="M 26 74 Q 38 80 50 74 Q 62 80 74 74 Q 86 80 98 74 Q 108 79 114 74"
+              fill="none" stroke="#4f9e3a" stroke-width="1.5"/>
+
+        <!-- 5. Menacing Mouth with Sharp Teeth (under the top bun) -->
+        <path d="M 44 68 Q 70 78 96 68 Q 70 65 44 68 Z" fill="#260f06" stroke="${INK}" stroke-width="1.8"/>
+        <!-- Sharp white fangs -->
+        <polygon points="50,68 53,74 56,68" fill="#ffffff"/>
+        <polygon points="59,68 62,74 65,68" fill="#ffffff"/>
+        <polygon points="68,68 71,75 74,68" fill="#ffffff"/>
+        <polygon points="77,68 80,74 83,68" fill="#ffffff"/>
+        <polygon points="86,68 89,74 92,68" fill="#ffffff"/>
+
+        <!-- 6. Top Sesame Bun (Dome) -->
+        <!-- Curved bun body -->
+        <path d="M 22 66 C 22 42 42 26 70 26 C 98 26 118 42 118 66 Q 70 72 22 66 Z"
+              fill="url(#bunDome)" stroke="${INK}" stroke-width="2.8"/>
+        <!-- Glossy highlight on top bun -->
+        <path d="M 32 50 C 36 34 50 30 68 29" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity="0.6"/>
+
+        <!-- Toasted sesame seeds on upper bun -->
+        <ellipse cx="44" cy="38" rx="2.5" ry="1.4" transform="rotate(-15 44 38)" fill="#fff7db" stroke="${INK}" stroke-width="0.8"/>
+        <ellipse cx="62" cy="34" rx="2.5" ry="1.4" transform="rotate(5 62 34)" fill="#fff7db" stroke="${INK}" stroke-width="0.8"/>
+        <ellipse cx="78" cy="33" rx="2.5" ry="1.4" transform="rotate(-8 78 33)" fill="#fff7db" stroke="${INK}" stroke-width="0.8"/>
+        <ellipse cx="94" cy="38" rx="2.5" ry="1.4" transform="rotate(18 94 38)" fill="#fff7db" stroke="${INK}" stroke-width="0.8"/>
+        <ellipse cx="52" cy="44" rx="2.4" ry="1.3" transform="rotate(-5 52 44)" fill="#fff7db" stroke="${INK}" stroke-width="0.8"/>
+        <ellipse cx="88" cy="44" rx="2.4" ry="1.3" transform="rotate(12 88 44)" fill="#fff7db" stroke="${INK}" stroke-width="0.8"/>
+
+        <!-- 7. MENACING / ANGRY EYES (Directly looking at the player!) -->
+        <!-- Left Eye (White Sclera) -->
+        <ellipse cx="54" cy="54" rx="9" ry="10" fill="#ffffff" stroke="${INK}" stroke-width="2.4"/>
+        <!-- Right Eye (White Sclera) -->
+        <ellipse cx="86" cy="54" rx="9" ry="10" fill="#ffffff" stroke="${INK}" stroke-width="2.4"/>
+
+        <!-- Pupils (Dilated, focused right on Bob below) -->
+        <circle cx="56" cy="56" r="4.5" fill="${INK}"/>
+        <circle cx="84" cy="56" r="4.5" fill="${INK}"/>
+
+        <!-- Crisp white catchlight gleams -->
+        <circle cx="54" cy="53.5" r="1.6" fill="#ffffff"/>
+        <circle cx="82" cy="53.5" r="1.6" fill="#ffffff"/>
+
+        <!-- Aggressive Thick Eyebrows (Tilted downward towards nose) -->
+        <path d="M 42 45 L 64 52" stroke="${INK}" stroke-width="3.8" stroke-linecap="round"/>
+        <path d="M 98 45 L 76 52" stroke="${INK}" stroke-width="3.8" stroke-linecap="round"/>
+    </svg>`;
+
+    savePng(svg, `burger_run_${frame}.png`);
+}
+
 renderFries(0);
 renderFries(1);
 renderPizza(0);
 renderPizza(1);
+renderBurger(0);
+renderBurger(1);
 console.log('All Level 5 enemy sprites rendered successfully!');

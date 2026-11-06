@@ -9,7 +9,7 @@ embedded_components {
   "material: \"/builtins/materials/sprite.material\"\n"
   "textures {\n"
   "  sampler: \"texture_sampler\"\n"
-  "  texture: \"/main/burger3d.atlas\"\n"
+  "  texture: \"/main/level5/level5.atlas\"\n"
   "}\n"
   ""
   position {
