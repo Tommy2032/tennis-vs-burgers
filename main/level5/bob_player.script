@@ -57,7 +57,7 @@ local function fire_shotgun(self)
         local rad = math.rad(ang)
         local vx = BASE_CORK_SPEED * math.sin(rad)
         local vy = BASE_CORK_SPEED * math.cos(rad)
-        local ox = (ang <= 0) and -8 or 2
+        local ox = 25.0 + ((ang <= 0) and -6 or 6)
         local cork_pos = vmath.vector3(pos.x + ox, pos.y + 78, pos.z + 0.1)
         pcall(function()
             factory.create("#cork_factory", cork_pos, nil, { speed = vy, vx = vx, pierce = 2 })

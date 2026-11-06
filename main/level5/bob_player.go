@@ -34,7 +34,7 @@ embedded_components {
   "}\n"
   ""
   position {
-    x: -3.0
+    x: 22.0
     y: 70.0
     z: 0.2
   }

@@ -343,13 +343,15 @@ function drawShotgunAndArms(sc, UB, C, pose) {
     const sYaw   = pose.gunYaw || 0;
     const sSway  = pose.gunSway || 0;
 
-    // Shotgun coordinate system relative to upper body (UB)
-    // Tucked into Bob's right chest/shoulder pocket, pointing forward up the road
-    let stockStart  = [ 0.115 + sSway, -0.060, 0.620 + sBob];
-    let gripPos     = [ 0.080 + sSway,  0.080, 0.615 + sBob];
-    let receiverEnd = [ 0.050 + sSway,  0.220, 0.610 + sBob];
-    let forendPos   = [ 0.025 + sSway,  0.370, 0.605 + sBob];
-    let muzzlePos   = [-0.010 + sSway,  0.840, 0.600 + sBob];
+    // Shotgun is mounted on the RIGHT SHOULDER, clearly to the right of Bob's head!
+    // Head is centered at x = 0 (radius 0.158).
+    // The shotgun axis is at x = 0.19 .. 0.16 (on the right shoulder/pectoral).
+    // The stock starts at y = 0.08 (front of right shoulder), NEVER behind the neck/head!
+    let stockStart  = [ 0.195 + sSway,  0.075, 0.575 + sBob];
+    let gripPos     = [ 0.185 + sSway,  0.195, 0.570 + sBob];
+    let receiverEnd = [ 0.175 + sSway,  0.325, 0.565 + sBob];
+    let forendPos   = [ 0.160 + sSway,  0.465, 0.560 + sBob];
+    let muzzlePos   = [ 0.145 + sSway,  0.800, 0.555 + sBob];
 
     // Apply gun rotation around stock pivot if any
     if (sPitch !== 0 || sYaw !== 0) {
@@ -363,64 +365,65 @@ function drawShotgunAndArms(sc, UB, C, pose) {
     const sDir = norm(sub(muzzlePos, stockStart));
     const sWidth = norm([sDir[1], -sDir[0], 0]); // perpendicular vector in horizontal plane
 
-    // Explicit foreground depth base so arms & shotgun are rendered clearly in front of chest & head
+    // Explicit foreground depth base so arms & shotgun are rendered clearly in front of chest & shoulder
     const FG = 1.0;
 
-    // 1. Recoil Pad (Dark Rubber)
-    capsule(sc, sub(stockStart, mul(sDir, 0.042)), stockStart, 0.038, 0.034, C.buttPad, { xf: UB, depth: FG + 0.05 });
+    // 1. Recoil Pad (Dark Rubber) - tucked into front of right shoulder
+    capsule(sc, sub(stockStart, mul(sDir, 0.040)), stockStart, 0.036, 0.032, C.buttPad, { xf: UB, depth: FG + 0.05 });
 
     // 2. Buttstock (Warm walnut wood)
-    capsule(sc, stockStart, gripPos, 0.036, 0.026, C.wood, { xf: UB, depth: FG + 0.06 });
+    capsule(sc, stockStart, gripPos, 0.034, 0.024, C.wood, { xf: UB, depth: FG + 0.06 });
     // Upper stock comb / cheek contour
-    capsule(sc, add(stockStart, [0, 0.040, 0.016]), add(gripPos, [0, -0.015, 0.013]), 0.022, 0.017, C.woodHi, { xf: UB, depth: FG + 0.07 });
+    capsule(sc, add(stockStart, [0, 0.035, 0.015]), add(gripPos, [0, -0.015, 0.012]), 0.021, 0.016, C.woodHi, { xf: UB, depth: FG + 0.07 });
 
     // 3. Steel Receiver / Breech Block
-    capsule(sc, gripPos, receiverEnd, 0.030, 0.028, C.steel, { xf: UB, depth: FG + 0.07 });
+    capsule(sc, gripPos, receiverEnd, 0.028, 0.026, C.steel, { xf: UB, depth: FG + 0.07 });
     // Top break-action lever & external hammers
-    capsule(sc, add(gripPos, [0, 0.020, 0.016]), add(receiverEnd, [0, -0.010, 0.016]), 0.017, 0.015, C.steelHi, { xf: UB, depth: FG + 0.08 });
+    capsule(sc, add(gripPos, [0, 0.020, 0.015]), add(receiverEnd, [0, -0.010, 0.015]), 0.016, 0.014, C.steelHi, { xf: UB, depth: FG + 0.08 });
 
     // 4. Wooden Fore-end (Support grip under barrels)
-    capsule(sc, receiverEnd, add(forendPos, mul(sDir, 0.06)), 0.028, 0.023, C.wood, { xf: UB, depth: FG + 0.07 });
+    capsule(sc, receiverEnd, add(forendPos, mul(sDir, 0.06)), 0.026, 0.022, C.wood, { xf: UB, depth: FG + 0.07 });
 
     // 5. Twin Side-by-Side Steel Barrels (Massive double barrels)
-    const bSep = 0.026;
+    const bSep = 0.024;
     const lStart = sub(receiverEnd, mul(sWidth, bSep * 0.5));
     const rStart = add(receiverEnd, mul(sWidth, bSep * 0.5));
     const lEnd   = sub(muzzlePos, mul(sWidth, bSep * 0.5));
     const rEnd   = add(muzzlePos, mul(sWidth, bSep * 0.5));
 
     // Left barrel
-    capsule(sc, lStart, lEnd, 0.018, 0.016, C.steel, { xf: UB, depth: FG + 0.08 });
+    capsule(sc, lStart, lEnd, 0.017, 0.015, C.steel, { xf: UB, depth: FG + 0.08 });
     // Right barrel
-    capsule(sc, rStart, rEnd, 0.018, 0.016, C.steel, { xf: UB, depth: FG + 0.08 });
+    capsule(sc, rStart, rEnd, 0.017, 0.015, C.steel, { xf: UB, depth: FG + 0.08 });
 
     // Raised barrel top rib with metallic highlight
-    stroke3d(sc, [UB(add(receiverEnd, [0, 0, 0.017])), UB(add(muzzlePos, [0, 0, 0.015]))], C.steelHi, 3.2, FG + 0.09);
+    stroke3d(sc, [UB(add(receiverEnd, [0, 0, 0.016])), UB(add(muzzlePos, [0, 0, 0.015]))], C.steelHi, 3.0, FG + 0.09);
 
     // Twin black muzzle apertures
-    ellipsoid(sc, add(lEnd, mul(sDir, 0.010)), [0.011, 0.007, 0.011], '#121418', { xf: UB, depth: FG + 0.10 });
-    ellipsoid(sc, add(rEnd, mul(sDir, 0.010)), [0.011, 0.007, 0.011], '#121418', { xf: UB, depth: FG + 0.10 });
+    ellipsoid(sc, add(lEnd, mul(sDir, 0.010)), [0.010, 0.007, 0.010], '#121418', { xf: UB, depth: FG + 0.10 });
+    ellipsoid(sc, add(rEnd, mul(sDir, 0.010)), [0.010, 0.007, 0.010], '#121418', { xf: UB, depth: FG + 0.10 });
 
     // Brass front bead sight
-    ellipsoid(sc, add(muzzlePos, [0, 0, 0.020]), [0.009, 0.009, 0.009], C.gold, { xf: UB, depth: FG + 0.11 });
+    ellipsoid(sc, add(muzzlePos, [0, 0, 0.019]), [0.008, 0.008, 0.008], C.gold, { xf: UB, depth: FG + 0.11 });
 
-    // 6. Right Arm (Trigger hand gripping the stock wrist)
+    // 6. Right Arm (Shoulder -> Elbow -> Grip)
     const shR = [0.225, 0.0, 0.665];
-    const elbowR = [0.235 + sSway * 0.5, 0.075, 0.560 + sBob * 0.5];
-    capsule(sc, shR, elbowR, 0.058, 0.048, C.skin, { xf: UB, depth: FG + 0.01 });
-    capsule(sc, shR, add(shR, [0.005, 0.035, -0.07]), 0.078, 0.068, C.shirt, { xf: UB, depth: FG + 0.02 });
-    capsule(sc, elbowR, gripPos, 0.048, 0.042, C.skin, { xf: UB, depth: FG + 0.03 });
+    const elbowR = [0.265 + sSway * 0.5, 0.095, 0.545 + sBob * 0.5];
+    capsule(sc, shR, elbowR, 0.056, 0.046, C.skin, { xf: UB, depth: FG + 0.01 });
+    capsule(sc, shR, add(shR, [0.010, 0.040, -0.06]), 0.076, 0.066, C.shirt, { xf: UB, depth: FG + 0.02 });
+    capsule(sc, elbowR, gripPos, 0.046, 0.040, C.skin, { xf: UB, depth: FG + 0.03 });
     // Right hand firmly holding stock grip (wrapped over the grip)
-    ellipsoid(sc, gripPos, [0.046, 0.048, 0.038], C.skin, { xf: UB, depth: FG + 0.12 });
+    ellipsoid(sc, gripPos, [0.044, 0.046, 0.038], C.skin, { xf: UB, depth: FG + 0.12 });
 
-    // 7. Left Arm (Extended forward, supporting the fore-end)
+    // 7. Left Arm (Shoulder -> Across Chest -> Fore-end)
     const shL = [-0.225, 0.0, 0.665];
-    const elbowL = [-0.150 + sSway * 0.5, 0.190, 0.550 + sBob * 0.5];
-    capsule(sc, shL, elbowL, 0.058, 0.048, C.skin, { xf: UB, depth: FG + 0.02 });
-    capsule(sc, shL, add(shL, [0.04, 0.07, -0.06]), 0.078, 0.068, C.shirt, { xf: UB, depth: FG + 0.03 });
-    capsule(sc, elbowL, forendPos, 0.048, 0.042, C.skin, { xf: UB, depth: FG + 0.04 });
-    // Left hand cupping and wrapping around the wooden fore-end (wrapped over fore-end)
-    ellipsoid(sc, forendPos, [0.050, 0.052, 0.042], C.skin, { xf: UB, depth: FG + 0.13 });
+    const elbowL = [-0.035 + sSway * 0.5, 0.200, 0.535 + sBob * 0.5];
+    const leftHandPos = add(receiverEnd, mul(sDir, 0.06)); // supports wooden fore-end
+    capsule(sc, shL, elbowL, 0.056, 0.046, C.skin, { xf: UB, depth: FG + 0.02 });
+    capsule(sc, shL, add(shL, [0.06, 0.06, -0.05]), 0.076, 0.066, C.shirt, { xf: UB, depth: FG + 0.03 });
+    capsule(sc, elbowL, leftHandPos, 0.046, 0.040, C.skin, { xf: UB, depth: FG + 0.04 });
+    // Left hand cupping and wrapping around the wooden fore-end
+    ellipsoid(sc, leftHandPos, [0.046, 0.048, 0.040], C.skin, { xf: UB, depth: FG + 0.13 });
 }
 
 // ── player animations ──────────────────────────────────────────────────────────
