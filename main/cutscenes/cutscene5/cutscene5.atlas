@@ -82,6 +82,30 @@ images {
   image: "/assets/cutscenes/cutscene5/c5_arrow.png"
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
+images {
+  image: "/assets/cutscenes/film_fx/film_strip_frame.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/film_fx/film_rewind_blur.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/film_fx/film_grain.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/film_fx/film_scratches.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/film_fx/film_burn.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/film_fx/film_vignette.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
 margin: 2
 extrude_borders: 2
 inner_padding: 0

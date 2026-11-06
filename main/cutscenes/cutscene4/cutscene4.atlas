@@ -73,6 +73,24 @@ images {
 images {
   image: "/assets/cutscenes/cutscene4/c4_arrow.png"
 }
+images {
+  image: "/assets/cutscenes/film_fx/film_strip_frame.png"
+}
+images {
+  image: "/assets/cutscenes/film_fx/film_rewind_blur.png"
+}
+images {
+  image: "/assets/cutscenes/film_fx/film_grain.png"
+}
+images {
+  image: "/assets/cutscenes/film_fx/film_scratches.png"
+}
+images {
+  image: "/assets/cutscenes/film_fx/film_burn.png"
+}
+images {
+  image: "/assets/cutscenes/film_fx/film_vignette.png"
+}
 margin: 0
 extrude_borders: 2
 inner_padding: 0

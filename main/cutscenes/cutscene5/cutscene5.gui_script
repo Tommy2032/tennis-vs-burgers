@@ -150,6 +150,8 @@ local function stop_all_sounds()
     stop_sound("keypad")
     stop_sound("shotgun_clack")
     stop_sound("door_kick")
+    stop_sound("projector_loop")
+    stop_sound("film_gate")
 end
 
 local function set_alpha(node, a)
@@ -272,6 +274,8 @@ function init(self)
     self.safe_interactive = false
     self.safe_taps = 0
     self.safe_required = 5
+    self.grain_timer = 0
+    self.scratch_timer = 0
 
     -- Screen Root & Letterbox Filler
     self.root = gui.new_box_node(v3(360, 640, 0), v3(720, 1280, 0))
@@ -413,6 +417,40 @@ function init(self)
     gui.set_color(self.vignette, COL.vignette)
     gui.set_parent(self.vignette, self.cam, false)
 
+    -- ── Vintage Film Reel Aesthetic Layers ──────────────────────────────────
+    -- 1. Warm Vintage Sepia/Golden Film Stock Wash
+    self.film_tint = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
+    gui.set_color(self.film_tint, v4(1.0, 0.92, 0.80, 0.08))
+    gui.set_parent(self.film_tint, self.cam, false)
+
+    -- 2. Vintage Projector Rounded Aperture Mask
+    self.film_vignette = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
+    gui.set_texture(self.film_vignette, "cutscene5")
+    gui.play_flipbook(self.film_vignette, "film_vignette")
+    gui.set_color(self.film_vignette, v4(1, 1, 1, 0.65))
+    gui.set_parent(self.film_vignette, self.cam, false)
+
+    -- 3. Dynamic Animated 35mm Film Grain
+    self.film_grain = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
+    gui.set_texture(self.film_grain, "cutscene5")
+    gui.play_flipbook(self.film_grain, "film_grain")
+    gui.set_color(self.film_grain, v4(1, 1, 1, 0.14))
+    gui.set_parent(self.film_grain, self.cam, false)
+
+    -- 4. Vintage Projector Hairline Scratches & Dust Motes
+    self.film_scratches = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
+    gui.set_texture(self.film_scratches, "cutscene5")
+    gui.play_flipbook(self.film_scratches, "film_scratches")
+    gui.set_color(self.film_scratches, v4(1, 1, 1, 0.35))
+    gui.set_parent(self.film_scratches, self.cam, false)
+
+    -- 5. Celluloid Rewind Flash / Burn Arrival Layer (Starts fully opaque, fades out on scene enter)
+    self.film_burn = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
+    gui.set_texture(self.film_burn, "cutscene5")
+    gui.play_flipbook(self.film_burn, "film_burn")
+    gui.set_color(self.film_burn, v4(1, 1, 1, 1.0))
+    gui.set_parent(self.film_burn, self.root, false)
+
     -- ── UI Dialogue Box (Cutscene 1 Benchmark Quality) ───────────────────────
     self.panel_grp = gui.new_box_node(v3(0, -470, 0), v3(720, 200, 0))
     gui.set_color(self.panel_grp, v4(0, 0, 0, 0))
@@ -535,8 +573,14 @@ function init(self)
 
     -- ── Directed Cutscene Sequence ──────────────────────────────────────────
     self.cs = Cutscene.new(function(cs)
-        -- Start: Fade in from black to Bob's bedroom
+        -- Start: Arriving from Film Rewind transition
+        -- Projector gate locks into place, ambient vintage projector loop begins,
+        -- and the celluloid overexposure burn dissolves into Bob's bedroom on Nov 13.
+        print("[CUTSCENE5] ENTER FLASHBACK - VINTAGE FILM PROJECTOR START")
+        play_sound("film_gate", 0.95)
+        play_sound("projector_loop", 0.35)
         gui.animate(self.fader, "color.w", 0, gui.EASING_OUTQUAD, T.fade_in)
+        gui.animate(self.film_burn, "color.w", 0, gui.EASING_OUTQUAD, 0.70)
         gui.animate(self.skip_hint, "color.w", 0.40, gui.EASING_OUTQUAD, 1.0)
         cs:wait(T.fade_in * 0.5)
 
@@ -779,7 +823,7 @@ function update(self, dt)
     self.time = self.time + dt
     if self.cs then self.cs:update(dt) end
 
-    -- Camera shake decay
+    -- Camera shake decay or Projector Gate Weave micro-wobble
     if self.shake_time > 0 then
         self.shake_time = self.shake_time - dt
         local ox = (math.random() * 2 - 1) * self.shake_strength
@@ -788,6 +832,47 @@ function update(self, dt)
         if self.shake_time <= 0 then
             gui.set_position(self.cam, self.cam_base_pos)
         end
+    elseif not self.in_tbc then
+        -- Subtle mechanical projector gate weave (film carriage floating slightly)
+        local gate_x = math.sin(self.time * 19.3) * 0.85 + (math.random() - 0.5) * 0.4
+        local gate_y = math.cos(self.time * 13.7) * 0.65 + (math.random() - 0.5) * 0.4
+        gui.set_position(self.cam, v3(self.cam_base_pos.x + gate_x, self.cam_base_pos.y + gate_y, 0))
+    end
+
+    -- Dynamic Animated 35mm Film Grain (18-24 fps)
+    self.grain_timer = (self.grain_timer or 0) + dt
+    if self.grain_timer >= 0.045 and self.film_grain then
+        self.grain_timer = 0
+        local gx = math.random(-15, 15)
+        local gy = math.random(-15, 15)
+        gui.set_position(self.film_grain, v3(gx, gy, 0))
+        local sx = (math.random() > 0.5) and 1.04 or -1.04
+        local sy = (math.random() > 0.5) and 1.04 or -1.04
+        gui.set_scale(self.film_grain, v3(sx, sy, 1))
+        local grain_a = 0.12 + math.random() * 0.06
+        gui.set_color(self.film_grain, v4(1, 1, 1, grain_a))
+    end
+
+    -- Dynamic Film Scratches Jitter & Occasional Gate Flashing
+    self.scratch_timer = (self.scratch_timer or 0) + dt
+    if self.scratch_timer >= 0.10 and self.film_scratches then
+        self.scratch_timer = 0
+        if math.random() > 0.20 then
+            gui.set_visible(self.film_scratches, true)
+            local sx = math.random(-35, 35)
+            gui.set_position(self.film_scratches, v3(sx, 0, 0))
+            gui.set_color(self.film_scratches, v4(1, 1, 1, 0.22 + math.random() * 0.30))
+        else
+            gui.set_visible(self.film_scratches, false)
+        end
+    end
+
+    -- Vintage Projector Shutter Lamp Flutter
+    if self.film_vignette and not self.in_tbc then
+        local v_alpha = 0.65 + 0.04 * math.sin(self.time * 42) + 0.02 * math.cos(self.time * 68)
+        local c = gui.get_color(self.film_vignette)
+        c.w = v_alpha
+        gui.set_color(self.film_vignette, c)
     end
 end
 

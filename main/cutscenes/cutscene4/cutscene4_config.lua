@@ -60,6 +60,11 @@ M.TIMINGS = {
     line2_type_speed  = 0.065,    -- Slower, heavier typing speed
     line2_auto_wait   = 3.80,     -- Dramatic pause to feel the weight of words
 
+    -- Vintage Film Reel Rewind Transition to Cutscene 5
+    rewind_engage     = 0.45,     -- Shutter engage, gate wobble & sepia wash
+    rewind_roll       = 1.60,     -- High-speed vertical reel spooling & blur streaks
+    rewind_burn       = 0.55,     -- Golden/white celluloid burn flash
+
     -- Outro & To Be Continued
     fade_out          = 1.50,
     fade_hold         = 0.50,

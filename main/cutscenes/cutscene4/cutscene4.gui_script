@@ -279,6 +279,13 @@ function init(self)
     self.waiting_advance = false
     self.advanced = false
 
+    -- Film Rewind Transition State
+    self.is_rewinding = false
+    self.rewind_speed = 0
+    self.strip_y = 0
+    self.grain_timer = 0
+    self.scratch_timer = 0
+
     -- Screen Root & Letterbox Filler
     self.root = gui.new_box_node(v3(360, 640, 0), v3(720, 1280, 0))
     gui.set_color(self.root, v4(0, 0, 0, 0))
@@ -442,7 +449,66 @@ function init(self)
 
     hide_subtitles(self, 0)
 
-    -- 9. Skip Hint
+    -- ── 9. Vintage Film Reel Rewind Transition Layer ─────────────────────────
+    self.film_root = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
+    gui.set_color(self.film_root, v4(0, 0, 0, 0))
+    gui.set_parent(self.film_root, self.root, false)
+    gui.set_visible(self.film_root, false)
+
+    -- Warm Sepia / Vintage Tint Wash
+    self.film_sepia = gui.new_box_node(v3(0, 0, 0), v3(2400, 2400, 0))
+    gui.set_color(self.film_sepia, v4(0.85, 0.55, 0.20, 0))
+    gui.set_parent(self.film_sepia, self.film_root, false)
+
+    -- Scrolling Sprocket Film Strips (2 vertically stacked for seamless loop)
+    self.film_strip_1 = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
+    gui.set_texture(self.film_strip_1, "cutscene4")
+    gui.play_flipbook(self.film_strip_1, "film_strip_frame")
+    gui.set_color(self.film_strip_1, v4(1, 1, 1, 0))
+    gui.set_parent(self.film_strip_1, self.film_root, false)
+
+    self.film_strip_2 = gui.new_box_node(v3(0, 1280, 0), v3(720, 1280, 0))
+    gui.set_texture(self.film_strip_2, "cutscene4")
+    gui.play_flipbook(self.film_strip_2, "film_strip_frame")
+    gui.set_color(self.film_strip_2, v4(1, 1, 1, 0))
+    gui.set_parent(self.film_strip_2, self.film_root, false)
+
+    -- Vertical High-Speed Rewind Motion Blur Streaks
+    self.film_blur = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
+    gui.set_texture(self.film_blur, "cutscene4")
+    gui.play_flipbook(self.film_blur, "film_rewind_blur")
+    gui.set_color(self.film_blur, v4(1, 1, 1, 0))
+    gui.set_parent(self.film_blur, self.film_root, false)
+
+    -- Dynamic Animated Film Grain
+    self.film_grain = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
+    gui.set_texture(self.film_grain, "cutscene4")
+    gui.play_flipbook(self.film_grain, "film_grain")
+    gui.set_color(self.film_grain, v4(1, 1, 1, 0))
+    gui.set_parent(self.film_grain, self.film_root, false)
+
+    -- Projector Scratches & Dust Specs
+    self.film_scratches = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
+    gui.set_texture(self.film_scratches, "cutscene4")
+    gui.play_flipbook(self.film_scratches, "film_scratches")
+    gui.set_color(self.film_scratches, v4(1, 1, 1, 0))
+    gui.set_parent(self.film_scratches, self.film_root, false)
+
+    -- Vintage Cinema Aperture Vignette
+    self.film_vignette = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
+    gui.set_texture(self.film_vignette, "cutscene4")
+    gui.play_flipbook(self.film_vignette, "film_vignette")
+    gui.set_color(self.film_vignette, v4(1, 1, 1, 0))
+    gui.set_parent(self.film_vignette, self.film_root, false)
+
+    -- Celluloid Overexposure Flash / Film Burn
+    self.film_burn = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
+    gui.set_texture(self.film_burn, "cutscene4")
+    gui.play_flipbook(self.film_burn, "film_burn")
+    gui.set_color(self.film_burn, v4(1, 1, 1, 0))
+    gui.set_parent(self.film_burn, self.film_root, false)
+
+    -- 10. Skip Hint
     self.skip_hint = gui.new_text_node(v3(0, 580, 0), L.t("story_skip_hint") or "Нажми, чтобы пропустить")
     gui.set_font(self.skip_hint, "ui")
     gui.set_scale(self.skip_hint, v3(0.60, 0.60, 1))
@@ -519,6 +585,7 @@ function init(self)
 
         -- Beat 4: The Dramatic Turn & Revelation
         -- Camera pushes in closer on Bob, sound stinger
+        print("[CUTSCENE4] Dramatic shift & camera zoom")
         play_sound("stinger", 0.85)
         gui.animate(self.cam, "scale", v3(T.shift_scale, T.shift_scale, 1), gui.EASING_INOUTQUAD, T.shift_zoom)
         gui.animate(self.cam, "position.x", T.shift_pan_x, gui.EASING_INOUTQUAD, T.shift_zoom)
@@ -530,6 +597,7 @@ function init(self)
         cs:wait(T.shift_pause)
 
         -- Beat 5: Bob's Final Line (Paginated Step 3)
+        print("[CUTSCENE4] Final line: ...как же я тогда ошибался.")
         show_subtitles(self, L.t("l4_speaker_bob") or "БОБ", true, 0.20)
         local line2 = L.t("l4_line_2") or "...как же я тогда ошибался."
         typewrite(cs, self, line2, T.line2_type_speed, "bob_talk")
@@ -538,12 +606,46 @@ function init(self)
         hide_subtitles(self, 0.35)
         cs:wait(0.35)
 
-        -- Beat 6: Fade to Black & Outro
-        gui.animate(self.fader, "color.w", 1, gui.EASING_INOUTQUAD, T.fade_out)
-        stop_sound("fireplace")
-        cs:wait(T.fade_out + T.fade_hold)
+        -- Beat 6: Transition into Bob's Flashback (Vintage Film Reel Rewind)
+        print("[CUTSCENE4] START FILM REWIND TRANSITION")
+        self.is_rewinding = true
+        self.rewind_t = 0
+        gui.set_visible(self.film_root, true)
+        play_sound("film_rewind", 1.0)
 
-        show_tbc(self)
+        -- Phase 1: Shutter engage, gate wobble, film edges & sepia wash fade in
+        gui.animate(self.film_sepia, "color.w", 0.45, gui.EASING_OUTQUAD, T.rewind_engage)
+        gui.animate(self.film_strip_1, "color.w", 1.0, gui.EASING_OUTQUAD, T.rewind_engage)
+        gui.animate(self.film_strip_2, "color.w", 1.0, gui.EASING_OUTQUAD, T.rewind_engage)
+        gui.animate(self.film_vignette, "color.w", 0.85, gui.EASING_OUTQUAD, T.rewind_engage)
+        gui.animate(self.film_scratches, "color.w", 0.65, gui.EASING_OUTQUAD, T.rewind_engage)
+        gui.animate(self.film_grain, "color.w", 0.35, gui.EASING_OUTQUAD, T.rewind_engage)
+        cs:wait(T.rewind_engage)
+
+        -- Phase 2: High-speed rewind spooling & vertical motion blur streaks
+        gui.animate(self.film_blur, "color.w", 0.85, gui.EASING_INQUAD, 0.70)
+        stop_sound("fireplace")
+        cs:wait(T.rewind_roll)
+
+        -- Phase 3: Climax - Celluloid film burn & light leak flash
+        gui.animate(self.film_burn, "color.w", 1.0, gui.EASING_INEXPO, T.rewind_burn)
+        cs:wait(T.rewind_burn)
+
+        -- Save progress: Cutscene 4 finished
+        pcall(function()
+            local save_file = sys.get_save_file("scroll_to_fit", "save")
+            local data = sys.load(save_file) or {}
+            local p = data.progress or {}
+            p.cutscene4_done = true
+            p.level2_cabin_done = true
+            p.level2_done = true
+            data.progress = p
+            sys.save(save_file, data)
+            print("[Cutscene4] Progress saved: cutscene4_done = true")
+        end)
+
+        -- Seamless handoff to Cutscene 5 (Bob's Flashback)
+        msg.post(LOADER, "show_cutscene5")
     end)
 
     self.cs:on_skip(function(cs)
@@ -552,9 +654,25 @@ function init(self)
         stop_sound("sip")
         stop_sound("clink")
         stop_sound("stinger")
+        stop_sound("film_rewind")
         hide_subtitles(self, 0)
-        gui.animate(self.fader, "color.w", 1, gui.EASING_OUTQUAD, T.skip_fade, 0, function()
-            show_tbc(self)
+
+        -- Quick rewind flash directly to Cutscene 5
+        play_sound("film_rewind", 1.0)
+        gui.set_visible(self.film_root, true)
+        set_alpha(self.film_burn, 0)
+        gui.animate(self.film_burn, "color.w", 1.0, gui.EASING_OUTQUAD, 0.35, 0, function()
+            pcall(function()
+                local save_file = sys.get_save_file("scroll_to_fit", "save")
+                local data = sys.load(save_file) or {}
+                local p = data.progress or {}
+                p.cutscene4_done = true
+                p.level2_cabin_done = true
+                p.level2_done = true
+                data.progress = p
+                sys.save(save_file, data)
+            end)
+            msg.post(LOADER, "show_cutscene5")
         end)
     end)
 
@@ -589,6 +707,49 @@ end
 function update(self, dt)
     self.time = self.time + dt
     if self.cs then self.cs:update(dt) end
+
+    -- Film Reel Rewind Animation
+    if self.is_rewinding then
+        self.rewind_t = (self.rewind_t or 0) + dt
+        local norm_t = math.min(1.0, self.rewind_t / 1.1)
+        self.rewind_speed = 300 + 3300 * (norm_t * norm_t)
+
+        self.strip_y = self.strip_y + dt * self.rewind_speed
+        if self.strip_y >= 1280 then
+            self.strip_y = self.strip_y - 1280
+        end
+        gui.set_position(self.film_strip_1, v3(0, self.strip_y, 0))
+        gui.set_position(self.film_strip_2, v3(0, self.strip_y - 1280, 0))
+
+        -- Gate weave & projector vibration on camera
+        local wobble_x = (math.random() * 2 - 1) * 3.5
+        local wobble_y = (math.random() * 2 - 1) * 2.5
+        gui.set_position(self.cam, v3(T.shift_pan_x + wobble_x, T.shift_pan_y + wobble_y, 0))
+
+        -- Dynamic film grain micro-jitter
+        self.grain_timer = self.grain_timer + dt
+        if self.grain_timer >= 0.045 then
+            self.grain_timer = 0
+            local gx = math.random(-15, 15)
+            local gy = math.random(-15, 15)
+            gui.set_position(self.film_grain, v3(gx, gy, 0))
+            local sx = (math.random() > 0.5) and 1.04 or -1.04
+            local sy = (math.random() > 0.5) and 1.04 or -1.04
+            gui.set_scale(self.film_grain, v3(sx, sy, 1))
+        end
+
+        -- Film scratches horizontal jitter
+        self.scratch_timer = self.scratch_timer + dt
+        if self.scratch_timer >= 0.08 then
+            self.scratch_timer = 0
+            gui.set_position(self.film_scratches, v3(math.random(-40, 40), 0, 0))
+            gui.set_color(self.film_scratches, v4(1, 1, 1, 0.35 + math.random() * 0.45))
+        end
+
+        -- Shutter brightness flutter
+        local flutter = 0.85 + 0.15 * math.sin(self.time * 48)
+        gui.set_color(self.film_sepia, v4(0.85, 0.55, 0.20, 0.45 * flutter))
+    end
 
     -- Animated rising steam puffs
     self.steam_timer = self.steam_timer + dt
@@ -652,4 +813,5 @@ function final(self)
     stop_sound("sip")
     stop_sound("clink")
     stop_sound("stinger")
+    stop_sound("film_rewind")
 end
