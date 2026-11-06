@@ -158,8 +158,6 @@ function on_message(self, message_id, message, sender)
         local other_group = message.other_group or message.group
         if other_group == hash("player") then
             collect_gate(self, message.other_id)
-        elseif other_group == hash("projectile") then
-            on_hit_by_cork(self)
         end
     end
 end

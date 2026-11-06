@@ -6,6 +6,7 @@
 --   mode = 0   -- off (normal game for release)
 --   mode = 1   -- test mode 1: mini window (360px) + dimming filter (debug only)
 --   mode = 2   -- test mode 2: window height 950px, no dimming, full story + scene test menu
+--   mode = 3   -- test mode 3: mini window (360px) like test 1, no dimming, full story + scene test menu (like test 2)
 
 local M = {}
 
@@ -17,8 +18,10 @@ local is_debug = sys.get_engine_info().is_debug
 M.TEST_MODE_1 = MODE == 1 and is_debug
 -- Mode 2: 950px window, no dimming filter, full story + separate test menu button
 M.TEST_MODE_2 = MODE == 2
--- Any test mode active (1 or 2)
-M.TEST_MODE = M.TEST_MODE_1 or M.TEST_MODE_2
+-- Mode 3: 360px window (like test 1), no dimming filter, full story + separate test menu button (like test 2)
+M.TEST_MODE_3 = MODE == 3
+-- Any test mode active (1, 2 or 3)
+M.TEST_MODE = M.TEST_MODE_1 or M.TEST_MODE_2 or M.TEST_MODE_3
 M.RECORD_MODE = false
 
 -- Test mode 1 window settings (360 = 1080 / 3)

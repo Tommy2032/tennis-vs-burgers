@@ -32,6 +32,9 @@ function init(self)
     elseif cfg.TEST_MODE_2 then
         resize_window(cfg.TEST2_WINDOW_HEIGHT, cfg.TEST2_WINDOW_X, cfg.TEST2_WINDOW_Y)
         -- No dimming filter in test mode 2 ("нет затемнения экрана")
+    elseif cfg.TEST_MODE_3 then
+        resize_window(cfg.TEST_WINDOW_HEIGHT, cfg.TEST_WINDOW_X, cfg.TEST_WINDOW_Y)
+        -- No dimming filter in test mode 3, window sized like test mode 1 (360px)
     elseif cfg.RECORD_MODE then
         resize_window(cfg.RECORD_WINDOW_HEIGHT, cfg.RECORD_WINDOW_X, cfg.RECORD_WINDOW_Y)
     end
