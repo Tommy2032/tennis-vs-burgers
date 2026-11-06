@@ -47,8 +47,8 @@ local function on_hit(self, other_id, other_group)
         return
     end
 
-    -- Mafia car blocks player's bullets (acting as armored cover for the pizzas!)
-    if other_group == hash("car") then
+    -- Mafia car and Trash Tornado block player's bullets (absorbing them)
+    if other_group == hash("car") or other_group == hash("tornado") then
         local id_str = tostring(other_id)
         if self.hit_enemies[id_str] then return end
         self.hit_enemies[id_str] = true

@@ -44,3 +44,15 @@ embedded_components {
   data: "prototype: \"/main/level5/mafia_car.go\"\n"
   ""
 }
+embedded_components {
+  id: "tornado_factory"
+  type: "factory"
+  data: "prototype: \"/main/level5/trash_tornado.go\"\n"
+  ""
+}
+embedded_components {
+  id: "skater_factory"
+  type: "factory"
+  data: "prototype: \"/main/level5/gangster_skater.go\"\n"
+  ""
+}

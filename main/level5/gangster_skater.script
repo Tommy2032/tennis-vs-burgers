@@ -1,0 +1,198 @@
+-- gangster_skater.script
+-- Micro-encounter 2: Drive-by Gangster Skater (Sapper / Interceptor).
+-- Dashes swiftly across the road on a kick scooter (speed ~420 px/s).
+-- Detects Bob's current lane and drops a sizzling firecracker bundle on Bob's path!
+-- Has 3 HP; if Bob shoots him down in time, the thug crashes and the threat is eliminated.
+
+go.property("direction", 1.0) -- 1.0 for Left -> Right, -1.0 for Right -> Left
+go.property("speed_x", 420.0)
+go.property("scroll_speed", 125.0)
+go.property("hp", 3.0)
+
+local HAZARD_FACTORY = "#hazard_factory"
+local SPAWNER = "/spawner#burger_spawner"
+
+local function update_badge(self)
+    pcall(function()
+        if self.hp <= 1 then
+            go.set("#badge_sprite", "tint.w", 0.0)
+        else
+            go.set("#badge_sprite", "tint.w", 1.0)
+            if self.hp >= 3 then
+                sprite.play_flipbook("#badge_sprite", "badge_hp_3")
+            elseif self.hp == 2 then
+                sprite.play_flipbook("#badge_sprite", "badge_hp_2")
+            else
+                sprite.play_flipbook("#badge_sprite", "badge_hp_1")
+            end
+        end
+    end)
+end
+
+function init(self)
+    self.is_dead = false
+    self.has_dropped_mine = false
+
+    -- Register with spawner for AOE tracking
+    pcall(function()
+        msg.post(SPAWNER, "enemy_spawned", { id = go.get_id() })
+    end)
+
+    -- Play run animation
+    pcall(function()
+        sprite.play_flipbook("#sprite", "gangster_skater")
+        -- Flip horizontally if moving Right -> Left
+        if self.direction < 0 then
+            sprite.set_hflip("#sprite", true)
+        end
+    end)
+
+    -- Play glide sound
+    pcall(function()
+        sound.play("#sound_skid", { gain = 0.6, speed = 1.4 })
+    end)
+
+    update_badge(self)
+
+    -- Subtle ride bounce
+    go.animate("#sprite", "scale", go.PLAYBACK_LOOP_PINGPONG, vmath.vector3(1.04, 0.96, 1.0), go.EASING_INOUTSINE, 0.12)
+end
+
+function final(self)
+    pcall(function()
+        msg.post(SPAWNER, "enemy_died", { id = go.get_id() })
+    end)
+end
+
+local function drop_mine(self)
+    if self.has_dropped_mine or self.is_dead then return end
+    self.has_dropped_mine = true
+
+    local pos = go.get_position()
+    pcall(function()
+        factory.create(HAZARD_FACTORY, vmath.vector3(pos.x, pos.y - 15.0, 0.22), nil, {
+            speed = self.scroll_speed or 125.0
+        })
+    end)
+
+    -- Jump / kick bump animation when dropping the mine
+    go.cancel_animations(".", "position.y")
+    go.animate(".", "position.y", go.PLAYBACK_ONCE_FORWARD, pos.y + 16.0, go.EASING_OUTQUAD, 0.08, 0, function()
+        go.animate(".", "position.y", go.PLAYBACK_ONCE_FORWARD, pos.y, go.EASING_INQUAD, 0.08)
+    end)
+end
+
+local function destroy_skater(self)
+    if self.is_dead then return end
+    self.is_dead = true
+
+    pcall(function()
+        msg.post(SPAWNER, "enemy_died", { id = go.get_id() })
+    end)
+
+    pcall(function()
+        msg.post("#collisionobject", "disable")
+    end)
+
+    -- Hide HP badge
+    pcall(function()
+        go.set("#badge_sprite", "tint.w", 0.0)
+    end)
+
+    -- Play splat & crash sound
+    pcall(function()
+        sound.play("#sound_splat", { gain = 0.95, speed = 1.1 })
+    end)
+
+    -- Play crashed die flipbook
+    pcall(function()
+        sprite.play_flipbook("#sprite", "gangster_skater_die")
+    end)
+
+    -- Tumble spin and fade out
+    go.cancel_animations(".", "euler.z")
+    local spin = (self.direction > 0) and -45.0 or 45.0
+    go.animate(".", "euler.z", go.PLAYBACK_ONCE_FORWARD, spin, go.EASING_OUTQUAD, 0.35)
+    go.animate("#sprite", "tint.w", go.PLAYBACK_ONCE_FORWARD, 0.0, go.EASING_INQUAD, 0.35, 0.1, function()
+        go.delete()
+    end)
+
+    -- Award points & combo
+    pcall(function()
+        msg.post("/level5_manager#level5_manager", "enemy_killed")
+    end)
+end
+
+local function take_damage(self, amount)
+    if self.is_dead then return end
+    self.hp = self.hp - (amount or 1)
+
+    if self.hp <= 0 then
+        destroy_skater(self)
+    else
+        update_badge(self)
+        -- Flash bright red
+        pcall(function()
+            go.set("#sprite", "tint", vmath.vector4(1.6, 0.2, 0.2, 1.0))
+            timer.delay(0.08, false, function()
+                pcall(function()
+                    go.set("#sprite", "tint", vmath.vector4(1.0, 1.0, 1.0, 1.0))
+                end)
+            end)
+        end)
+    end
+end
+
+function update(self, dt)
+    if self.is_dead then return end
+
+    local pos = go.get_position()
+
+    -- 1. High-speed transverse movement across the road
+    pos.x = pos.x + self.direction * self.speed_x * dt
+
+    -- 2. Gentle downward drift with road speed
+    pos.y = pos.y - self.scroll_speed * dt
+    go.set_position(pos)
+
+    -- 3. Minelaying check: if skater crosses Bob's lane X, drop the firecracker!
+    if not self.has_dropped_mine then
+        pcall(function()
+            local player_pos = go.get_position("/player")
+            if player_pos then
+                local dx = math.abs(pos.x - player_pos.x)
+                if dx < 42.0 then
+                    drop_mine(self)
+                end
+            end
+        end)
+    end
+
+    -- 4. Despawn when off screen laterally or below bottom
+    if (self.direction > 0 and pos.x > 750.0) or (self.direction < 0 and pos.x < -60.0) or (pos.y < -120.0) then
+        self.is_dead = true
+        go.delete()
+    end
+end
+
+function on_message(self, message_id, message, sender)
+    if self.is_dead then return end
+
+    if message_id == hash("hit_by_cork") or message_id == hash("hit") then
+        take_damage(self, message.damage or 1)
+        return
+    end
+
+    if message_id == hash("set_scroll_speed") then
+        self.scroll_speed = message.speed or self.scroll_speed
+        return
+    end
+
+    if message_id == hash("collision_response") or message_id == hash("trigger_response") then
+        local other_group = message.other_group or message.group
+        if other_group == hash("player") then
+            -- Colliding into Bob deals damage to player and destroys skater
+            destroy_skater(self)
+        end
+    end
+end

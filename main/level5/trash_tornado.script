@@ -1,0 +1,90 @@
+-- trash_tornado.script
+-- Micro-encounter 1: Swirling Trash Tornado (Lane Blocker / Shield).
+-- Moves down the road with world speed while oscillating horizontally (sinusoidal wave).
+-- Absorbs player cork projectiles without taking damage, protecting enemies inside/behind it.
+-- Deals 1 HP damage and pushes Bob sideways on contact.
+
+go.property("speed", 135.0)
+go.property("start_x", 360.0)
+
+function init(self)
+    self.time = 0.0
+    self.is_destroyed = false
+
+    -- Play looping tornado flipbook
+    pcall(function()
+        sprite.play_flipbook("#sprite", "trash_tornado")
+    end)
+
+    -- Play ambient whoosh sound
+    pcall(function()
+        sound.play("#sound_whoosh", { gain = 0.7, speed = 1.05 })
+    end)
+
+    -- Continuous rotation of the tornado body
+    go.animate(".", "euler.z", go.PLAYBACK_LOOP_FORWARD, 360.0, go.EASING_LINEAR, 1.2)
+
+    -- Gentle scale pulsation
+    go.animate("#sprite", "scale", go.PLAYBACK_LOOP_PINGPONG, vmath.vector3(1.08, 1.08, 1.0), go.EASING_INOUTSINE, 0.35)
+end
+
+function update(self, dt)
+    if self.is_destroyed then return end
+
+    self.time = self.time + dt
+    local pos = go.get_position()
+
+    -- 1. Drift downwards with world scroll speed
+    pos.y = pos.y - self.speed * dt
+
+    -- 2. Sinusoidal horizontal displacement: X(t) = X_start + 120 * sin(time * 2.0)
+    pos.x = self.start_x + 120.0 * math.sin(self.time * 2.0)
+
+    -- Clamp strictly within road boundaries
+    pos.x = math.max(130.0, math.min(590.0, pos.x))
+    go.set_position(pos)
+
+    -- 3. Despawn at bottom of screen
+    if pos.y < -100.0 then
+        self.is_destroyed = true
+        go.delete()
+    end
+end
+
+local function absorb_bullet(self)
+    -- Play thud/crunch sound of bullet being swallowed by trash
+    pcall(function()
+        sound.play("#sound_hit", { gain = 0.75, speed = 1.1 + math.random() * 0.2 })
+    end)
+
+    -- Flash white impact feedback
+    pcall(function()
+        go.set("#sprite", "tint", vmath.vector4(1.6, 1.6, 1.6, 1.0))
+        timer.delay(0.06, false, function()
+            pcall(function()
+                go.set("#sprite", "tint", vmath.vector4(1.0, 1.0, 1.0, 1.0))
+            end)
+        end)
+    end)
+end
+
+function on_message(self, message_id, message, sender)
+    if self.is_destroyed then return end
+
+    if message_id == hash("hit_by_cork") then
+        absorb_bullet(self)
+        return
+    end
+
+    if message_id == hash("set_scroll_speed") then
+        self.speed = message.speed or self.speed
+        return
+    end
+
+    if message_id == hash("collision_response") or message_id == hash("trigger_response") then
+        local other_group = message.other_group or message.group
+        if other_group == hash("projectile") then
+            absorb_bullet(self)
+        end
+    end
+end

@@ -108,6 +108,8 @@ embedded_components {
   "mask: \"gate\"\n"
   "mask: \"barrel\"\n"
   "mask: \"enemy_projectile\"\n"
+  "mask: \"tornado\"\n"
+  "mask: \"hazard\"\n"
   "embedded_collision_shape {\n"
   "  shapes {\n"
   "    shape_type: TYPE_BOX\n"

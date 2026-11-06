@@ -35,6 +35,7 @@ embedded_components {
   "mask: \"gate\"\n"
   "mask: \"barrel\"\n"
   "mask: \"car\"\n"
+  "mask: \"tornado\"\n"
   "embedded_collision_shape {\n"
   "  shapes {\n"
   "    shape_type: TYPE_SPHERE\n"

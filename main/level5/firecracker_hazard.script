@@ -1,0 +1,125 @@
+-- firecracker_hazard.script
+-- Road hazard dropped by Gangster Skater.
+-- Hisses for 0.9s with an expanding/blinking red danger circle (radius 90 px),
+-- then detonates in a crackling explosion that damages Bob and wipes out nearby enemies.
+
+go.property("speed", 130.0)
+go.property("hiss_duration", 0.9)
+go.property("radius", 90.0)
+go.property("damage", 1.0)
+
+local SPAWNER = "/spawner#burger_spawner"
+
+function init(self)
+    self.is_detonated = false
+    self.timer = self.hiss_duration
+
+    -- Hide blast sprite initially
+    pcall(function()
+        go.set("#blast_sprite", "tint.w", 0.0)
+    end)
+
+    -- Warning Circle: Rapidly pulsating red danger zone
+    pcall(function()
+        go.set("#warning_circle", "tint.w", 0.75)
+        go.animate("#warning_circle", "scale", go.PLAYBACK_LOOP_PINGPONG, vmath.vector3(1.12, 1.12, 1.0), go.EASING_INOUTSINE, 0.12)
+        go.animate("#warning_circle", "tint.w", go.PLAYBACK_LOOP_PINGPONG, 0.35, go.EASING_INOUTSINE, 0.12)
+    end)
+
+    -- Sparking fuse jitter on the firecracker bundle
+    pcall(function()
+        go.animate("#sprite", "euler.z", go.PLAYBACK_LOOP_PINGPONG, 8.0, go.EASING_INOUTSINE, 0.06)
+    end)
+
+    -- Play hissing fuse sound
+    pcall(function()
+        sound.play("#sound_fuse", { gain = 0.85, speed = 1.3 })
+    end)
+end
+
+function update(self, dt)
+    if self.is_detonated then return end
+
+    -- Drift with the road
+    local pos = go.get_position()
+    pos.y = pos.y - self.speed * dt
+    go.set_position(pos)
+
+    -- Countdown fuse
+    self.timer = self.timer - dt
+    if self.timer <= 0 then
+        detonate(self)
+    end
+
+    if pos.y < -120 then
+        go.delete()
+    end
+end
+
+function detonate(self)
+    if self.is_detonated then return end
+    self.is_detonated = true
+
+    local pos = go.get_position()
+
+    -- Hide warning circle and firecracker bundle
+    pcall(function()
+        go.set("#sprite", "tint.w", 0.0)
+        go.set("#warning_circle", "tint.w", 0.0)
+    end)
+
+    -- Play punchy crackling explosion sound
+    pcall(function()
+        sound.play("#sound_blast", { gain = 0.95, speed = 1.3 + math.random() * 0.15 })
+    end)
+
+    -- Show explosion blast burst
+    pcall(function()
+        go.set("#blast_sprite", "tint.w", 1.0)
+        go.set("#blast_sprite", "scale", vmath.vector3(0.5, 0.5, 1.0))
+        go.animate("#blast_sprite", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(1.25, 1.25, 1.0), go.EASING_OUTQUAD, 0.22)
+        go.animate("#blast_sprite", "tint.w", go.PLAYBACK_ONCE_FORWARD, 0.0, go.EASING_INQUAD, 0.22, 0, function()
+            go.delete()
+        end)
+    end)
+
+    -- Check if Bob is inside danger blast radius
+    pcall(function()
+        local player_pos = go.get_position("/player")
+        if player_pos then
+            local dx = player_pos.x - pos.x
+            local dy = player_pos.y - pos.y
+            local dist = math.sqrt(dx * dx + dy * dy)
+            if dist <= self.radius then
+                msg.post("/player", "hazard_contact", { damage = self.damage })
+            end
+        end
+    end)
+
+    -- Damage any enemies in blast radius via spawner
+    pcall(function()
+        msg.post(SPAWNER, "firecracker_exploded", {
+            x = pos.x,
+            y = pos.y,
+            radius = self.radius,
+            damage = 10.0
+        })
+    end)
+end
+
+function on_message(self, message_id, message, sender)
+    if self.is_detonated then return end
+
+    if message_id == hash("set_scroll_speed") then
+        self.speed = message.speed or self.speed
+        return
+    end
+
+    if message_id == hash("collision_response") or message_id == hash("trigger_response") then
+        local other_group = message.other_group or message.group
+        if other_group == hash("player") and not self.is_detonated then
+            -- Early step on firecracker triggers immediate blast
+            detonate(self)
+        end
+    end
+end

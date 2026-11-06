@@ -15,6 +15,32 @@ local COLA_FACTORY   = "#cola_factory"
 local GATE_FACTORY   = "#gate_factory"
 local BARREL_FACTORY = "#barrel_factory"
 local CAR_FACTORY    = "#car_factory"
+local TORNADO_FACTORY = "#tornado_factory"
+local SKATER_FACTORY  = "#skater_factory"
+
+-- Safe-zone distance checks (buffer ±8m around milestones to avoid collisions)
+local BLOCKED_ZONES = {
+    { min = 7.0,   max = 23.0 },  -- 15m gate
+    { min = 24.0,  max = 48.0 },  -- 32m barrel & 40m gate
+    { min = 72.0,  max = 88.0 },  -- 80m mafia car
+    { min = 96.0,  max = 123.0 }, -- 104m barrel & 115m gate
+    { min = 126.0, max = 146.0 }, -- 134m barrel & 138m boss
+    { min = 147.0, max = 163.0 }, -- 155m gate
+    { min = 182.0, max = 198.0 }, -- 190m mafia car
+    { min = 206.0, max = 233.0 }, -- 214m barrel & 225m gate
+    { min = 242.0, max = 258.0 }, -- 250m barrel
+    { min = 257.0, max = 275.0 }, -- 265m gate & boss
+    { min = 310.0, max = 325.0 }  -- Level finale buffer
+}
+
+local function is_in_blocked_zone(dist)
+    for _, z in ipairs(BLOCKED_ZONES) do
+        if dist >= z.min and dist <= z.max then
+            return true
+        end
+    end
+    return false
+end
 
 local SPAWN_Y = 1360
 local SPAWN_LANES = { lanes.BEACH, lanes.SIDEWALK, lanes.ONCOMING, lanes.SAME_DIR }
@@ -26,6 +52,7 @@ function init(self)
     self.world_speed = 110.0
 
     self.spawn_timer = 0.65    -- quick responsive start before first wave
+    self.micro_event_timer = 5.0 + math.random() * 3.0 -- initial delay for first micro-event
     self.wave_count = 0
 
     -- Registry of alive enemies for AOE explosive barrel blasts
@@ -233,6 +260,34 @@ local function spawn_car_ambush(self)
         if car_id then
             self.active_car = car_id
         end
+    end)
+end
+
+-- Micro-Encounter 1: Swirling Trash Tornado (Drifts down while oscillating sideways)
+local function spawn_trash_tornado(self)
+    local start_x = 220.0 + math.random() * 280.0
+    local pos = vmath.vector3(start_x, 1150.0, 0.32)
+    pcall(function()
+        factory.create(TORNADO_FACTORY, pos, nil, {
+            speed = self.world_speed or 130.0,
+            start_x = start_x
+        })
+    end)
+end
+
+-- Micro-Encounter 2: Drive-by Gangster Skater (Crosses road and drops firecracker mine on Bob's lane)
+local function spawn_gangster_skater(self)
+    local dir = (math.random() < 0.5) and 1.0 or -1.0
+    local start_x = (dir > 0) and 60.0 or 660.0
+    local spawn_y = 560.0 + math.random() * 90.0
+    local pos = vmath.vector3(start_x, spawn_y, 0.3)
+    pcall(function()
+        factory.create(SKATER_FACTORY, pos, nil, {
+            direction = dir,
+            speed_x = 420.0,
+            scroll_speed = self.world_speed or 125.0,
+            hp = 3.0
+        })
     end)
 end
 
@@ -468,6 +523,25 @@ function update(self, dt)
         self.spawn_timer = interval
         spawn_tactical_wave(self, base_speed)
     end
+
+    -- 6. Micro-Encounters Manager (Random events in safe windows)
+    self.micro_event_timer = self.micro_event_timer - dt
+    if self.micro_event_timer <= 0 then
+        if is_in_blocked_zone(self.distance) then
+            -- Delay retry by 2.0s if current distance falls in a forbidden milestone buffer
+            self.micro_event_timer = 2.0
+        else
+            -- 50/50 roll between Trash Tornado (1) and Gangster Skater (2)
+            local event_type = math.random(1, 2)
+            if event_type == 1 then
+                spawn_trash_tornado(self)
+            else
+                spawn_gangster_skater(self)
+            end
+            -- Next encounter attempt in 7.0 - 11.0s
+            self.micro_event_timer = 7.0 + math.random() * 4.0
+        end
+    end
 end
 
 function on_message(self, message_id, message, sender)
@@ -497,6 +571,29 @@ function on_message(self, message_id, message, sender)
             if success and epos then
                 local dx = epos.x - bx
                 local dy = epos.y - by
+                local dist = math.sqrt(dx * dx + dy * dy)
+                if dist <= rad then
+                    pcall(function()
+                        msg.post(eid, "hit_by_cork", { damage = dmg })
+                    end)
+                end
+            end
+        end
+        return
+    end
+
+    if message_id == hash("firecracker_exploded") then
+        -- AOE Hazard blast: damages nearby enemies in 90px radius
+        local fx = message.x or 0
+        local fy = message.y or 0
+        local rad = message.radius or 90.0
+        local dmg = message.damage or 10.0
+
+        for id_str, eid in pairs(self.enemies) do
+            local success, epos = pcall(function() return go.get_position(eid) end)
+            if success and epos then
+                local dx = epos.x - fx
+                local dy = epos.y - fy
                 local dist = math.sqrt(dx * dx + dy * dy)
                 if dist <= rad then
                     pcall(function()
