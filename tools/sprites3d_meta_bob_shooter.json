@@ -1,13 +1,13 @@
 {
   "bob_shooter": {
-    "w": 104,
-    "h": 174,
+    "w": 105,
+    "h": 175,
     "foot": -112,
-    "centerX": 1,
+    "centerX": 1.5,
     "canvas": [
       256,
       256
     ],
-    "pxPerUnit": 165.1
+    "pxPerUnit": 162.43
   }
 }
