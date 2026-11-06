@@ -15,7 +15,7 @@ embedded_components {
   position {
     x: 0.0
     y: 0.0
-    z: 0.35
+    z: 0.28
   }
   scale {
     x: 1.0
@@ -36,7 +36,7 @@ embedded_components {
   position {
     x: 0.0
     y: -95.0
-    z: 0.28
+    z: 0.35
   }
   scale {
     x: 1.0
@@ -57,7 +57,7 @@ embedded_components {
   position {
     x: 0.0
     y: 55.0
-    z: 0.45
+    z: 0.29
   }
   scale {
     x: 0.85

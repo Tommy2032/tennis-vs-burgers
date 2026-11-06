@@ -69,54 +69,33 @@ end
 local function on_hit_by_cork(self)
     if self.is_collected then return end
 
-    self.hit_count = self.hit_count + 1
-
     local is_neg = is_negative_type(self.gate_type)
 
     if is_neg then
-        -- Play strike sound & flash red/white
+        -- Negative effects cannot be destroyed or degraded by player's bullets!
         pcall(function()
-            sound.play("#sound_gate_ding", { gain = 0.75, speed = 0.7 + self.hit_count * 0.15 })
+            sound.play("#sound_gate_ding", { gain = 0.5, speed = 0.55 })
         end)
 
         pcall(function()
-            go.set("#sprite", "tint", vmath.vector4(1.8, 0.4, 0.4, 1.0))
-            go.animate("#sprite", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(1.10, 1.10, 1.0), go.EASING_OUTQUAD, 0.08, 0, function()
+            go.cancel_animations("#sprite", "scale")
+            go.set("#sprite", "tint", vmath.vector4(1.6, 0.3, 0.3, 1.0))
+            go.animate("#sprite", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(1.05, 1.05, 1.0), go.EASING_OUTQUAD, 0.06, 0, function()
                 pcall(function()
                     go.set("#sprite", "tint", vmath.vector4(1.0, 1.0, 1.0, 1.0))
-                    go.set("#sprite", "scale", vmath.vector3(1.0, 1.0, 1.0))
+                    go.animate("#sprite", "scale", go.PLAYBACK_LOOP_PINGPONG, vmath.vector3(1.03, 1.03, 1.0), go.EASING_INOUTSINE, 0.45)
                 end)
             end)
         end)
+        return
+    end
 
-        -- If Level 2 negative penalty, shooting 2 corks reduces penalty to Level 1
-        if self.gate_type == "neg_bullets" and self.level >= 2 then
-            if self.hit_count >= 2 then
-                self.hit_count = 0
-                self.level = 1
-                local anim = get_sprite_for_type_and_level(self.gate_type, self.level)
-                pcall(function()
-                    sprite.play_flipbook("#sprite", anim)
-                end)
-            end
-        else
-            -- Level 1 negative gate shatters into dust when shot 2 times!
-            if self.hit_count >= 2 then
-                self.is_collected = true
-                pcall(function()
-                    msg.post("#collisionobject", "disable")
-                    go.animate("#sprite", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(1.4, 1.4, 1.0), go.EASING_OUTQUAD, 0.20)
-                    go.animate("#sprite", "tint", go.PLAYBACK_ONCE_FORWARD, vmath.vector4(2.0, 0.2, 0.2, 0.0), go.EASING_OUTQUAD, 0.20, 0, function()
-                        go.delete()
-                    end)
-                end)
-            end
-        end
-    else
-        -- Play cybernetic ding sound
-        pcall(function()
-            sound.play("#sound_gate_ding", { gain = 0.85, speed = 1.0 + self.hit_count * 0.08 })
-        end)
+    self.hit_count = self.hit_count + 1
+
+    -- Play cybernetic ding sound
+    pcall(function()
+        sound.play("#sound_gate_ding", { gain = 0.85, speed = 1.0 + self.hit_count * 0.08 })
+    end)
 
         -- Level up positive gate when shot enough (Viral ad mechanic!)
         local max_lvl = (self.gate_type == "bullets") and 3 or 2
@@ -139,7 +118,6 @@ local function on_hit_by_cork(self)
                 end)
             end)
         end)
-    end
 end
 
 local function collect_gate(self, player_id)

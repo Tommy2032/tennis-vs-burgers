@@ -7,7 +7,7 @@ go.property("vx", 0.0)
 go.property("pierce", 1)
 go.property("damage", 1)
 
-local TOP_Y = 1040 -- Shotgun effective combat range (enemies advance into visible screen before shredding)
+local TOP_Y = 1260 -- Effective combat range (can reach enemies at the top of the road)
 
 function init(self)
     self.is_destroyed = false
@@ -44,6 +44,21 @@ local function on_hit(self, other_id, other_group)
         pcall(function()
             msg.post(other_id, "hit_by_cork", { damage = self.damage or 1 })
         end)
+        return
+    end
+
+    -- Mafia car blocks player's bullets (acting as armored cover for the pizzas!)
+    if other_group == hash("car") then
+        local id_str = tostring(other_id)
+        if self.hit_enemies[id_str] then return end
+        self.hit_enemies[id_str] = true
+
+        pcall(function()
+            msg.post(other_id, "hit_by_cork", { damage = self.damage or 1 })
+        end)
+
+        self.is_destroyed = true
+        go.delete()
         return
     end
 

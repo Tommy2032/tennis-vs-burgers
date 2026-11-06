@@ -1,6 +1,7 @@
 -- pizza_gunner.script
 -- Mafia Pizza hitman with dark sunglasses armed with a pistol.
--- Steps out of the car, aims telegraphed shots at Bob with a laser line, and fires dodgeable bullets!
+-- Hides behind the mafia car, peeks out to aim and shoot at Bob,
+-- then retreats back behind cover. Moves along with the car down the road.
 
 go.property("side", -1.0) -- -1 for Left, 1 for Right
 go.property("hp", 3.0)
@@ -28,10 +29,23 @@ end
 function init(self)
     self.is_dead = false
     self.car_id = nil
-    self.shoot_timer = (self.side < 0) and 1.05 or 1.95
+
+    -- Offsets relative to parent car
+    self.cover_x = (self.side < 0) and -28.0 or 28.0
+    self.cover_y = 65.0
+    self.peek_x = (self.side < 0) and -82.0 or 82.0
+    self.peek_y = 48.0
+
+    self.current_offset_x = self.cover_x
+    self.current_offset_y = self.cover_y
+    self.target_offset_x = self.cover_x
+    self.target_offset_y = self.cover_y
+
+    -- Stagger shoot timers so they don't both peek/fire simultaneously
+    self.shoot_timer = (self.side < 0) and 1.1 or 2.3
     self.is_aiming = false
-    self.aim_duration = 0.50
-    self.entrance_invulnerable = 0.85
+    self.aim_duration = 0.55
+    self.entrance_invulnerable = 0.50
 
     -- Laser aiming line hidden initially
     pcall(function()
@@ -40,20 +54,20 @@ function init(self)
 
     update_badge(self)
 
-    -- Idle breathing / combat stance squash
+    -- Idle breathing squash
     go.animate("#sprite", "scale", go.PLAYBACK_LOOP_PINGPONG, vmath.vector3(1.05, 0.95, 1.0), go.EASING_INOUTSINE, 0.28)
 end
 
 local function fire_shot(self)
     if self.is_dead then return end
 
-    -- 1. Hide laser line
+    -- Hide laser line
     pcall(function()
         go.set("#laser_sprite", "tint.w", 0.0)
     end)
     self.is_aiming = false
 
-    -- 2. Play gunner fire animation (muzzle flash!)
+    -- Play gunner fire animation (muzzle flash!)
     pcall(function()
         sprite.play_flipbook("#sprite", "pizza_gunner_1")
         timer.delay(0.14, false, function()
@@ -65,12 +79,12 @@ local function fire_shot(self)
         end)
     end)
 
-    -- 3. Play gunshot sound
+    -- Play gunshot sound
     pcall(function()
         sound.play("#sound_shot", { gain = 0.95, speed = 0.95 + math.random() * 0.1 })
     end)
 
-    -- 4. Calculate bullet velocity aimed towards Bob's lane
+    -- Calculate bullet velocity aimed towards Bob's position
     local my_pos = go.get_position()
     local target_x = my_pos.x
     pcall(function()
@@ -85,7 +99,7 @@ local function fire_shot(self)
     local vx = math.max(-125.0, math.min(125.0, (dx / 480.0) * bullet_speed))
     local vy = -bullet_speed
 
-    -- 5. Spawn projectile
+    -- Spawn projectile
     local bullet_pos = vmath.vector3(my_pos.x + (self.side * 28.0), my_pos.y - 18.0, 0.35)
     pcall(function()
         factory.create(BULLET_FACTORY, bullet_pos, nil, {
@@ -94,32 +108,47 @@ local function fire_shot(self)
         })
     end)
 
-    -- 6. Recoil kickback
+    -- Recoil kickback
     pcall(function()
         local cur = go.get_position()
-        go.animate(".", "position.y", go.PLAYBACK_ONCE_FORWARD, cur.y + 12.0, go.EASING_OUTQUAD, 0.08, 0, function()
+        go.animate(".", "position.y", go.PLAYBACK_ONCE_FORWARD, cur.y + 10.0, go.EASING_OUTQUAD, 0.08, 0, function()
             pcall(function()
                 go.animate(".", "position.y", go.PLAYBACK_ONCE_FORWARD, cur.y, go.EASING_INOUTSINE, 0.12)
             end)
         end)
     end)
+
+    -- Retreat back behind cover of the car!
+    timer.delay(0.15, false, function()
+        if not self.is_dead then
+            self.target_offset_x = self.cover_x
+            self.target_offset_y = self.cover_y
+        end
+    end)
 end
 
 local function start_aiming(self)
     if self.is_dead then return end
-    self.is_aiming = true
 
-    -- Show telegraph laser line pointing towards Bob
-    pcall(function()
-        go.set("#laser_sprite", "tint.w", 0.85)
-        go.animate("#laser_sprite", "tint.w", go.PLAYBACK_LOOP_PINGPONG, 1.0, go.EASING_INOUTSINE, 0.10)
-    end)
+    -- Step out from behind the car to peek & aim!
+    self.target_offset_x = self.peek_x
+    self.target_offset_y = self.peek_y
 
-    -- Aim duration then fire
-    timer.delay(self.aim_duration, false, function()
-        if not self.is_dead and self.is_aiming then
-            fire_shot(self)
-        end
+    -- Delay laser display slightly until stepped out
+    timer.delay(0.12, false, function()
+        if self.is_dead then return end
+        self.is_aiming = true
+
+        pcall(function()
+            go.set("#laser_sprite", "tint.w", 0.85)
+            go.animate("#laser_sprite", "tint.w", go.PLAYBACK_LOOP_PINGPONG, 1.0, go.EASING_INOUTSINE, 0.10)
+        end)
+
+        timer.delay(self.aim_duration, false, function()
+            if not self.is_dead and self.is_aiming then
+                fire_shot(self)
+            end
+        end)
     end)
 end
 
@@ -128,6 +157,43 @@ function update(self, dt)
 
     if self.entrance_invulnerable > 0 then
         self.entrance_invulnerable = self.entrance_invulnerable - dt
+    end
+
+    -- Smoothly follow parent car position + cover/peek offset
+    local car_alive = false
+    local car_y = 1200.0
+    if self.car_id then
+        local success, car_pos = pcall(function() return go.get_position(self.car_id) end)
+        if success and car_pos then
+            car_alive = true
+            car_y = car_pos.y
+
+            -- Smoothly interpolate current offset towards target offset (peeking vs hiding)
+            local lerp_speed = 9.0
+            self.current_offset_x = self.current_offset_x + (self.target_offset_x - self.current_offset_x) * math.min(1.0, lerp_speed * dt)
+            self.current_offset_y = self.current_offset_y + (self.target_offset_y - self.current_offset_y) * math.min(1.0, lerp_speed * dt)
+
+            local my_pos = vmath.vector3(car_pos.x + self.current_offset_x, car_pos.y + self.current_offset_y, 0.28)
+            go.set_position(my_pos)
+        end
+    end
+
+    if not car_alive and self.car_id then
+        -- Parent car despawned off-screen, despawn gunner too
+        self.is_dead = true
+        go.delete()
+        return
+    end
+
+    -- If car has scrolled past Bob (y < 240), cease fire and stay tucked behind car
+    if car_y < 240.0 then
+        self.target_offset_x = self.cover_x
+        self.target_offset_y = self.cover_y
+        if self.is_aiming then
+            self.is_aiming = false
+            pcall(function() go.set("#laser_sprite", "tint.w", 0.0) end)
+        end
+        return
     end
 
     -- Update aim laser angle towards player
@@ -146,7 +212,7 @@ function update(self, dt)
     if not self.is_aiming then
         self.shoot_timer = self.shoot_timer - dt
         if self.shoot_timer <= 0 then
-            self.shoot_timer = 2.05 -- cadence between shots
+            self.shoot_timer = 2.25 -- cadence between peeks
             start_aiming(self)
         end
     end
@@ -212,6 +278,13 @@ function on_message(self, message_id, message, sender)
 
     if message_id == hash("set_parent_car") then
         self.car_id = message.car_id
+        if message.side then
+            self.side = message.side
+            self.cover_x = (self.side < 0) and -28.0 or 28.0
+            self.peek_x = (self.side < 0) and -82.0 or 82.0
+            self.current_offset_x = self.cover_x
+            self.target_offset_x = self.cover_x
+        end
         return
     end
 

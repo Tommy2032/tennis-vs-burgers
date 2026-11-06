@@ -215,11 +215,15 @@ local function spawn_boss_burger(self, hp_val, scale_val)
 end
 
 local function spawn_car_ambush(self)
-    local pos = vmath.vector3(360.0, 1150.0, 0.3)
+    local pos = vmath.vector3(360.0, 1360.0, 0.3)
     pcall(function()
-        factory.create(CAR_FACTORY, pos, nil, {
-            speed = 680.0
+        local car_id = factory.create(CAR_FACTORY, pos, nil, {
+            speed = 700.0,
+            scroll_speed = self.world_speed or 120.0
         })
+        if car_id then
+            self.active_car = car_id
+        end
     end)
 end
 
@@ -528,6 +532,11 @@ function on_message(self, message_id, message, sender)
 
     if message_id == hash("set_scroll_speed") then
         self.world_speed = message.speed or self.world_speed
+        if self.active_car then
+            pcall(function()
+                msg.post(self.active_car, "set_scroll_speed", { speed = self.world_speed })
+            end)
+        end
         return
     end
 
