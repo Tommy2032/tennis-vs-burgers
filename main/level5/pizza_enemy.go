@@ -30,6 +30,27 @@ embedded_components {
   ""
 }
 embedded_components {
+  id: "badge_sprite"
+  type: "sprite"
+  data: "default_animation: \"badge_hp_3\"\n"
+  "material: \"/builtins/materials/sprite.material\"\n"
+  "textures {\n"
+  "  sampler: \"texture_sampler\"\n"
+  "  texture: \"/main/level5/level5.atlas\"\n"
+  "}\n"
+  ""
+  position {
+    x: 0.0
+    y: 54.0
+    z: 0.5
+  }
+  scale {
+    x: 0.85
+    y: 0.85
+    z: 1.0
+  }
+}
+embedded_components {
   id: "collisionobject"
   type: "collisionobject"
   data: "type: COLLISION_OBJECT_TYPE_KINEMATIC\n"

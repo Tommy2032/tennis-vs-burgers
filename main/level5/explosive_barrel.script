@@ -1,0 +1,119 @@
+-- explosive_barrel.script
+-- Red TNT / Fuel Barrel in Level 5.
+-- Takes 3 cork hits (or 1 heavy damage shot), then detonates in a massive radial explosion.
+-- Obliterates clusters of enemies and inflicts heavy damage on mini-bosses.
+
+go.property("speed", 120.0)
+go.property("hp", 3.0)
+
+local SPAWNER = "/spawner#burger_spawner"
+
+function init(self)
+    self.is_dead = false
+
+    -- Hide blast sprite initially
+    pcall(function()
+        go.set("#blast_sprite", "tint.w", 0.0)
+    end)
+end
+
+function update(self, dt)
+    if self.is_dead then return end
+
+    local pos = go.get_position()
+    pos.y = pos.y - self.speed * dt
+    go.set_position(pos)
+
+    if pos.y < -120 then
+        go.delete()
+    end
+end
+
+local function detonate(self)
+    if self.is_dead then return end
+    self.is_dead = true
+
+    local pos = go.get_position()
+
+    -- Disable collision object immediately
+    pcall(function()
+        msg.post("#collisionobject", "disable")
+    end)
+
+    -- Play punchy explosive boom
+    pcall(function()
+        sound.play("#sound_barrel_boom", { gain = 1.0 })
+    end)
+
+    -- Hide barrel body
+    pcall(function()
+        go.set("#sprite", "tint.w", 0.0)
+    end)
+
+    -- Blast fireball expansion and dissipation
+    pcall(function()
+        go.set("#blast_sprite", "tint.w", 1.0)
+        go.set("#blast_sprite", "scale", vmath.vector3(0.5, 0.5, 1.0))
+        go.animate("#blast_sprite", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(1.65, 1.65, 1.0), go.EASING_OUTQUAD, 0.28)
+        go.animate("#blast_sprite", "tint.w", go.PLAYBACK_ONCE_FORWARD, 0.0, go.EASING_INQUAD, 0.28, 0, function()
+            go.delete()
+        end)
+    end)
+
+    -- Broadcast blast wave to spawner to wipe out enemies within 220px radius
+    pcall(function()
+        msg.post(SPAWNER, "barrel_exploded", {
+            x = pos.x,
+            y = pos.y,
+            radius = 230.0,
+            damage = 10.0
+        })
+    end)
+end
+
+local function take_damage(self, amount)
+    if self.is_dead then return end
+    self.hp = self.hp - (amount or 1)
+
+    if self.hp <= 0 then
+        detonate(self)
+    else
+        -- Hit reaction: flash white & wobble
+        pcall(function()
+            go.set("#sprite", "tint", vmath.vector4(1.5, 1.5, 1.5, 1.0))
+            timer.delay(0.06, false, function()
+                pcall(function()
+                    go.set("#sprite", "tint", vmath.vector4(1.0, 1.0, 1.0, 1.0))
+                end)
+            end)
+            go.animate(".", "euler.z", go.PLAYBACK_ONCE_FORWARD, 10.0, go.EASING_OUTQUAD, 0.04, 0, function()
+                go.animate(".", "euler.z", go.PLAYBACK_ONCE_FORWARD, 0.0, go.EASING_OUTQUAD, 0.04)
+            end)
+        end)
+    end
+end
+
+function on_message(self, message_id, message, sender)
+    if self.is_dead then return end
+
+    if message_id == hash("hit_by_cork") then
+        take_damage(self, message.damage or 1)
+        return
+    end
+
+    if message_id == hash("set_scroll_speed") then
+        self.speed = message.speed or self.speed
+        return
+    end
+
+    if message_id == hash("collision_response") or message_id == hash("trigger_response") then
+        if message.enter == false then return end
+        local other_group = message.other_group or message.group
+        if other_group == hash("projectile") then
+            take_damage(self, 1)
+        elseif other_group == hash("player") then
+            -- If player collides into barrel, it detonates!
+            detonate(self)
+        end
+    end
+end

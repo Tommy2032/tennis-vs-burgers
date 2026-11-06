@@ -24,7 +24,12 @@ function init(self)
     self.touch_start_time = 0
 
     self.fire_timer = 0.0
-    self.fire_rate = 0.22     -- continuous rapid-fire: ~4.5 volleys/s (22+ piercing corks/s)
+    self.fire_rate = 0.38     -- initial steady double-shot fire rate (upgrades increase fire rate)
+    self.bullet_count = 2    -- starts with twin-barrel cork spread (upgrades add +1, +2, etc.)
+    self.damage = 1          -- cork damage per projectile
+    self.pierce = 1          -- pierce through enemies
+    self.hp = 3              -- 3-hit health pool for engaging arcade survival
+    self.invulnerable_timer = 0.0
     self.is_dead = false
     self.is_won = false
 
@@ -37,10 +42,34 @@ function init(self)
     pcall(function()
         go.set("#muzzle_flash", "tint.w", 0.0)
     end)
+
+    -- Hide upgrade toast initially
+    pcall(function()
+        go.set("#toast_sprite", "tint.w", 0.0)
+    end)
 end
 
-local SPREAD_ANGLES = { -14.0, -7.0, 0.0, 7.0, 14.0 }
 local BASE_CORK_SPEED = 1450.0
+
+local function get_spread_angles(bullet_count)
+    if bullet_count <= 1 then
+        return { 0.0 }
+    elseif bullet_count == 2 then
+        return { -3.5, 3.5 }
+    elseif bullet_count == 3 then
+        return { -7.0, 0.0, 7.0 }
+    elseif bullet_count == 4 then
+        return { -10.5, -3.5, 3.5, 10.5 }
+    elseif bullet_count == 5 then
+        return { -14.0, -7.0, 0.0, 7.0, 14.0 }
+    elseif bullet_count == 6 then
+        return { -17.5, -10.5, -3.5, 3.5, 10.5, 17.5 }
+    elseif bullet_count == 7 then
+        return { -21.0, -14.0, -7.0, 0.0, 7.0, 14.0, 21.0 }
+    else
+        return { -24.5, -17.5, -10.5, -3.5, 3.5, 10.5, 17.5, 24.5 }
+    end
+end
 
 local function fire_shotgun(self)
     if self.is_dead or self.is_won then return end
@@ -51,16 +80,22 @@ local function fire_shotgun(self)
     end)
 
     local pos = go.get_position()
+    local angles = get_spread_angles(self.bullet_count)
 
-    -- Fan of 5 piercing cork projectiles
-    for _, ang in ipairs(SPREAD_ANGLES) do
+    -- Fan of cork projectiles matching upgraded bullet count
+    for _, ang in ipairs(angles) do
         local rad = math.rad(ang)
         local vx = BASE_CORK_SPEED * math.sin(rad)
         local vy = BASE_CORK_SPEED * math.cos(rad)
-        local ox = 25.0 + ((ang <= 0) and -6 or 6)
+        local ox = 25.0 + ((ang <= 0) and -4 or 4)
         local cork_pos = vmath.vector3(pos.x + ox, pos.y + 78, pos.z + 0.1)
         pcall(function()
-            factory.create("#cork_factory", cork_pos, nil, { speed = vy, vx = vx, pierce = 2 })
+            factory.create("#cork_factory", cork_pos, nil, {
+                speed = vy,
+                vx = vx,
+                pierce = self.pierce,
+                damage = self.damage
+            })
         end)
     end
 
@@ -76,7 +111,7 @@ local function fire_shotgun(self)
 
     -- Heavy Recoil Kickback & Shake on Bob and Shotgun
     go.cancel_animations(".", "position.y")
-    local kick = math.random(8, 12)
+    local kick = math.min(15, 6 + self.bullet_count * 1.2)
     go.set(".", "position.y", BASE_Y - kick)
     go.animate(".", "position.y", go.PLAYBACK_ONCE_FORWARD, BASE_Y, go.EASING_OUTQUAD, 0.065)
 
@@ -110,6 +145,18 @@ function update(self, dt)
         self.fire_timer = 0.0
         fire_shotgun(self)
     end
+
+    -- Invulnerability recovery timer & blinking
+    if self.invulnerable_timer > 0 then
+        self.invulnerable_timer = self.invulnerable_timer - dt
+        local blink = (math.floor(self.invulnerable_timer * 14) % 2 == 0) and 0.45 or 1.0
+        pcall(function() go.set("#sprite", "tint.w", blink) end)
+        if self.invulnerable_timer <= 0 then
+            pcall(function()
+                go.set("#sprite", "tint", vmath.vector4(1.0, 1.0, 1.0, 1.0))
+            end)
+        end
+    end
 end
 
 local function trigger_defeat(self)
@@ -138,16 +185,79 @@ local function trigger_defeat(self)
     end)
 end
 
-function on_message(self, message_id, message, sender)
-    if message_id == hash("burger_contact") then
+local function take_player_hit(self)
+    if self.is_dead or self.is_won then return end
+    if self.invulnerable_timer > 0 then return end
+
+    self.hp = self.hp - 1
+    if self.hp <= 0 then
         trigger_defeat(self)
+    else
+        self.invulnerable_timer = 1.2
+        -- Flash red hit reaction
+        pcall(function()
+            go.set("#sprite", "tint", vmath.vector4(1.0, 0.2, 0.2, 1.0))
+            sound.play("#sound_step", { gain = 0.9 })
+        end)
+    end
+end
+
+local function show_upgrade_toast(self, anim)
+    pcall(function()
+        sprite.play_flipbook("#toast_sprite", anim)
+        go.set("#toast_sprite", "tint.w", 1.0)
+        go.set("#toast_sprite", "position.y", 100.0)
+        go.set("#toast_sprite", "scale", vmath.vector3(0.7, 0.7, 1.0))
+
+        go.cancel_animations("#toast_sprite", "position.y")
+        go.cancel_animations("#toast_sprite", "scale")
+        go.cancel_animations("#toast_sprite", "tint.w")
+
+        go.animate("#toast_sprite", "position.y", go.PLAYBACK_ONCE_FORWARD, 150.0, go.EASING_OUTQUAD, 0.65)
+        go.animate("#toast_sprite", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(1.15, 1.15, 1.0), go.EASING_OUTBACK, 0.3)
+        go.animate("#toast_sprite", "tint.w", go.PLAYBACK_ONCE_FORWARD, 0.0, go.EASING_INQUAD, 0.35, 0.35)
+    end)
+end
+
+function on_message(self, message_id, message, sender)
+    if message_id == hash("apply_upgrade") then
+        local utype = message.type
+        local lvl = message.level or 1
+
+        if utype == "bullets" then
+            self.bullet_count = math.min(8, self.bullet_count + lvl)
+            show_upgrade_toast(self, "toast_bullet")
+        elseif utype == "speed" then
+            local mult = (lvl >= 2) and 0.65 or 0.78
+            self.fire_rate = math.max(0.12, self.fire_rate * mult)
+            show_upgrade_toast(self, "toast_speed")
+        elseif utype == "damage" then
+            self.damage = self.damage + lvl
+            self.pierce = self.pierce + 1
+            show_upgrade_toast(self, "toast_damage")
+        end
+
+        -- Golden/Cyan flash aura on Bob
+        pcall(function()
+            go.set("#sprite", "tint", vmath.vector4(1.4, 1.3, 0.8, 1.0))
+            timer.delay(0.15, false, function()
+                pcall(function()
+                    go.set("#sprite", "tint", vmath.vector4(1.0, 1.0, 1.0, 1.0))
+                end)
+            end)
+        end)
+        return
+    end
+
+    if message_id == hash("burger_contact") then
+        take_player_hit(self)
         return
     end
 
     if message_id == hash("collision_response") or message_id == hash("trigger_response") then
         local other_group = message.other_group or message.group
         if other_group == hash("enemy") then
-            trigger_defeat(self)
+            take_player_hit(self)
             return
         end
         return
@@ -172,9 +282,11 @@ function on_input(self, action_id, action)
             self.touch_start_x = action.x
             self.touch_start_y = action.y
             self.touch_start_time = socket and socket.gettime and socket.gettime() or 0
+            -- Instant steering on tap!
+            self.target_x = math.max(MIN_X, math.min(MAX_X, action.x))
         elseif action.released then
             self.touch_active = false
-            -- If it was a quick tap with minimal drag -> instant fire!
+            -- If it was a quick tap -> extra burst shot!
             local now = socket and socket.gettime and socket.gettime() or 0
             local drag_dist = math.abs((action.x or 0) - (self.touch_start_x or 0))
             if (now - self.touch_start_time < 0.28) and drag_dist < 25 then
@@ -183,10 +295,9 @@ function on_input(self, action_id, action)
             end
             self.last_touch_x = nil
         else
-            -- Dragging
-            if self.touch_active and self.last_touch_x then
-                local dx = action.x - self.last_touch_x
-                self.target_x = math.max(MIN_X, math.min(MAX_X, self.target_x + dx * 1.85))
+            -- Dragging: smoothly follows finger / mouse across lanes
+            if self.touch_active then
+                self.target_x = math.max(MIN_X, math.min(MAX_X, action.x))
                 self.last_touch_x = action.x
             end
         end

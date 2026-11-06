@@ -45,6 +45,27 @@ embedded_components {
   }
 }
 embedded_components {
+  id: "toast_sprite"
+  type: "sprite"
+  data: "default_animation: \"toast_bullet\"\n"
+  "material: \"/builtins/materials/sprite.material\"\n"
+  "textures {\n"
+  "  sampler: \"texture_sampler\"\n"
+  "  texture: \"/main/level5/level5.atlas\"\n"
+  "}\n"
+  ""
+  position {
+    x: 0.0
+    y: 110.0
+    z: 0.8
+  }
+  scale {
+    x: 0.01
+    y: 0.01
+    z: 1.0
+  }
+}
+embedded_components {
   id: "cork_factory"
   type: "factory"
   data: "prototype: \"/main/level5/cork.go\"\n"
@@ -84,12 +105,14 @@ embedded_components {
   "group: \"player\"\n"
   "mask: \"enemy\"\n"
   "mask: \"car\"\n"
+  "mask: \"gate\"\n"
+  "mask: \"barrel\"\n"
   "embedded_collision_shape {\n"
   "  shapes {\n"
   "    shape_type: TYPE_BOX\n"
   "    position {\n"
   "      x: 0.0\n"
-  "      y: 10.0\n"
+  "      y: -10.0\n"
   "      z: 0.0\n"
   "    }\n"
   "    rotation {\n"
@@ -102,8 +125,8 @@ embedded_components {
   "    count: 3\n"
   "    id: \"box\"\n"
   "  }\n"
-  "  data: 42.0\n"
-  "  data: 68.0\n"
+  "  data: 24.0\n"
+  "  data: 28.0\n"
   "  data: 10.0\n"
   "}\n"
   ""

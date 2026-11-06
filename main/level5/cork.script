@@ -4,7 +4,8 @@
 
 go.property("speed", 1450.0)
 go.property("vx", 0.0)
-go.property("pierce", 2)
+go.property("pierce", 1)
+go.property("damage", 1)
 
 local TOP_Y = 1040 -- Shotgun effective combat range (enemies advance into visible screen before shredding)
 
@@ -34,13 +35,13 @@ end
 local function on_hit(self, other_id, other_group)
     if self.is_destroyed then return end
 
-    if other_group == hash("enemy") then
+    if other_group == hash("enemy") or other_group == hash("barrel") or other_group == hash("gate") then
         local id_str = tostring(other_id)
         if self.hit_enemies[id_str] then return end
         self.hit_enemies[id_str] = true
 
         pcall(function()
-            msg.post(other_id, "hit_by_cork", { damage = 1 })
+            msg.post(other_id, "hit_by_cork", { damage = self.damage or 1 })
         end)
 
         self.pierce = self.pierce - 1
@@ -55,6 +56,7 @@ function on_message(self, message_id, message, sender)
     if self.is_destroyed then return end
 
     if message_id == hash("collision_response") or message_id == hash("trigger_response") then
+        if message.enter == false then return end
         local target_id = message.other_id or sender
         local group = message.other_group or message.group
         on_hit(self, target_id, group)

@@ -1,0 +1,165 @@
+-- upgrade_gate.script
+-- Interactive choice gates for Level 5 ("Viral Mobile Ad Shooter").
+-- Spawns in pairs (Left vs Right). Player shoots or flies through to upgrade Bob's weapon.
+-- Shooting the gate levels up the bonus (+1 -> +2 -> +3)!
+
+go.property("speed", 130.0)
+go.property("gate_type_id", 1) -- 1: bullets, 2: speed, 3: damage
+go.property("level", 1)
+
+local TYPE_MAP = {
+    [1] = "bullets",
+    [2] = "speed",
+    [3] = "damage"
+}
+
+local function get_sprite_for_type_and_level(gtype, lvl)
+    if gtype == "bullets" then
+        if lvl >= 3 then return "gate_blue_3"
+        elseif lvl == 2 then return "gate_blue_2"
+        else return "gate_blue_1" end
+    elseif gtype == "speed" then
+        if lvl >= 2 then return "gate_green_2"
+        else return "gate_green_1" end
+    elseif gtype == "damage" then
+        if lvl >= 2 then return "gate_gold_2"
+        else return "gate_gold_1" end
+    end
+    return "gate_blue_1"
+end
+
+function init(self)
+    self.is_collected = false
+    self.gate_type = TYPE_MAP[self.gate_type_id] or "bullets"
+    self.pair_mate = nil
+    self.hit_count = 0
+
+    -- Set initial visual flipbook
+    local anim = get_sprite_for_type_and_level(self.gate_type, self.level)
+    pcall(function()
+        sprite.play_flipbook("#sprite", anim)
+    end)
+
+    -- Gentle holographic float pulsation
+    go.animate("#sprite", "scale", go.PLAYBACK_LOOP_PINGPONG, vmath.vector3(1.03, 1.03, 1.0), go.EASING_INOUTSINE, 0.45)
+end
+
+function update(self, dt)
+    local pos = go.get_position()
+    pos.y = pos.y - self.speed * dt
+    go.set_position(pos)
+
+    if pos.y < -160 then
+        go.delete()
+    end
+end
+
+local function on_hit_by_cork(self)
+    if self.is_collected then return end
+
+    self.hit_count = self.hit_count + 1
+
+    -- Play cybernetic ding sound
+    pcall(function()
+        sound.play("#sound_gate_ding", { gain = 0.85, speed = 1.0 + self.hit_count * 0.08 })
+    end)
+
+    -- Level up gate when shot enough (Viral ad mechanic!)
+    local max_lvl = (self.gate_type == "bullets") and 3 or 2
+    if self.hit_count >= 2 and self.level < max_lvl then
+        self.hit_count = 0
+        self.level = self.level + 1
+        local anim = get_sprite_for_type_and_level(self.gate_type, self.level)
+        pcall(function()
+            sprite.play_flipbook("#sprite", anim)
+        end)
+    end
+
+    -- Flash & punchy scale bump
+    pcall(function()
+        go.set("#sprite", "tint", vmath.vector4(1.4, 1.4, 1.4, 1.0))
+        go.animate("#sprite", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(1.12, 1.12, 1.0), go.EASING_OUTQUAD, 0.08, 0, function()
+            pcall(function()
+                go.set("#sprite", "tint", vmath.vector4(1.0, 1.0, 1.0, 1.0))
+                go.set("#sprite", "scale", vmath.vector3(1.0, 1.0, 1.0))
+            end)
+        end)
+    end)
+end
+
+local function collect_gate(self, player_id)
+    if self.is_collected then return end
+    self.is_collected = true
+
+    -- Disable collision
+    pcall(function()
+        msg.post("#collisionobject", "disable")
+    end)
+
+    -- Play upgrade fanfare
+    pcall(function()
+        sound.play("#sound_upgrade", { gain = 1.0 })
+    end)
+
+    -- Send upgrade event to player
+    pcall(function()
+        msg.post(player_id or "/player", "apply_upgrade", {
+            type = self.gate_type,
+            level = self.level
+        })
+    end)
+
+    -- Dissolve paired gate across the road
+    if self.pair_mate then
+        pcall(function()
+            msg.post(self.pair_mate, "dissolve")
+        end)
+    end
+
+    -- Visual burst: expand and fade out
+    pcall(function()
+        go.animate("#sprite", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(1.35, 1.35, 1.0), go.EASING_OUTQUAD, 0.22)
+        go.animate("#sprite", "tint.w", go.PLAYBACK_ONCE_FORWARD, 0.0, go.EASING_OUTQUAD, 0.22, 0, function()
+            go.delete()
+        end)
+    end)
+end
+
+function on_message(self, message_id, message, sender)
+    if message_id == hash("hit_by_cork") then
+        on_hit_by_cork(self)
+        return
+    end
+
+    if message_id == hash("dissolve") then
+        if self.is_collected then return end
+        self.is_collected = true
+        pcall(function()
+            msg.post("#collisionobject", "disable")
+            go.animate("#sprite", "tint.w", go.PLAYBACK_ONCE_FORWARD, 0.0, go.EASING_OUTQUAD, 0.25, 0, function()
+                go.delete()
+            end)
+        end)
+        return
+    end
+
+    if message_id == hash("set_pair") then
+        self.pair_mate = message.pair_id
+        return
+    end
+
+    if message_id == hash("set_scroll_speed") then
+        self.speed = message.speed or self.speed
+        return
+    end
+
+    if message_id == hash("collision_response") or message_id == hash("trigger_response") then
+        if message.enter == false then return end
+        local other_group = message.other_group or message.group
+        if other_group == hash("player") then
+            collect_gate(self, message.other_id)
+        elseif other_group == hash("projectile") then
+            on_hit_by_cork(self)
+        end
+    end
+end

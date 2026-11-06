@@ -20,3 +20,15 @@ embedded_components {
   data: "prototype: \"/main/level5/pizza_enemy.go\"\n"
   ""
 }
+embedded_components {
+  id: "gate_factory"
+  type: "factory"
+  data: "prototype: \"/main/level5/upgrade_gate.go\"\n"
+  ""
+}
+embedded_components {
+  id: "barrel_factory"
+  type: "factory"
+  data: "prototype: \"/main/level5/explosive_barrel.go\"\n"
+  ""
+}
