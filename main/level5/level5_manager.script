@@ -41,6 +41,7 @@ function init(self)
     pcall(function()
         msg.post(HUD, "update_distance", { distance = 0, total = self.target_distance })
         msg.post(HUD, "update_score", { score = 0, combo = 0 })
+        msg.post(HUD, "set_player_hp", { hp = 3, max_hp = 3 })
     end)
 
     print("[Level5Manager] Bob's Memories (Urban Shooter) initialized! Distance goal: 320 m")

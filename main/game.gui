@@ -11,76 +11,317 @@ fonts {
   name: "hud"
   font: "/assets/fonts/bold_hp.font"
 }
+textures {
+  name: "main"
+  texture: "/main/main.atlas"
+}
 nodes {
   position {
     x: 360.0
-    y: 1190.0
+    y: 1200.0
   }
   size {
-    x: 1600.0
-    y: 180.0
-  }
-  color {
-    x: 0.05
-    y: 0.07
-    z: 0.1
+    x: 0.0
+    y: 0.0
   }
   type: TYPE_BOX
   id: "hud_strip"
   yanchor: YANCHOR_TOP
   inherit_alpha: true
-  alpha: 0.62
+  alpha: 0.0
 }
 nodes {
   position {
-    x: 36.0
-    y: 1190.0
-  }
-  scale {
-    x: 0.95
-    y: 0.95
+    x: 360.0
+    y: 1206.0
   }
   size {
-    x: 300.0
-    y: 60.0
+    x: 696.0
+    y: 74.0
+  }
+  type: TYPE_BOX
+  texture: "main/hud_unified_bar"
+  id: "hud_console"
+  yanchor: YANCHOR_TOP
+  pivot: PIVOT_CENTER
+  inherit_alpha: true
+  slice9 {
+    x: 26.0
+    y: 26.0
+    z: 26.0
+    w: 26.0
+  }
+}
+nodes {
+  position {
+    x: -230.0
+    y: 0.0
+  }
+  size {
+    x: 0.0
+    y: 0.0
+  }
+  type: TYPE_BOX
+  id: "hearts_container"
+  parent: "hud_console"
+  inherit_alpha: true
+}
+nodes {
+  position {
+    x: -38.0
+    y: 0.0
+  }
+  size {
+    x: 30.0
+    y: 30.0
+  }
+  type: TYPE_BOX
+  texture: "main/heart_full"
+  id: "heart_1"
+  parent: "hearts_container"
+  inherit_alpha: false
+}
+nodes {
+  position {
+    x: 0.0
+    y: 0.0
+  }
+  size {
+    x: 30.0
+    y: 30.0
+  }
+  type: TYPE_BOX
+  texture: "main/heart_full"
+  id: "heart_2"
+  parent: "hearts_container"
+  inherit_alpha: false
+}
+nodes {
+  position {
+    x: 38.0
+    y: 0.0
+  }
+  size {
+    x: 30.0
+    y: 30.0
+  }
+  type: TYPE_BOX
+  texture: "main/heart_full"
+  id: "heart_3"
+  parent: "hearts_container"
+  inherit_alpha: false
+}
+nodes {
+  position {
+    x: -290.0
+    y: 0.0
+  }
+  size {
+    x: 18.0
+    y: 18.0
+  }
+  type: TYPE_BOX
+  texture: "main/icon_star"
+  id: "score_icon"
+  parent: "hud_console"
+  inherit_alpha: false
+}
+nodes {
+  position {
+    x: -270.0
+    y: 0.0
+  }
+  scale {
+    x: 0.75
+    y: 0.75
+  }
+  size {
+    x: 160.0
+    y: 36.0
   }
   type: TYPE_TEXT
   text: "0"
   font: "hud"
   id: "score_label"
-  xanchor: XANCHOR_LEFT
-  yanchor: YANCHOR_TOP
+  parent: "hud_console"
   pivot: PIVOT_W
   inherit_alpha: true
-  shadow_alpha: 0.6
+  shadow_alpha: 0.7
 }
 nodes {
   position {
-    x: 360.0
-    y: 1190.0
-  }
-  scale {
-    x: 0.5
-    y: 0.5
+    x: -115.0
+    y: 0.0
   }
   size {
-    x: 400.0
-    y: 60.0
+    x: 2.0
+    y: 48.0
+  }
+  type: TYPE_BOX
+  texture: "main/hud_divider"
+  id: "left_divider"
+  parent: "hud_console"
+  inherit_alpha: true
+}
+nodes {
+  position {
+    x: 0.0
+    y: 0.0
+  }
+  size {
+    x: 190.0
+    y: 48.0
+  }
+  type: TYPE_BOX
+  texture: "main/combo_badge_bg"
+  id: "combo_badge"
+  parent: "hud_console"
+  pivot: PIVOT_CENTER
+  inherit_alpha: true
+  slice9 {
+    x: 18.0
+    y: 18.0
+    z: 18.0
+    w: 18.0
+  }
+  alpha: 0.0
+}
+nodes {
+  position {
+    x: 0.0
+    y: 0.0
+  }
+  scale {
+    x: 0.58
+    y: 0.58
+  }
+  size {
+    x: 200.0
+    y: 48.0
   }
   color {
-    y: 0.72
-    z: 0.35
+    x: 1.0
+    y: 0.88
+    z: 0.25
   }
   type: TYPE_TEXT
   font: "hud"
   id: "combo_label"
-  yanchor: YANCHOR_TOP
+  parent: "hud_console"
+  pivot: PIVOT_CENTER
+  inherit_alpha: true
+  shadow_alpha: 0.8
+}
+nodes {
+  position {
+    x: 115.0
+    y: 0.0
+  }
+  size {
+    x: 2.0
+    y: 48.0
+  }
+  type: TYPE_BOX
+  texture: "main/hud_divider"
+  id: "right_divider"
+  parent: "hud_console"
   inherit_alpha: true
 }
 nodes {
   position {
+    x: 135.0
+    y: 13.0
+  }
+  size {
+    x: 18.0
+    y: 18.0
+  }
+  type: TYPE_BOX
+  texture: "main/icon_flag"
+  id: "flag_icon"
+  parent: "hud_console"
+  inherit_alpha: false
+}
+nodes {
+  position {
+    x: 158.0
+    y: 13.0
+  }
+  scale {
+    x: 0.48
+    y: 0.48
+  }
+  size {
+    x: 170.0
+    y: 28.0
+  }
+  color {
+    x: 0.3
+    y: 0.95
+    z: 0.55
+  }
+  type: TYPE_TEXT
+  text: "0 / 250 M"
+  font: "hud"
+  id: "weight_display"
+  parent: "hud_console"
+  pivot: PIVOT_W
+  inherit_alpha: true
+  shadow_alpha: 0.7
+}
+nodes {
+  position {
+    x: 135.0
+    y: -14.0
+  }
+  size {
+    x: 188.0
+    y: 10.0
+  }
+  type: TYPE_BOX
+  texture: "main/hud_bar_track"
+  id: "progress_bg"
+  parent: "hud_console"
+  pivot: PIVOT_W
+  inherit_alpha: true
+  slice9 {
+    x: 5.0
+    y: 5.0
+    z: 5.0
+    w: 5.0
+  }
+}
+nodes {
+  position {
+    x: 0.0
+    y: 0.0
+  }
+  size {
+    x: 0.0
+    y: 10.0
+  }
+  type: TYPE_BOX
+  texture: "main/hud_bar_fill"
+  id: "progress_fill"
+  parent: "progress_bg"
+  pivot: PIVOT_W
+  inherit_alpha: false
+  color {
+    x: 0.3
+    y: 0.95
+    z: 0.55
+  }
+  slice9 {
+    x: 5.0
+    y: 5.0
+    z: 5.0
+    w: 5.0
+  }
+}
+nodes {
+  position {
     x: 360.0
-    y: 1060.0
+    y: 1080.0
   }
   type: TYPE_BOX
   id: "powerup_container"
@@ -147,71 +388,6 @@ nodes {
   id: "bar_fill"
   pivot: PIVOT_W
   parent: "bar_bg"
-  inherit_alpha: true
-}
-nodes {
-  position {
-    x: 684.0
-    y: 1190.0
-  }
-  scale {
-    x: 0.62
-    y: 0.62
-  }
-  size {
-    x: 400.0
-    y: 60.0
-  }
-  color {
-    x: 0.3
-    y: 0.9
-    z: 0.5
-  }
-  type: TYPE_TEXT
-  text: "0 / 250 M"
-  font: "hud"
-  id: "weight_display"
-  xanchor: XANCHOR_RIGHT
-  yanchor: YANCHOR_TOP
-  pivot: PIVOT_E
-  inherit_alpha: true
-}
-nodes {
-  position {
-    x: 360.0
-    y: 1134.0
-  }
-  size {
-    x: 648.0
-    y: 18.0
-  }
-  color {
-    x: 0.0
-    y: 0.0
-    z: 0.0
-  }
-  type: TYPE_BOX
-  id: "progress_bg"
-  yanchor: YANCHOR_TOP
-  inherit_alpha: true
-  alpha: 0.75
-}
-nodes {
-  position {
-    x: -324.0
-  }
-  size {
-    y: 18.0
-  }
-  color {
-    x: 0.3
-    y: 0.9
-    z: 0.5
-  }
-  type: TYPE_BOX
-  id: "progress_fill"
-  pivot: PIVOT_W
-  parent: "progress_bg"
   inherit_alpha: true
 }
 material: "/builtins/materials/gui.material"

@@ -47,6 +47,11 @@ function init(self)
     pcall(function()
         go.set("#toast_sprite", "tint.w", 0.0)
     end)
+
+    -- Initialize HUD health display (3 hearts)
+    pcall(function()
+        msg.post("/hud#game_gui", "set_player_hp", { hp = self.hp, max_hp = 3 })
+    end)
 end
 
 local BASE_CORK_SPEED = 1450.0
@@ -129,6 +134,40 @@ function update(self, dt)
     local speed = 25.0
     pos.x = pos.x + dx * math.min(1.0, speed * dt)
 
+    -- Smooth oval perimeter avoidance for obstacles (like the oncoming mafia car)
+    if _G.L5_CAR_OBSTACLE and _G.L5_CAR_OBSTACLE.active then
+        local cx = _G.L5_CAR_OBSTACLE.x or 360.0
+        local cy = _G.L5_CAR_OBSTACLE.y or 1040.0
+        local rx = _G.L5_CAR_OBSTACLE.rx or 90.0
+        local ry = _G.L5_CAR_OBSTACLE.ry or 145.0
+
+        local dy = pos.y - cy
+        if math.abs(dy) < ry then
+            local norm_y = dy / ry
+            local safe_half_w = rx * math.sqrt(math.max(0.0, 1.0 - norm_y * norm_y)) + 6.0
+            local min_allowed = cx - safe_half_w
+            local max_allowed = cx + safe_half_w
+
+            -- Prevent touch target_x from dragging Bob into the car interior
+            if self.target_x > min_allowed and self.target_x < max_allowed then
+                if self.target_x < cx or (self.target_x == cx and pos.x < cx) then
+                    self.target_x = min_allowed
+                else
+                    self.target_x = max_allowed
+                end
+            end
+
+            -- Smoothly slide Bob around the perimeter of the car oval
+            if pos.x > min_allowed and pos.x < max_allowed then
+                if pos.x < cx or (pos.x == cx and self.target_x <= cx) then
+                    pos.x = min_allowed
+                else
+                    pos.x = max_allowed
+                end
+            end
+        end
+    end
+
     -- Clamp to bounds
     pos.x = math.max(MIN_X, math.min(MAX_X, pos.x))
     go.set_position(pos)
@@ -193,6 +232,9 @@ local function take_player_hit(self)
     if q:find("god") then return end
 
     self.hp = self.hp - 1
+    pcall(function()
+        msg.post("/hud#game_gui", "set_player_hp", { hp = math.max(0, self.hp), max_hp = 3 })
+    end)
     if self.hp <= 0 then
         trigger_defeat(self)
     else
@@ -267,7 +309,7 @@ function on_message(self, message_id, message, sender)
 
     if message_id == hash("collision_response") or message_id == hash("trigger_response") then
         local other_group = message.other_group or message.group
-        if other_group == hash("enemy") or other_group == hash("enemy_projectile") or other_group == hash("car") or other_group == hash("hazard") or other_group == hash("tornado") then
+        if other_group == hash("enemy") or other_group == hash("enemy_projectile") or other_group == hash("hazard") or other_group == hash("tornado") then
             take_player_hit(self)
             if other_group == hash("tornado") then
                 local my_pos = go.get_position()

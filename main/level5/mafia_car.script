@@ -19,6 +19,9 @@ function init(self)
 
     -- Car engine idle rumble
     go.animate("#sprite", "scale", go.PLAYBACK_LOOP_PINGPONG, vmath.vector3(1.02, 0.99, 1.0), go.EASING_INOUTSINE, 0.08)
+
+    local pos = go.get_position()
+    _G.L5_CAR_OBSTACLE = { x = pos.x, y = pos.y, rx = 90.0, ry = 145.0, active = true }
 end
 
 function final(self)
@@ -92,11 +95,15 @@ function update(self, dt)
             pos.y = self.stop_y
             self.state = "parked"
 
-            _G.L5_CAR_OBSTACLE = { x = pos.x, y = pos.y, active = true }
             spawn_gunners(self)
         end
 
         go.set_position(pos)
+        if _G.L5_CAR_OBSTACLE then
+            _G.L5_CAR_OBSTACLE.x = pos.x
+            _G.L5_CAR_OBSTACLE.y = pos.y
+            _G.L5_CAR_OBSTACLE.active = true
+        end
 
     elseif self.state == "parked" then
         -- Stationary on the road: scrolls downwards towards Bob with the world speed
@@ -105,7 +112,9 @@ function update(self, dt)
         go.set_position(pos)
 
         if _G.L5_CAR_OBSTACLE then
+            _G.L5_CAR_OBSTACLE.x = pos.x
             _G.L5_CAR_OBSTACLE.y = pos.y
+            _G.L5_CAR_OBSTACLE.active = true
         end
 
         -- Despawn only when scrolled completely off-screen below Bob

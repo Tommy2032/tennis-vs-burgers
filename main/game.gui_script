@@ -1,5 +1,5 @@
 -- game.gui_script
--- Top HUD: Score, Combo Counter, Distance Progress Bar, and Multi-Ball Powerup Bar
+-- Pro Arcade HUD: Unified Top Console (HP | Central Combo Hub | Distance + Progress)
 
 local BAR_WIDTH          = 220.0
 local BAR_HEIGHT         = 12.0
@@ -11,77 +11,154 @@ local COLOR_FILL_WARNING = vmath.vector4(1.000, 0.420, 0.320, 1.0) -- warm warni
 local TARGET_DISTANCE = 250.0  -- must match weight_manager target_distance
 local game_mode = require "main.game_mode"
 local l1_cfg = require "main.level1.level1_config"
-
--- Top HUD strip (sizes and safe-area offset in visual_config.lua)
 local visual = require "main.visual_config"
 local L = require "main.localization"
 local gui_compat = require "main.gui_compat"
-local PROGRESS_W  = 648.0
-local PROGRESS_H  = 18.0
-local SCORE_SCALE = 0.95
-local COMBO_SCALE = 0.5
 
--- Everything sits in one strip under the safe area: row 1 score / combo / distance, row 2 progress
+local PROGRESS_W  = 188.0
+local PROGRESS_H  = 10.0
+local COMBO_SCALE = 0.58
+
 local function layout(self)
     local top = visual.DESIGN_H - visual.HUD_SAFE_TOP
-    local back_h = visual.HUD_SAFE_TOP + visual.HUD_STRIP_H
-    local strip = gui.get_node("hud_strip")
-    gui.set_position(strip, vmath.vector3(visual.DESIGN_W * 0.5, visual.DESIGN_H - back_h * 0.5, 0))
-    gui.set_size(strip, vmath.vector3(1600, back_h, 0))
-    gui.set_color(strip, visual.HUD_BACK)
-    local row1 = top - 20
-    local function set_y(node, y)
-        local p = gui.get_position(node); p.y = y; gui.set_position(node, p)
-    end
-    set_y(self.score_node, row1)
-    set_y(self.combo_node, row1)
-    set_y(self.weight_display, row1)
-    set_y(gui.get_node("progress_bg"), top - visual.HUD_STRIP_H + PROGRESS_H * 0.5 + 2)
-    set_y(self.powerup_container, top - visual.HUD_STRIP_H - 40)
-    gui.set_color(self.score_node, visual.HUD_TEXT)
-    -- The backing is mostly transparent: the outline keeps the text readable over the road
+    local console_y = top - 40.0
+
+    gui.set_position(self.hud_console, vmath.vector3(visual.DESIGN_W * 0.5, console_y, 0))
+    gui.set_position(self.powerup_container, vmath.vector3(visual.DESIGN_W * 0.5, console_y - 68.0, 0))
+
     gui.set_outline(self.score_node, visual.HUD_OUTLINE)
     gui.set_outline(self.combo_node, visual.HUD_OUTLINE)
     gui.set_outline(self.weight_display, visual.HUD_OUTLINE)
+
+    if game_mode.is_level5() or self.has_hp then
+        -- Level 5 HUD: Only HP on the left, score counter is removed
+        gui.set_enabled(self.hearts_container, true)
+        gui.set_position(self.hearts_container, vmath.vector3(-230.0, 0.0, 0))
+        gui.set_enabled(self.score_icon, false)
+        gui.set_enabled(self.score_node, false)
+    else
+        -- Level 1 HUD: No HP, score counter is centered in left section
+        gui.set_enabled(self.hearts_container, false)
+        gui.set_enabled(self.score_icon, true)
+        gui.set_enabled(self.score_node, true)
+        gui.set_position(self.score_icon, vmath.vector3(-290.0, 0.0, 0))
+        gui.set_position(self.score_node, vmath.vector3(-270.0, 0.0, 0))
+        gui.set_scale(self.score_node, vmath.vector3(0.75, 0.75, 1.0))
+    end
+end
+
+local function update_hearts(self, hp, max_hp)
+    self.has_hp = true
+    hp = math.max(0, math.min(3, hp))
+    local prev_hp = self.current_hp or hp
+    self.current_hp = hp
+    gui.set_enabled(self.hearts_container, true)
+    gui.set_position(self.hearts_container, vmath.vector3(-230.0, 0.0, 0))
+
+    -- Ensure score is completely hidden on HP mode
+    gui.set_enabled(self.score_icon, false)
+    gui.set_enabled(self.score_node, false)
+
+    for i = 1, 3 do
+        local node = self.hearts[i]
+        gui.set_enabled(node, true)
+        if i <= hp then
+            gui.play_flipbook(node, "heart_full")
+            gui.set_color(node, vmath.vector4(1, 1, 1, 1))
+            if prev_hp and prev_hp < hp then
+                gui_compat.cancel(node, gui.PROP_SCALE)
+                gui.set_scale(node, vmath.vector3(1.3, 1.3, 1.0))
+                gui.animate(node, gui.PROP_SCALE, vmath.vector3(1.0, 1.0, 1.0), gui.EASING_OUTBACK, 0.25)
+            end
+        else
+            if prev_hp and i == prev_hp and prev_hp > hp then
+                gui_compat.cancel(node, gui.PROP_SCALE)
+                gui_compat.cancel(node, gui.PROP_COLOR)
+                gui.play_flipbook(node, "heart_full")
+                gui.set_color(node, vmath.vector4(1.0, 0.2, 0.2, 1.0))
+                gui.set_scale(node, vmath.vector3(1.45, 1.45, 1.0))
+                gui.animate(node, gui.PROP_SCALE, vmath.vector3(1.0, 1.0, 1.0), gui.EASING_INQUAD, 0.22, 0, function()
+                    gui.play_flipbook(node, "heart_empty")
+                    gui.set_color(node, vmath.vector4(1, 1, 1, 0.7))
+                end)
+            else
+                gui.play_flipbook(node, "heart_empty")
+                gui.set_color(node, vmath.vector4(1, 1, 1, 0.7))
+            end
+        end
+    end
+
+    local h1 = self.hearts[1]
+    gui_compat.cancel(h1, gui.PROP_SCALE)
+    if hp == 1 then
+        gui.animate(h1, gui.PROP_SCALE, vmath.vector3(1.2, 1.2, 1.0), gui.EASING_INOUTSINE, 0.32, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+    else
+        gui.set_scale(h1, vmath.vector3(1.0, 1.0, 1.0))
+    end
 end
 
 function init(self)
-    -- Above the Level 1 opening's inset (2) and fade (3): the HUD is never dimmed (main/level1/level1_config.lua)
     gui.set_render_order(4)
+
     -- Node references
+    self.hud_console       = gui.get_node("hud_console")
+    self.hearts_container  = gui.get_node("hearts_container")
+    self.hearts = {
+        gui.get_node("heart_1"),
+        gui.get_node("heart_2"),
+        gui.get_node("heart_3")
+    }
+    self.score_icon        = gui.get_node("score_icon")
     self.score_node        = gui.get_node("score_label")
+
+    self.combo_badge       = gui.get_node("combo_badge")
     self.combo_node        = gui.get_node("combo_label")
+
+    self.flag_icon         = gui.get_node("flag_icon")
+    self.weight_display    = gui.get_node("weight_display")
+    self.progress_bg       = gui.get_node("progress_bg")
+    self.progress_fill     = gui.get_node("progress_fill")
+    self.distance_scale    = gui.get_scale(self.weight_display)
+
     self.powerup_container = gui.get_node("powerup_container")
     self.bar_bg            = gui.get_node("bar_bg")
     self.bar_fill          = gui.get_node("bar_fill")
     self.badge_text        = gui.get_node("badge_text")
-    self.weight_display    = gui.get_node("weight_display")  -- reused node, now shows distance
-    self.progress_fill     = gui.get_node("progress_fill")
-    self.distance_scale    = gui.get_scale(self.weight_display)
+
+    self.current_hp = 3
+    self.max_hp = 3
 
     -- Initial values
     gui.set_text(self.score_node, "0")
     gui.set_text(self.combo_node, "")
+    gui.set_alpha(self.combo_badge, 0.0)
+
     self.distance = 0
     self.target_dist = (game_mode.is_level1() and l1_cfg.LEVEL and l1_cfg.LEVEL.GOAL_M) or TARGET_DISTANCE
     L.subscribe()
     gui.set_text(self.weight_display, L.t("hud_distance", { distance = 0, total = math.floor(self.target_dist) }))
     gui.set_size(self.progress_fill, vmath.vector3(0, PROGRESS_H, 0))
+
     layout(self)
 
-    -- Progress bar starts green
-    gui.set_color(self.progress_fill, vmath.vector4(0.2, 1.0, 0.4, 1.0))
-    gui.set_color(self.weight_display, vmath.vector4(0.2, 1.0, 0.4, 1.0))
+    if game_mode.is_level5() then
+        self.has_hp = true
+        gui.set_enabled(self.hearts_container, true)
+        gui.set_enabled(self.score_icon, false)
+        gui.set_enabled(self.score_node, false)
+        update_hearts(self, 3, 3)
+    else
+        gui.set_enabled(self.hearts_container, false)
+    end
 
-    -- Initially hidden powerup container
+    local init_col = vmath.vector4(0.3, 0.95, 0.55, 1.0)
+    gui.set_color(self.progress_fill, init_col)
+    gui.set_color(self.weight_display, init_col)
+
     gui.set_enabled(self.powerup_container, false)
-
-    -- Timer tracking state (powerup bar)
     self.time_remaining = 0.0
     self.duration       = 8.0
     self.is_pulsing     = false
-
-    -- Distance milestone tracking (for bounce animation on every 10-metre step)
     self.last_milestone = 0
 end
 
@@ -89,7 +166,6 @@ function final(self)
     L.unsubscribe()
 end
 
--- Texts that depend on the language; the HUD re-applies them if the language changes
 local function apply_language(self)
     local total_d = self.target_dist or TARGET_DISTANCE
     gui.set_text(self.weight_display, L.t("hud_distance", { distance = self.distance or 0, total = math.floor(total_d) }))
@@ -107,7 +183,6 @@ function update(self, dt)
         local pct = math.max(0.0, math.min(1.0, self.time_remaining / self.duration))
         gui.set_size(self.bar_fill, vmath.vector3(BAR_WIDTH * pct, BAR_HEIGHT, 0))
 
-        -- Warning pulse when remaining time is low (< 2.2s)
         if self.time_remaining < 2.2 and not self.is_pulsing then
             self.is_pulsing = true
             gui.animate(self.bar_fill, gui.PROP_COLOR, COLOR_FILL_WARNING, gui.EASING_INOUTSINE, 0.2, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
@@ -129,11 +204,9 @@ function on_message(self, message_id, message, sender)
 
     elseif message_id == hash("activate_powerup") then
         gui.set_enabled(self.powerup_container, true)
-
         local new_duration = message.duration or 8.0
         local level        = message.level or 2
 
-        -- Handle stacking duration
         if message.is_stacked and self.time_remaining > 0 then
             self.time_remaining = new_duration
             self.duration       = math.max(self.duration, self.time_remaining)
@@ -145,7 +218,6 @@ function on_message(self, message_id, message, sender)
         self.is_pulsing = false
         gui_compat.cancel(self.bar_fill, gui.PROP_COLOR)
 
-        -- Dynamic theme color matching firepower tier
         local fill_color = COLOR_FILL_LIME
         if level >= 6 then
             fill_color = COLOR_FILL_EPIC
@@ -154,12 +226,10 @@ function on_message(self, message_id, message, sender)
         end
         gui.set_color(self.bar_fill, fill_color)
 
-        -- Multiplier badge text (e.g. "x2 BALLS", "x4 BALLS", "x6 BALLS")
         self.powerup_level = level
         gui.set_text(self.badge_text, L.t("hud_balls", { count = level }))
         gui.set_color(self.badge_text, fill_color)
 
-        -- Elastic pop-in animation on activation / stack refresh
         gui_compat.cancel(self.powerup_container, "scale")
         gui.set_scale(self.powerup_container, vmath.vector3(0.88, 0.88, 1.0))
         gui.animate(self.powerup_container, "scale", vmath.vector3(1.0, 1.0, 1.0), gui.EASING_OUTBACK, 0.22)
@@ -170,36 +240,58 @@ function on_message(self, message_id, message, sender)
         gui_compat.cancel(self.bar_fill, gui.PROP_COLOR)
         gui.set_enabled(self.powerup_container, false)
 
+    elseif message_id == hash("set_player_hp") or message_id == hash("update_player_hp") then
+        local hp = tonumber(message.hp) or 0
+        local max_hp = tonumber(message.max_hp) or 3
+        update_hearts(self, hp, max_hp)
+
     elseif message_id == hash("update_score") then
         local score = message.score or 0
         local combo = message.combo or 1
 
-        gui.set_text(self.score_node, tostring(score))
+        -- Only update and show score on levels where HP is not used (Level 1)
+        if not (self.has_hp or game_mode.is_level5()) then
+            gui.set_text(self.score_node, tostring(score))
+            local s_base = 0.75
+            local punch = s_base * 1.25
+            gui.animate(self.score_node, gui.PROP_SCALE, vmath.vector3(punch, punch, 1.0), gui.EASING_OUTQUAD, 0.08, 0, function()
+                gui.animate(self.score_node, gui.PROP_SCALE, vmath.vector3(s_base, s_base, 1.0), gui.EASING_OUTBACK, 0.22)
+            end)
+        end
 
-        -- Score punch bounce
-        local punch = SCORE_SCALE * 1.22
-        gui.animate(self.score_node, gui.PROP_SCALE, vmath.vector3(punch, punch, 1.0), gui.EASING_OUTQUAD, 0.08, 0, function()
-            gui.animate(self.score_node, gui.PROP_SCALE, vmath.vector3(SCORE_SCALE, SCORE_SCALE, 1.0), gui.EASING_OUTBACK, 0.22)
-        end)
-
-        -- Combo banner (inside the HUD strip, not on the playfield)
+        -- Central Combo Hub display (always active across all levels)
         self.combo = combo
         if combo > 1 then
             gui.set_text(self.combo_node, L.t("hud_combo", { count = combo }))
-            local c_punch = COMBO_SCALE * 1.35
-            gui.animate(self.combo_node, gui.PROP_SCALE, vmath.vector3(c_punch, c_punch, 1.0), gui.EASING_OUTQUAD, 0.08, 0, function()
-                gui.animate(self.combo_node, gui.PROP_SCALE, vmath.vector3(COMBO_SCALE, COMBO_SCALE, 1.0), gui.EASING_OUTBACK, 0.22)
-            end)
+            gui.set_alpha(self.combo_badge, 1.0)
+
+            -- Dynamic arcade color tier
+            local combo_color = vmath.vector4(1.0, 0.88, 0.25, 1.0) -- Gold
+            if combo >= 15 then
+                combo_color = vmath.vector4(1.0, 0.25, 0.45, 1.0)   -- Neon Crimson / Epic
+            elseif combo >= 8 then
+                combo_color = vmath.vector4(1.0, 0.60, 0.15, 1.0)   -- Flame Orange / Blaze
+            end
+            gui.set_color(self.combo_node, combo_color)
+
+            -- Elastic pop animation on combo update
+            gui_compat.cancel(self.combo_badge, gui.PROP_SCALE)
+            gui_compat.cancel(self.combo_node, gui.PROP_SCALE)
+
+            gui.set_scale(self.combo_badge, vmath.vector3(1.15, 1.15, 1.0))
+            gui.animate(self.combo_badge, gui.PROP_SCALE, vmath.vector3(1.0, 1.0, 1.0), gui.EASING_OUTBACK, 0.22)
+
+            gui.set_scale(self.combo_node, vmath.vector3(COMBO_SCALE * 1.25, COMBO_SCALE * 1.25, 1.0))
+            gui.animate(self.combo_node, gui.PROP_SCALE, vmath.vector3(COMBO_SCALE, COMBO_SCALE, 1.0), gui.EASING_OUTBACK, 0.22)
         else
             gui.set_text(self.combo_node, "")
+            gui.set_alpha(self.combo_badge, 0.0)
         end
 
     elseif message_id == hash("update_distance") then
-        -- ── Distance counter replaces the old weight display ──────────────────
-        -- weight_manager.script sends { distance = <metres, float> }
         if tonumber(message.total) then
             if message.total ~= self.target_dist then self.last_milestone = 0 end
-            self.target_dist = message.total       -- Level 1: 100 m on foot, then CAR.GOAL_M in the car
+            self.target_dist = message.total
         end
         local total_d = self.target_dist or TARGET_DISTANCE
         local d = math.max(0, tonumber(message.distance) or 0)
@@ -207,15 +299,16 @@ function on_message(self, message_id, message, sender)
         self.distance = d_int
         gui.set_text(self.weight_display, L.t("hud_distance", { distance = d_int, total = math.floor(total_d) }))
 
-        -- Color shifts from green → yellow → orange-red as player nears goal
+        -- Color shifts from mint green → gold → coral as player nears goal
         local t = math.max(0, math.min(1, d / total_d))
-        local r = math.min(1.0, t * 2.0)
-        local g = math.min(1.0, (1.0 - t) * 2.0)
-        local dist_color = vmath.vector4(r, g, 0.2, 1.0)
+        local r = math.min(1.0, 0.3 + t * 0.7)
+        local g = math.max(0.35, (1.0 - t * 0.65))
+        local b = math.max(0.2, 0.55 * (1.0 - t))
+        local dist_color = vmath.vector4(r, g, b, 1.0)
         gui.set_color(self.weight_display, dist_color)
         gui.set_color(self.progress_fill, dist_color)
 
-        -- Visual progress bar
+        -- Progress bar fill width
         local progress_width = PROGRESS_W * t
         gui.set_size(self.progress_fill, vmath.vector3(progress_width, PROGRESS_H, 0))
 
@@ -234,18 +327,15 @@ function on_message(self, message_id, message, sender)
         end
 
     elseif message_id == hash("hide_hud") then
-        gui.set_enabled(gui.get_node("hud_strip"), false)
-        gui.set_enabled(self.score_node, false)
-        gui.set_enabled(self.combo_node, false)
+        gui.set_enabled(self.hud_console, false)
         gui.set_enabled(self.powerup_container, false)
-        gui.set_enabled(self.weight_display, false)
-        gui.set_enabled(gui.get_node("progress_bg"), false)
 
     elseif message_id == hash("show_hud") then
-        gui.set_enabled(gui.get_node("hud_strip"), true)
-        gui.set_enabled(self.score_node, true)
-        gui.set_enabled(self.combo_node, true)
-        gui.set_enabled(self.weight_display, true)
-        gui.set_enabled(gui.get_node("progress_bg"), true)
+        gui.set_enabled(self.hud_console, true)
+        if self.has_hp then
+            gui.set_enabled(self.hearts_container, true)
+            gui.set_enabled(self.score_icon, false)
+            gui.set_enabled(self.score_node, false)
+        end
     end
 end

@@ -21,6 +21,36 @@ images {
   image: "/assets/icons/icon_music_off.png"
 }
 images {
+  image: "/assets/icons/heart_full.png"
+}
+images {
+  image: "/assets/icons/heart_empty.png"
+}
+images {
+  image: "/assets/icons/hud_card_bg.png"
+}
+images {
+  image: "/assets/icons/hud_bar_track.png"
+}
+images {
+  image: "/assets/icons/hud_bar_fill.png"
+}
+images {
+  image: "/assets/icons/icon_star.png"
+}
+images {
+  image: "/assets/icons/icon_flag.png"
+}
+images {
+  image: "/assets/icons/hud_unified_bar.png"
+}
+images {
+  image: "/assets/icons/combo_badge_bg.png"
+}
+images {
+  image: "/assets/icons/hud_divider.png"
+}
+images {
   image: "/assets/box.png"
 }
 images {
