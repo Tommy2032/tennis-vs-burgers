@@ -20,13 +20,13 @@ function init(self)
     end)
 
     -- Fade out death sprite
-    timer.delay(0.28, false, function()
+    timer.delay(0.42, false, function()
         pcall(function()
-            go.animate("#death_sprite", "tint.w", go.PLAYBACK_ONCE_FORWARD, 0.0, go.EASING_INQUAD, 0.14)
+            go.animate("#death_sprite", "tint.w", go.PLAYBACK_ONCE_FORWARD, 0.0, go.EASING_INQUAD, 0.18)
         end)
     end)
 
-    timer.delay(0.55, false, function()
+    timer.delay(0.65, false, function()
         go.delete()
     end)
 end
