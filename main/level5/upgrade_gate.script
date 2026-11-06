@@ -1,17 +1,24 @@
 -- upgrade_gate.script
 -- Interactive choice gates for Level 5 ("Viral Mobile Ad Shooter").
--- Spawns in pairs (Left vs Right). Player shoots or flies through to upgrade Bob's weapon.
--- Shooting the gate levels up the bonus (+1 -> +2 -> +3)!
+-- Spawns in pairs (Left vs Right). Player shoots or passes through to upgrade Bob's weapon or dodge penalties.
+-- Shooting positive gates levels up the bonus (+1 -> +2 -> +3)!
+-- Shooting negative gates weakens or completely shatters them before Bob hits them!
 
 go.property("speed", 130.0)
-go.property("gate_type_id", 1) -- 1: bullets, 2: speed, 3: damage
+go.property("gate_type_id", 1) -- 1: bullets, 2: speed, 3: damage, 4: neg_bullets, 5: neg_speed
 go.property("level", 1)
 
 local TYPE_MAP = {
     [1] = "bullets",
     [2] = "speed",
-    [3] = "damage"
+    [3] = "damage",
+    [4] = "neg_bullets",
+    [5] = "neg_speed"
 }
+
+local function is_negative_type(gtype)
+    return gtype == "neg_bullets" or gtype == "neg_speed"
+end
 
 local function get_sprite_for_type_and_level(gtype, lvl)
     if gtype == "bullets" then
@@ -24,6 +31,11 @@ local function get_sprite_for_type_and_level(gtype, lvl)
     elseif gtype == "damage" then
         if lvl >= 2 then return "gate_gold_2"
         else return "gate_gold_1" end
+    elseif gtype == "neg_bullets" then
+        if lvl >= 2 then return "gate_red_2"
+        else return "gate_red_1" end
+    elseif gtype == "neg_speed" then
+        return "gate_red_speed"
     end
     return "gate_blue_1"
 end
@@ -59,32 +71,75 @@ local function on_hit_by_cork(self)
 
     self.hit_count = self.hit_count + 1
 
-    -- Play cybernetic ding sound
-    pcall(function()
-        sound.play("#sound_gate_ding", { gain = 0.85, speed = 1.0 + self.hit_count * 0.08 })
-    end)
+    local is_neg = is_negative_type(self.gate_type)
 
-    -- Level up gate when shot enough (Viral ad mechanic!)
-    local max_lvl = (self.gate_type == "bullets") and 3 or 2
-    if self.hit_count >= 2 and self.level < max_lvl then
-        self.hit_count = 0
-        self.level = self.level + 1
-        local anim = get_sprite_for_type_and_level(self.gate_type, self.level)
+    if is_neg then
+        -- Play strike sound & flash red/white
         pcall(function()
-            sprite.play_flipbook("#sprite", anim)
+            sound.play("#sound_gate_ding", { gain = 0.75, speed = 0.7 + self.hit_count * 0.15 })
         end)
-    end
 
-    -- Flash & punchy scale bump
-    pcall(function()
-        go.set("#sprite", "tint", vmath.vector4(1.4, 1.4, 1.4, 1.0))
-        go.animate("#sprite", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(1.12, 1.12, 1.0), go.EASING_OUTQUAD, 0.08, 0, function()
-            pcall(function()
-                go.set("#sprite", "tint", vmath.vector4(1.0, 1.0, 1.0, 1.0))
-                go.set("#sprite", "scale", vmath.vector3(1.0, 1.0, 1.0))
+        pcall(function()
+            go.set("#sprite", "tint", vmath.vector4(1.8, 0.4, 0.4, 1.0))
+            go.animate("#sprite", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(1.10, 1.10, 1.0), go.EASING_OUTQUAD, 0.08, 0, function()
+                pcall(function()
+                    go.set("#sprite", "tint", vmath.vector4(1.0, 1.0, 1.0, 1.0))
+                    go.set("#sprite", "scale", vmath.vector3(1.0, 1.0, 1.0))
+                end)
             end)
         end)
-    end)
+
+        -- If Level 2 negative penalty, shooting 2 corks reduces penalty to Level 1
+        if self.gate_type == "neg_bullets" and self.level >= 2 then
+            if self.hit_count >= 2 then
+                self.hit_count = 0
+                self.level = 1
+                local anim = get_sprite_for_type_and_level(self.gate_type, self.level)
+                pcall(function()
+                    sprite.play_flipbook("#sprite", anim)
+                end)
+            end
+        else
+            -- Level 1 negative gate shatters into dust when shot 2 times!
+            if self.hit_count >= 2 then
+                self.is_collected = true
+                pcall(function()
+                    msg.post("#collisionobject", "disable")
+                    go.animate("#sprite", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(1.4, 1.4, 1.0), go.EASING_OUTQUAD, 0.20)
+                    go.animate("#sprite", "tint", go.PLAYBACK_ONCE_FORWARD, vmath.vector4(2.0, 0.2, 0.2, 0.0), go.EASING_OUTQUAD, 0.20, 0, function()
+                        go.delete()
+                    end)
+                end)
+            end
+        end
+    else
+        -- Play cybernetic ding sound
+        pcall(function()
+            sound.play("#sound_gate_ding", { gain = 0.85, speed = 1.0 + self.hit_count * 0.08 })
+        end)
+
+        -- Level up positive gate when shot enough (Viral ad mechanic!)
+        local max_lvl = (self.gate_type == "bullets") and 3 or 2
+        if self.hit_count >= 2 and self.level < max_lvl then
+            self.hit_count = 0
+            self.level = self.level + 1
+            local anim = get_sprite_for_type_and_level(self.gate_type, self.level)
+            pcall(function()
+                sprite.play_flipbook("#sprite", anim)
+            end)
+        end
+
+        -- Flash & punchy scale bump
+        pcall(function()
+            go.set("#sprite", "tint", vmath.vector4(1.4, 1.4, 1.4, 1.0))
+            go.animate("#sprite", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(1.12, 1.12, 1.0), go.EASING_OUTQUAD, 0.08, 0, function()
+                pcall(function()
+                    go.set("#sprite", "tint", vmath.vector4(1.0, 1.0, 1.0, 1.0))
+                    go.set("#sprite", "scale", vmath.vector3(1.0, 1.0, 1.0))
+                end)
+            end)
+        end)
+    end
 end
 
 local function collect_gate(self, player_id)
@@ -96,16 +151,23 @@ local function collect_gate(self, player_id)
         msg.post("#collisionobject", "disable")
     end)
 
-    -- Play upgrade fanfare
+    local is_neg = is_negative_type(self.gate_type)
+
+    -- Play fanfare or penalty sound
     pcall(function()
-        sound.play("#sound_upgrade", { gain = 1.0 })
+        if is_neg then
+            sound.play("#sound_gate_ding", { gain = 1.0, speed = 0.55 })
+        else
+            sound.play("#sound_upgrade", { gain = 1.0 })
+        end
     end)
 
-    -- Send upgrade event to player
+    -- Send upgrade / penalty event to player
     pcall(function()
         msg.post(player_id or "/player", "apply_upgrade", {
             type = self.gate_type,
-            level = self.level
+            level = self.level,
+            is_negative = is_neg
         })
     end)
 
@@ -118,8 +180,9 @@ local function collect_gate(self, player_id)
 
     -- Visual burst: expand and fade out
     pcall(function()
+        local burst_tint = is_neg and vmath.vector4(1.5, 0.2, 0.2, 0.0) or vmath.vector4(1.0, 1.0, 1.0, 0.0)
         go.animate("#sprite", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(1.35, 1.35, 1.0), go.EASING_OUTQUAD, 0.22)
-        go.animate("#sprite", "tint.w", go.PLAYBACK_ONCE_FORWARD, 0.0, go.EASING_OUTQUAD, 0.22, 0, function()
+        go.animate("#sprite", "tint", go.PLAYBACK_ONCE_FORWARD, burst_tint, go.EASING_OUTQUAD, 0.22, 0, function()
             go.delete()
         end)
     end)

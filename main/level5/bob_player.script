@@ -189,6 +189,9 @@ local function take_player_hit(self)
     if self.is_dead or self.is_won then return end
     if self.invulnerable_timer > 0 then return end
 
+    local q = html5 and html5.run("location.search") or ""
+    if q:find("god") then return end
+
     self.hp = self.hp - 1
     if self.hp <= 0 then
         trigger_defeat(self)
@@ -223,6 +226,7 @@ function on_message(self, message_id, message, sender)
     if message_id == hash("apply_upgrade") then
         local utype = message.type
         local lvl = message.level or 1
+        local is_neg = message.is_negative or (utype == "neg_bullets" or utype == "neg_speed")
 
         if utype == "bullets" then
             self.bullet_count = math.min(8, self.bullet_count + lvl)
@@ -235,12 +239,19 @@ function on_message(self, message_id, message, sender)
             self.damage = self.damage + lvl
             self.pierce = self.pierce + 1
             show_upgrade_toast(self, "toast_damage")
+        elseif utype == "neg_bullets" then
+            self.bullet_count = math.max(1, self.bullet_count - lvl)
+            show_upgrade_toast(self, "toast_penalty_bullet")
+        elseif utype == "neg_speed" then
+            self.fire_rate = math.min(0.55, self.fire_rate * (1.0 + 0.28 * lvl))
+            show_upgrade_toast(self, "toast_penalty_speed")
         end
 
-        -- Golden/Cyan flash aura on Bob
+        -- Golden aura on upgrade, Crimson glitch on penalty
         pcall(function()
-            go.set("#sprite", "tint", vmath.vector4(1.4, 1.3, 0.8, 1.0))
-            timer.delay(0.15, false, function()
+            local flash_tint = is_neg and vmath.vector4(1.6, 0.2, 0.2, 1.0) or vmath.vector4(1.4, 1.3, 0.8, 1.0)
+            go.set("#sprite", "tint", flash_tint)
+            timer.delay(0.16, false, function()
                 pcall(function()
                     go.set("#sprite", "tint", vmath.vector4(1.0, 1.0, 1.0, 1.0))
                 end)

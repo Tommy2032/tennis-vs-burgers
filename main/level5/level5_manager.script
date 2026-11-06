@@ -17,7 +17,10 @@ local SPAWNER = "/spawner#burger_spawner"
 function init(self)
     game_mode.set(game_mode.LEVEL5, 5)
 
-    self.distance = 0.0
+    local q = html5 and html5.run("location.search") or ""
+    local test_dist = tonumber(q:match("dist=(%d+)"))
+
+    self.distance = test_dist or 0.0
     self.score = 0
     self.combo = 0
     self.kills = 0

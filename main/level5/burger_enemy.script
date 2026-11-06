@@ -60,12 +60,22 @@ function init(self)
         end
     end)
 
-    -- Aggressive running wobble
-    go.set(".", "euler.z", -self.wobble_angle)
-    go.animate(".", "euler.z", go.PLAYBACK_LOOP_PINGPONG, self.wobble_angle, go.EASING_INOUTQUAD, 0.11)
+    -- Running wobble & squash (gentle & upright for Cola, energetic stomping for Burgers/Fries)
+    local w_angle = self.wobble_angle
+    local w_dur = 0.11
+    local s_scale = vmath.vector3(1.08, 0.92, 1.0)
+    local s_dur = 0.09
+    if w_angle <= 5.0 then
+        -- Upright steady cadence for sleek tall enemies like Cola Bottle
+        w_dur = 0.22
+        s_scale = vmath.vector3(1.02, 0.98, 1.0)
+        s_dur = 0.18
+    end
+    go.set(".", "euler.z", -w_angle)
+    go.animate(".", "euler.z", go.PLAYBACK_LOOP_PINGPONG, w_angle, go.EASING_INOUTQUAD, w_dur)
 
     -- Stomping squash & stretch
-    go.animate("#sprite", "scale", go.PLAYBACK_LOOP_PINGPONG, vmath.vector3(1.08, 0.92, 1.0), go.EASING_INOUTSINE, 0.09)
+    go.animate("#sprite", "scale", go.PLAYBACK_LOOP_PINGPONG, s_scale, go.EASING_INOUTSINE, s_dur)
 end
 
 function final(self)
