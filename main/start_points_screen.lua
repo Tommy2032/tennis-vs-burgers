@@ -15,14 +15,14 @@ local v4 = function(r, g, b, a) return vmath.vector4(r, g, b, a or 1) end
 local COL = {
     bg             = v4(0.06, 0.07, 0.10, 1.00), -- 100% solid opaque obsidian
     header_bar     = v4(0.09, 0.11, 0.15, 1.00),
-    title_gold     = v4(1.00, 0.84, 0.35, 1.00),
+    title_white    = v4(1.00, 1.00, 1.00, 1.00), -- pure white test menu title
     subtitle_slate = v4(0.62, 0.70, 0.82, 1.00),
 
     -- Tabs
     tab_active_lvl = v4(0.18, 0.32, 0.52, 1.00),
     tab_border_lvl = v4(0.28, 0.65, 0.98, 1.00),
-    tab_active_cut = v4(0.48, 0.28, 0.16, 1.00),
-    tab_border_cut = v4(0.98, 0.68, 0.25, 1.00),
+    tab_active_cut = v4(0.18, 0.36, 0.25, 1.00), -- elegant dark sage / muted forest
+    tab_border_cut = v4(0.48, 0.86, 0.64, 1.00), -- pale green accent
     tab_inactive   = v4(0.11, 0.13, 0.17, 0.95),
     tab_text_off   = v4(0.50, 0.55, 0.64, 0.85),
 
@@ -38,9 +38,10 @@ local COL = {
     pill_fill_lvl  = v4(0.18, 0.38, 0.60, 0.35),
     pill_text_lvl  = v4(0.45, 0.78, 1.00, 1.00),
 
-    accent_cut     = v4(0.98, 0.68, 0.25, 1.00),
-    pill_fill_cut  = v4(0.60, 0.38, 0.18, 0.35),
-    pill_text_cut  = v4(1.00, 0.78, 0.45, 1.00),
+    -- Pale Green Design for Cutscenes
+    accent_cut     = v4(0.48, 0.86, 0.64, 1.00), -- fresh pale green
+    pill_fill_cut  = v4(0.18, 0.44, 0.28, 0.40), -- soft pale green pill background
+    pill_text_cut  = v4(0.68, 0.96, 0.78, 1.00), -- light pale green pill text
 
     -- Bottom Bar
     hint_bar       = v4(0.09, 0.11, 0.15, 0.95),
@@ -95,7 +96,7 @@ function M.create()
 
     -- 2. Header Bar (Local Y = +570 -> Screen Y = 1210)
     s.header_bar = new_box(v3(0, 570, 0), v3(720, 140, 0), COL.header_bar, s.root)
-    s.title = new_text(v3(0, 595, 0), "", 1.35, COL.title_gold, s.root, "bold_hp", gui.PIVOT_CENTER)
+    s.title = new_text(v3(0, 595, 0), "", 1.35, COL.title_white, s.root, "bold_hp", gui.PIVOT_CENTER)
     s.subtitle = new_text(v3(0, 550, 0), "", 0.68, COL.subtitle_slate, s.root, "system_font", gui.PIVOT_CENTER)
 
     -- 3. Tab Switcher (Local Y = +480 -> Screen Y = 1120)
@@ -233,7 +234,7 @@ function M.refresh(s)
         gui.set_text(c.pill_text, L.t(p.tag or ""))
         L.fit(c.pill_text, 0.64, 110)
 
-        gui.set_text(c.play_text, (L.t("test_card_play") or "СТАРТ") .. " ▶")
+        gui.set_text(c.play_text, L.t("test_card_play") or "СТАРТ")
         L.fit(c.play_text, 0.72, 100)
     end
 

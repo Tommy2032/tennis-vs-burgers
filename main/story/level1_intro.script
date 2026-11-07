@@ -325,6 +325,7 @@ local WORLD = { "/camera", "/backdrop", "/ground1", "/ground2", "/ground3", "/fo
 
 local function finish(self)
     self.finished = true
+    pcall(sound.stop, "#sound_music")
     -- the screen is black: hide our world so only the gameplay shows under the GUI fade (and its camera wins)
     for _, id in ipairs(WORLD) do msg.post(id, "disable") end
     msg.post(".", "release_input_focus")
@@ -375,7 +376,12 @@ function init(self)
     self.anim = skins.anim_table(skin, atlas)
 
     layout(self)
+    pcall(sound.play, "#sound_music")
     enter(self, 1)
+end
+
+function final(self)
+    pcall(sound.stop, "#sound_music")
 end
 
 function update(self, dt)

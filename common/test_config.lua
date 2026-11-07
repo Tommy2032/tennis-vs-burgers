@@ -7,6 +7,7 @@
 --   mode = 1   -- test mode 1: mini window (360px) + dimming filter (debug only)
 --   mode = 2   -- test mode 2: window height 950px, no dimming, full story + scene test menu
 --   mode = 3   -- test mode 3: mini window (360px) like test 1, no dimming, full story + scene test menu (like test 2)
+--   mode = 4   -- test mode 4: fullscreen for smartphones (native full resolution), no dimming, test menu button active
 
 local M = {}
 
@@ -20,8 +21,10 @@ M.TEST_MODE_1 = MODE == 1 and is_debug
 M.TEST_MODE_2 = MODE == 2
 -- Mode 3: 360px window (like test 1), no dimming filter, full story + separate test menu button (like test 2)
 M.TEST_MODE_3 = MODE == 3
--- Any test mode active (1, 2 or 3)
-M.TEST_MODE = M.TEST_MODE_1 or M.TEST_MODE_2 or M.TEST_MODE_3
+-- Mode 4: fullscreen for smartphones (native display resolution), no dimming, test button remains active
+M.TEST_MODE_4 = MODE == 4
+-- Any test mode active (1, 2, 3 or 4)
+M.TEST_MODE = M.TEST_MODE_1 or M.TEST_MODE_2 or M.TEST_MODE_3 or M.TEST_MODE_4
 M.RECORD_MODE = false
 
 -- Test mode 1 window settings (360 = 1080 / 3)

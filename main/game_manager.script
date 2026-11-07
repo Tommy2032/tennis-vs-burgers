@@ -200,7 +200,11 @@ end
 
 function init(self)
     math.randomseed(os.time())
-    pcall(function() sound.play("#sound_music") end)
+    if game_mode.is_level1() and game_mode.l1_restart == "getaway" then
+        pcall(function() sound.play("#sound_music_drive") end)
+    else
+        pcall(function() sound.play("#sound_music") end)
+    end
     self.score = 0
     self.combo = 1
     self.wave = 0
@@ -301,4 +305,9 @@ function on_message(self, message_id, message, sender)
                 new_skin = self.new_skins and self.new_skins[#self.new_skins] or nil })
         end)
     end
+end
+
+function final(self)
+    pcall(function() sound.stop("#sound_music") end)
+    pcall(function() sound.stop("#sound_music_drive") end)
 end

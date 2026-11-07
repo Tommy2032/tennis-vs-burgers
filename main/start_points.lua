@@ -33,7 +33,7 @@ M.POINTS = {
       label = "start_level4",          available = true, mode = game_mode.LEVEL4, level = 4, loader = "show_level4" },
 
     -- Свободная игра
-    { id = "free_play",        category = "level", num = "★",  tag = "tag_arcade",  desc = "desc_free_play",
+    { id = "free_play",        category = "level", num = "05", tag = "tag_arcade",  desc = "desc_free_play",
       label = "start_free_play",       available = true, mode = game_mode.FREE,   level = 1, loader = "show_game" },
 
     -- ── 2. СЮЖЕТНЫЕ КАТСЦЕНЫ (CUTSCENES) ────────────────────────────────────

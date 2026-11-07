@@ -56,6 +56,7 @@ end
 function M.enter(self)
     self.cs2_t, self.cs2_done, self.inset2_done, self.engine_on, self.getaway_t = 0, false, false, false, nil
     self.cs2_shown = false
+    self.drive_bgm_switched = false
 
     if self.from_getaway then
         self.engine_on = true
@@ -157,6 +158,11 @@ function M.tick(self, k, dt)
 
     -- the getaway: lurch forward, dust, burgers thrown off
     if self.getaway_t then
+        if not self.drive_bgm_switched then
+            self.drive_bgm_switched = true
+            pcall(function() sound.stop("/game_manager#sound_music") end)
+            pcall(function() sound.play("/game_manager#sound_music_drive") end)
+        end
         self.getaway_t = self.getaway_t + dt
         local g = self.getaway_t
         self.sedan_off.y = C2.JERK_PX * ease_out(g / C2.JERK_TIME)
