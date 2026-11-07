@@ -7,7 +7,7 @@ go.property("vx", 0.0)
 go.property("pierce", 1)
 go.property("damage", 1)
 
-local TOP_Y = 1260 -- Effective combat range (can reach enemies at the top of the road)
+local TOP_Y = 880 -- Effective combat range (prevents off-screen camping, enemies close in to mid-screen)
 
 function init(self)
     self.is_destroyed = false
@@ -35,7 +35,7 @@ end
 local function on_hit(self, other_id, other_group)
     if self.is_destroyed then return end
 
-    -- Interactive upgrade gates (bonuses): shoot to level up, but cork flies straight through without being absorbed!
+    -- Interactive upgrade gates (bonuses): shoot to level up, absorbing the cork (cannot shoot through gates)
     if other_group == hash("gate") then
         local id_str = tostring(other_id)
         if self.hit_enemies[id_str] then return end
@@ -44,6 +44,8 @@ local function on_hit(self, other_id, other_group)
         pcall(function()
             msg.post(other_id, "hit_by_cork", { damage = self.damage or 1 })
         end)
+        self.is_destroyed = true
+        go.delete()
         return
     end
 

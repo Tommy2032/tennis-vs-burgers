@@ -6,6 +6,7 @@
 
 local cfg = require "main.cutscenes.cutscene4.cutscene4_config"
 local L = require "main.localization"
+local progression = require "main.progression"
 
 local COL = cfg.COLORS
 local T = cfg.TIMINGS
@@ -269,6 +270,9 @@ end
 
 function init(self)
     msg.post(".", "acquire_input_focus")
+    pcall(function()
+        progression.advance_story_checkpoint("cutscene4")
+    end)
     self.time = 0
     self.steam_timer = 0
     self.steam_frame = 0
@@ -633,6 +637,7 @@ function init(self)
 
         -- Save progress: Cutscene 4 finished
         pcall(function()
+            progression.set_cutscene4_done()
             local save_file = sys.get_save_file("scroll_to_fit", "save")
             local data = sys.load(save_file) or {}
             local p = data.progress or {}
@@ -663,6 +668,7 @@ function init(self)
         set_alpha(self.film_burn, 0)
         gui.animate(self.film_burn, "color.w", 1.0, gui.EASING_OUTQUAD, 0.35, 0, function()
             pcall(function()
+                progression.set_cutscene4_done()
                 local save_file = sys.get_save_file("scroll_to_fit", "save")
                 local data = sys.load(save_file) or {}
                 local p = data.progress or {}
@@ -692,6 +698,7 @@ function show_tbc(self)
 
     -- Save progress: Cutscene 4 finished!
     pcall(function()
+        progression.set_cutscene4_done()
         local save_file = sys.get_save_file("scroll_to_fit", "save")
         local data = sys.load(save_file) or {}
         local p = data.progress or {}

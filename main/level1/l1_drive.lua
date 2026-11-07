@@ -193,6 +193,7 @@ local function complete_level(self)
     -- The hero runs into the forest and the screen goes black: the story goes on with Level 2 (the night forest runner,
     -- main/level2/), its own proxy, which fades in from black. The Story (= Level 1) counts as the tutorial: Free Play opens here.
     progression.set_tutorial_done()
+    progression.advance_story_checkpoint("level2_forest")
     timer.delay(cfg.ENDING.FADE + CC.END_DELAY, false, function()
         sfx.release("l1_engine_loop", "drive")
         local ok = pcall(function() msg.post("controller:/loader#loader", "show_level2") end)

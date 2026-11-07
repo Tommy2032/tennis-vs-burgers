@@ -8,6 +8,7 @@
 
 local cfg = require "main.cutscenes.cutscene5.cutscene5_config"
 local L = require "main.localization"
+local progression = require "main.progression"
 
 local COL = cfg.COLORS
 local T = cfg.TIMINGS
@@ -261,6 +262,9 @@ end
 
 function init(self)
     msg.post(".", "acquire_input_focus")
+    pcall(function()
+        progression.advance_story_checkpoint("cutscene5")
+    end)
     self.time = 0
     self.shake_time = 0
     self.shake_strength = 0
@@ -775,6 +779,7 @@ function init(self)
 
         -- Save progress: Cutscene 5 completed!
         pcall(function()
+            progression.set_cutscene5_done()
             local save_file = sys.get_save_file("scroll_to_fit", "save")
             local data = sys.load(save_file) or {}
             local p = data.progress or {}
@@ -803,6 +808,7 @@ function init(self)
 
         -- Save progress: Cutscene 5 completed!
         pcall(function()
+            progression.set_cutscene5_done()
             local save_file = sys.get_save_file("scroll_to_fit", "save")
             local data = sys.load(save_file) or {}
             local p = data.progress or {}
@@ -834,6 +840,7 @@ function show_tbc(self)
 
     -- Save progress: Cutscene 5 completed!
     pcall(function()
+        progression.set_cutscene5_done()
         local save_file = sys.get_save_file("scroll_to_fit", "save")
         local data = sys.load(save_file) or {}
         local p = data.progress or {}

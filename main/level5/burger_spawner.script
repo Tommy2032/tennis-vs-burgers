@@ -123,59 +123,83 @@ local function spawn_enemy_at(self, kind, x, y, base_speed, custom_hp, custom_sc
 
     if kind == "fries" then
         factory_id = FRIES_FACTORY
-        -- French Fries: swift sprinters running down their lanes
-        spd = (base_speed or 220.0) * 1.03
-        hp_val = 1.0
+        -- French Fries: swift sprinters running down their lanes (speed scales up in late game)
+        local fries_spd_mult = (self.distance >= 180) and 1.15 or 1.03
+        spd = (base_speed or 220.0) * fries_spd_mult
+        hp_val = custom_hp or 1.0
         wobble = 14.0
         lateral = 0.0
     elseif kind == "pizza" then
         factory_id = PIZZA_FACTORY
-        -- Pizza: heavy armored tank (3 HP) with HP badge
-        spd = (base_speed or 220.0) * 0.96
-        hp_val = 3.0
+        -- Pizza: heavy armored tank scaling from 4 HP early to 10 HP mid-game and 14 HP late-game
+        spd = (base_speed or 220.0) * 0.95
+        if not custom_hp then
+            if self.distance >= 230 then
+                hp_val = 14.0
+            elseif self.distance >= 140 then
+                hp_val = 10.0
+            elseif self.distance >= 80 then
+                hp_val = 6.0
+            else
+                hp_val = 4.0
+            end
+        else
+            hp_val = custom_hp
+        end
         wobble = 8.0
         lateral = 0.0
     elseif kind == "cola" then
         factory_id = COLA_FACTORY
-        -- Soda Bottle: upright running enemy (2 HP) with calm, clear stride (no violent shaking)
+        -- Soda Bottle: upright running enemy scaling up to 5-6 HP in late game
         spd = (base_speed or 220.0) * 1.00
-        hp_val = custom_hp or 2.0
+        if not custom_hp then
+            if self.distance >= 230 then
+                hp_val = 6.0
+            elseif self.distance >= 140 then
+                hp_val = 5.0
+            elseif self.distance >= 80 then
+                hp_val = 3.0
+            else
+                hp_val = 2.0
+            end
+        else
+            hp_val = custom_hp
+        end
         wobble = 3.5
         lateral = 0.0
     elseif kind == "burger_double" then
-        -- Double Cheeseburger: heavy 2-patty tank (2 HP) with double cheddar
+        -- Double Cheeseburger: heavy 2-patty tank with double cheddar
         spd = (base_speed or 220.0) * 0.96
-        hp_val = custom_hp or 2.0
+        if not custom_hp then
+            hp_val = (self.distance >= 200) and 8.0 or ((self.distance >= 100) and 5.0 or 3.0)
+        else
+            hp_val = custom_hp
+        end
         wobble = 10.0
         sub_t = hash("double")
     elseif kind == "burger_spicy" then
         -- Spicy Fire Burger: aggressive hot paprika runner with chili horn
-        spd = (base_speed or 220.0) * 1.04
-        hp_val = custom_hp or 1.0
+        spd = (base_speed or 220.0) * 1.06
+        hp_val = custom_hp or ((self.distance >= 220) and 2.0 or 1.0)
         wobble = 14.0
         lateral = 0.0
         sub_t = hash("spicy")
     elseif kind == "burger_black" then
-        -- Charcoal Black Burger: gothic armored monster (2 HP) with glowing neon eyes
+        -- Charcoal Black Burger: gothic armored monster with glowing neon eyes
         spd = (base_speed or 220.0) * 1.00
-        hp_val = custom_hp or 2.0
+        if not custom_hp then
+            hp_val = (self.distance >= 200) and 8.0 or ((self.distance >= 100) and 5.0 or 3.0)
+        else
+            hp_val = custom_hp
+        end
         wobble = 11.0
         sub_t = hash("black")
     else
         -- Classic Burger: steady swarmer with front-facing angry eyes
         spd = (base_speed or 320.0) * 1.00
-        hp_val = custom_hp or 1.0
+        hp_val = custom_hp or ((self.distance >= 200) and 2.0 or 1.0)
         wobble = 12.0
     end
-
-    -- Progressive late-game HP scaling (Phases 5 & 6) as player stacks upgrades
-    local dist_hp_boost = 0
-    if self.distance >= 270 then
-        dist_hp_boost = 1
-    elseif self.distance >= 210 and (kind == "pizza" or kind == "burger_double" or kind == "burger_black") then
-        dist_hp_boost = 1
-    end
-    hp_val = hp_val + dist_hp_boost
 
     local pos = vmath.vector3(x, y, 0.3)
     pcall(function()
@@ -231,6 +255,34 @@ local function spawn_gate_pair(self, left_type, left_lvl, right_type, right_lvl)
             msg.post(id_left, "set_pair", { pair_id = id_right })
             msg.post(id_right, "set_pair", { pair_id = id_left })
         end)
+    end
+
+    -- Rule: "Tasty gates are always guarded by a meat-shield!"
+    -- Spawns tough bodyguards directly in front of positive buff gates (y - 95),
+    -- forcing the player to fight through heavy armor to reach and shoot the upgrade.
+    local shield_hp = (self.distance >= 210) and 12.0 or ((self.distance >= 100) and 8.0 or 4.0)
+    local shield_y = y - 95.0
+
+    if left_type <= 3 then
+        -- Left side has positive upgrade: place armored pizza shield on Lane 1 & 2
+        spawn_enemy_at(self, "pizza", lanes.center(SPAWN_LANES[1]), shield_y, self.world_speed, shield_hp)
+        if self.distance >= 100 then
+            spawn_enemy_at(self, "cola", lanes.center(SPAWN_LANES[2]), shield_y, self.world_speed, shield_hp * 0.6)
+        end
+    else
+        -- Left side is negative penalty: light decoy runner
+        spawn_enemy_at(self, "fries", lanes.center(SPAWN_LANES[1]), shield_y, self.world_speed * 1.05, 1.0)
+    end
+
+    if right_type <= 3 then
+        -- Right side has positive upgrade: place armored pizza shield on Lane 3 & 4
+        spawn_enemy_at(self, "pizza", lanes.center(SPAWN_LANES[4]), shield_y, self.world_speed, shield_hp)
+        if self.distance >= 100 then
+            spawn_enemy_at(self, "cola", lanes.center(SPAWN_LANES[3]), shield_y, self.world_speed, shield_hp * 0.6)
+        end
+    else
+        -- Right side is negative penalty: light decoy runner
+        spawn_enemy_at(self, "fries", lanes.center(SPAWN_LANES[4]), shield_y, self.world_speed * 1.05, 1.0)
     end
 end
 
@@ -335,19 +387,26 @@ local function spawn_fries_wave(self, form, base_speed)
         spawn_enemy_at(self, "fries", lanes.center(SPAWN_LANES[3]), y_base, base_speed)
         spawn_enemy_at(self, "fries", lanes.center(SPAWN_LANES[2]), y_base + 95, base_speed)
         spawn_enemy_at(self, "fries", lanes.center(SPAWN_LANES[4]), y_base + 95, base_speed)
-    else
+    elseif form == 3 then
         -- Tandem Sprinters (lanes 2 and 3) + twin flankers
         spawn_enemy_at(self, "fries", lanes.center(SPAWN_LANES[2]), y_base, base_speed)
         spawn_enemy_at(self, "fries", lanes.center(SPAWN_LANES[3]), y_base, base_speed)
         spawn_enemy_at(self, "fries", lanes.center(SPAWN_LANES[1]), y_base + 95, base_speed)
         spawn_enemy_at(self, "fries", lanes.center(SPAWN_LANES[4]), y_base + 95, base_speed)
+    else
+        -- Form 4: "Клещи картошки фри" (Pincer Attack):
+        -- Hyper-speed sprinters down the outer flanks (lanes 1 & 4) + central blockers
+        spawn_enemy_at(self, "fries", lanes.center(SPAWN_LANES[1]), y_base, base_speed * 1.15)
+        spawn_enemy_at(self, "fries", lanes.center(SPAWN_LANES[4]), y_base, base_speed * 1.15)
+        spawn_enemy_at(self, "burger_double", lanes.center(SPAWN_LANES[2]), y_base + 110, base_speed)
+        spawn_enemy_at(self, "burger", lanes.center(SPAWN_LANES[3]), y_base + 110, base_speed)
     end
 end
 
 local function spawn_pizza_wave(self, form, base_speed)
     local y_base = SPAWN_Y
     if form == 1 then
-        -- Armored Shield Wall: 3 tanky Pizzas (each 3 HP with visible [3] badges) with open lane
+        -- Armored Shield Wall: 3 tanky Pizzas with 1 open escape lane
         local open_lane = math.random(1, 4)
         for i, lane in ipairs(SPAWN_LANES) do
             if i ~= open_lane then
@@ -360,11 +419,19 @@ local function spawn_pizza_wave(self, form, base_speed)
         spawn_enemy_at(self, "pizza", lanes.center(SPAWN_LANES[3]), y_base, base_speed)
         spawn_enemy_at(self, "pizza", lanes.center(SPAWN_LANES[1]), y_base + 105, base_speed)
         spawn_enemy_at(self, "pizza", lanes.center(SPAWN_LANES[4]), y_base + 105, base_speed)
-    else
+    elseif form == 3 then
         -- Triangular Heavy Formation: 3 tanky pizzas
         spawn_enemy_at(self, "pizza", lanes.center(SPAWN_LANES[2]), y_base, base_speed)
         spawn_enemy_at(self, "pizza", lanes.center(SPAWN_LANES[1]), y_base + 95, base_speed)
         spawn_enemy_at(self, "pizza", lanes.center(SPAWN_LANES[4]), y_base + 95, base_speed)
+    else
+        -- Form 4: "ФАЛАНГА" (Phalanx Wall):
+        -- 3 Heavy Armored Pizzas in a line + 1 upright Cola tank, completely sealing the road!
+        -- Forces the player to focus fire and blast an escape corridor through the wall!
+        spawn_enemy_at(self, "pizza", lanes.center(SPAWN_LANES[1]), y_base, base_speed * 0.92)
+        spawn_enemy_at(self, "pizza", lanes.center(SPAWN_LANES[2]), y_base, base_speed * 0.92)
+        spawn_enemy_at(self, "pizza", lanes.center(SPAWN_LANES[3]), y_base, base_speed * 0.92)
+        spawn_enemy_at(self, "cola",  lanes.center(SPAWN_LANES[4]), y_base, base_speed * 0.92)
     end
 end
 
@@ -480,11 +547,11 @@ function update(self, dt)
     -- 3. Check Boss Milestones (High TTK requiring active micro-kiting)
     if self.distance >= 138 and not self.bosses[138] then
         self.bosses[138] = true
-        spawn_boss_burger(self, 100.0, 1.65)
+        spawn_boss_burger(self, 60.0, 1.65)
     end
     if self.distance >= 265 and not self.bosses[265] then
         self.bosses[265] = true
-        spawn_boss_burger(self, 240.0, 1.85)
+        spawn_boss_burger(self, 150.0, 1.85)
     end
 
     -- 4. Check Car Ambush Milestones (twice in level: 65m and 175m)
@@ -498,23 +565,23 @@ function update(self, dt)
     -- 5. Dynamic Wave Interval & Speed Scaling (High-intensity bullet-hell runner)
     local interval, base_speed
     if self.distance < 45 then
-        interval = 0.90
-        base_speed = 320.0
+        interval = 0.85
+        base_speed = 330.0
     elseif self.distance < 90 then
-        interval = 0.85
-        base_speed = 350.0
-    elseif self.distance < 145 then
-        interval = 0.80
-        base_speed = 380.0
-    elseif self.distance < 210 then
-        interval = 0.85
-        base_speed = 405.0
-    elseif self.distance < 270 then
         interval = 0.75
-        base_speed = 430.0
+        base_speed = 360.0
+    elseif self.distance < 145 then
+        interval = 0.68
+        base_speed = 390.0
+    elseif self.distance < 210 then
+        interval = 0.60
+        base_speed = 420.0
+    elseif self.distance < 270 then
+        interval = 0.52
+        base_speed = 450.0
     else
-        interval = 0.65
-        base_speed = 460.0
+        interval = 0.45
+        base_speed = 480.0
     end
 
     -- 5. Spawn tactical waves

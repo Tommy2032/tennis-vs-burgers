@@ -10,19 +10,26 @@ local HASH_SHOW = hash("show_game_over")
 local HASH_TOUCH = hash("touch")
 
 local DESIGN_H = 1280
-local FRAME_W, FRAME_H = 256, 208       -- size of the flipbook frames (assets/gameover)
-local BOX_BOTTOM, BOX_TOP = 320, 740    -- illustration box between buttons (top 292) and score (bottom ~750)
-local BOX_W, BOX_PAD = 600, 8           -- pad > idle bob amplitude (3 px)
-local SUB_MAX_W = 576                   -- subtitle width incl. side margins
-local ANIMS = { car = "go_car", pizza = "go_pizza", fries = "go_fries", burger = "go_burger" }
-local SOUNDS = { pizza = "pizza_growl", fries = "fries_victory" }
+local SUB_MAX_W = 576
 local TOP_NODES = { "title_text", "subtitle_text", "score_label_text", "score_value_text" }
 
--- Top block is anchored to the top edge, buttons to the bottom, the box takes whatever is left (<= 40% of height)
--- (root_container is anchored to the bottom; gui.get_height() is the design height, so the extra
--- height of tall screens comes from the window aspect)
+-- The pixel chase window plays 'chase' and chains itself; every 3rd loop it plays 'chase_b' (the burger trips/falls)
+local CHASE_VARIANT_EVERY = 3
+
+local function play_chase(self)
+    if not self.is_active then return end
+    self.chase_loops = (self.chase_loops or 0) + 1
+    local id = (self.chase_loops % CHASE_VARIANT_EVERY == 0) and "chase_b" or "chase"
+    pcall(function()
+        gui.play_flipbook(self.chase_screen, id, function(s)
+            if s and s.is_active then
+                play_chase(s)
+            end
+        end)
+    end)
+end
+
 local function layout(self)
-    -- insets beyond the default margins the layout was drawn with
     local lift = visual.HUD_SAFE_BOTTOM - visual.SAFE_BOTTOM_MIN
     local drop = visual.HUD_SAFE_TOP - visual.SAFE_TOP_MIN
     local root = gui.get_node("root_container")
@@ -30,22 +37,18 @@ local function layout(self)
     rp.y = lift
     gui.set_position(root, rp)
     local dy = visual.gui_extra_h() - lift - drop
-    local h = DESIGN_H + dy
     for _, id in ipairs(TOP_NODES) do
         local n = gui.get_node(id)
         local p = gui.get_position(n)
         p.y = self.top_y[id] + dy
         gui.set_position(n, p)
     end
-    local top = BOX_TOP + dy
-    local bh = math.min(top - BOX_BOTTOM, h * 0.4)
-    local box = gui.get_node("illus_box")
-    gui.set_size(box, vmath.vector3(BOX_W, bh, 0))
-    gui.set_position(box, vmath.vector3(0, (BOX_BOTTOM + top) / 2, 0))
-    -- fit the frame inside the box leaving room for the idle bob
-    local s = math.min((BOX_W - 2 * BOX_PAD) / FRAME_W, (bh - 2 * BOX_PAD) / FRAME_H)
-    gui.set_size(self.illus, vmath.vector3(FRAME_W * s, FRAME_H * s, 0))
-    self.box_h = bh
+
+    -- Center the pixel chase screen in the available card space
+    local frame = gui.get_node("chase_frame")
+    local fp = gui.get_position(frame)
+    fp.y = self.chase_base_y + dy * 0.35
+    gui.set_position(frame, fp)
 end
 
 -- Subtitle: wrap to at most 2 lines inside SUB_MAX_W, shrink the font until it fits
@@ -57,11 +60,9 @@ local function fit_subtitle_unsafe(self)
     while true do
         gui.set_scale(node, vmath.vector3(s, s, 1))
         gui.set_size(node, vmath.vector3(SUB_MAX_W / s, line_h * 2.5, 0))
-        -- resource.get_text_metrics measures one unwrapped line: the wrapped height is width / box width lines
         local m = gui_compat.node_metrics(node) or { width = 0, height = line_h }
         local lines = math.max(1, math.ceil(m.width / (SUB_MAX_W / s)))
         m = { width = m.width / lines, height = lines * line_h }
-        -- one line if it fits down to scale 0.55, else up to two (a third line would run into the score label)
         if (lines == 1) or (s <= 0.55 and lines <= 2) or s <= 0.4 then break end
         s = s - 0.05
     end
@@ -76,50 +77,7 @@ local function fit_subtitle(self)
     end
 end
 
-local function stop_illustration(self)
-    gui_compat.cancel(self.illus, gui.PROP_COLOR)
-    gui_compat.cancel(self.illus, gui.PROP_POSITION)
-    gui.set_position(self.illus, vmath.vector3(0, 0, 0))
-    gui.set_color(self.illus, vmath.vector4(1, 1, 1, 0))
-end
-
--- Calm entry (fade + 16 px slide up, ease-out), then a +-3 px idle bob. The flipbook loops on its own.
-local function start_illustration(self, cause)
-    stop_illustration(self)
-    gui.set_texture(self.illus, "gameover")
-    gui.play_flipbook(self.illus, ANIMS[cause])
-    gui.set_position(self.illus, vmath.vector3(0, -16, 0))
-    gui.animate(self.illus, gui.PROP_COLOR, vmath.vector4(1, 1, 1, 1), gui.EASING_OUTQUAD, 0.3)
-    gui.animate(self.illus, gui.PROP_POSITION, vmath.vector3(0, 0, 0), gui.EASING_OUTQUAD, 0.3, 0, function()
-        gui.set_position(self.illus, vmath.vector3(0, -3, 0))
-        gui.animate(self.illus, gui.PROP_POSITION, vmath.vector3(0, 3, 0), gui.EASING_INOUTSINE, 0.7, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
-    end)
-    if SOUNDS[cause] then sfx.play(SOUNDS[cause], { gain = 0.9 }) end
-end
-
-local function start_idle_animation(self)
-    local pos = gui.get_position(self.mascot)
-    pos.y = self.burger_base_y
-    gui.set_position(self.mascot, pos)
-    gui.set_scale(self.mascot, vmath.vector3(1.0, 1.0, 1.0))
-
-    -- Bobbing (Position Y)
-    local target_y = self.burger_base_y + 8
-    gui.animate(self.mascot, gui.PROP_POSITION, vmath.vector3(pos.x, target_y, pos.z), gui.EASING_INOUTSINE, 1.2, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
-
-    -- Breathing (Scale)
-    gui.animate(self.mascot, gui.PROP_SCALE, vmath.vector3(1.03, 0.97, 1.0), gui.EASING_INOUTSINE, 1.2, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
-end
-
--- Win mascot (cause == nil) or killer illustration inside the clipped box
-local function select_illustration(self, cause)
-    stop_illustration(self)
-    self.cause = cause
-    gui.set_enabled(self.mascot, cause == nil)
-    gui.set_enabled(self.illus_box, cause ~= nil)
-end
-
--- "New skin unlocked" plaque (Free Play death that beat a threshold): built in code, hidden until a run opens a skin
+-- "New skin unlocked" plaque
 local PLAQUE_Y = 440
 local GOLD = vmath.vector4(0.98, 0.80, 0.30, 1)
 
@@ -166,40 +124,83 @@ local function refresh_plaque(self)
     gui.set_color(p.button, worn and vmath.vector4(0.83, 0.85, 0.88, 1) or vmath.vector4(0.18, 0.80, 0.44, 1))
 end
 
--- Title, captions, value and button labels for the current mode ("over" / "win") and language
+-- Title, captions, value and button labels
 local function apply_texts(self)
     local win = self.mode == "win"
     local tutorial = win and self.tutorial
     local cause = (not win) and self.cause or nil
-    gui.set_text(self.title_text, L.t(win and (self.title_key or "win_title") or (cause and ("go_title_" .. cause) or "over_title")))
-    gui.set_text(self.subtitle_text, tutorial and L.t("tutorial_done_sub") or (cause and L.t("go_sub_" .. cause) or ""))
-    fit_subtitle(self)
-    gui.set_text(self.score_label_text, L.t(win and "win_distance" or "over_score"))
-    if self.final_value then
-        gui.set_text(self.score_value_text,
-            win and L.t("win_value", { distance = self.final_value }) or tostring(self.final_value))
+
+    if win then
+        gui.set_text(self.title_text, L.t(self.title_key or "win_title"))
+        gui.set_text(self.subtitle_text, tutorial and L.t("tutorial_done_sub") or "")
+        gui.set_text(self.score_label_text, L.t("win_distance"))
+        if self.final_value then
+            gui.set_text(self.score_value_text, L.t("win_value", { distance = self.final_value }))
+        end
+    elseif self.is_level4 then
+        -- Thematic Level 4 (Bob's Flashback) titles & contextual subtitles
+        local title_key = "go_title_l4_overrun"
+        local sub_key = "go_sub_l4_burger"
+        if cause == "car" then
+            title_key = "go_title_l4_car"
+            sub_key = "go_sub_l4_car"
+        elseif cause == "pizza" then
+            title_key = "go_title_l4_pizza"
+            sub_key = "go_sub_l4_pizza"
+        elseif cause == "firecracker" then
+            title_key = "go_title_l4_firecracker"
+            sub_key = "go_sub_l4_firecracker"
+        end
+        gui.set_text(self.title_text, L.t(title_key))
+        gui.set_text(self.subtitle_text, L.t(sub_key))
+
+        gui.set_text(self.score_label_text, L.t("over_score"))
+        if not self.is_counting then
+            gui.set_text(self.score_value_text, tostring(self.final_value or 0))
+        end
+    else
+        -- Standard Free Play / Level 1 Game Over
+        gui.set_text(self.title_text, L.t(cause and ("go_title_" .. cause) or "over_title"))
+        gui.set_text(self.subtitle_text, cause and L.t("go_sub_" .. cause) or "")
+        gui.set_text(self.score_label_text, L.t("over_score"))
+        if not self.is_counting then
+            gui.set_text(self.score_value_text, tostring(self.final_value or 0))
+        end
     end
+
+    fit_subtitle(self)
+
     gui.set_enabled(self.score_label_text, not tutorial)
     gui.set_enabled(self.score_value_text, not tutorial)
     gui.set_text(self.text_play_again, L.t(tutorial and "tutorial_btn_free" or "over_again"))
     gui.set_text(self.text_main_menu, L.t("over_menu"))
-    L.fit(self.title_text, 1.2, 640)
-    L.fit(self.score_label_text, 0.7, 600)
-    L.fit(self.text_play_again, 1.4, 310)
-    L.fit(self.text_main_menu, 1.4, 310)
+
+    L.fit(self.title_text, 1.15, 600)
+    L.fit(self.score_label_text, 0.65, 560)
+    L.fit(self.text_play_again, 0.95, 380)
+    L.fit(self.text_main_menu, 0.85, 380)
     refresh_plaque(self)
 end
 
 function init(self)
-    gui.set_render_order(5)   -- over the HUD (4), as before, now that the HUD has an explicit order
+    gui.set_render_order(5)
     L.subscribe()
+
     self.text_play_again = gui.get_node("text_play_again")
     self.text_main_menu = gui.get_node("text_main_menu")
     self.mode = "over"
     self.dark_background = gui.get_node("dark_background")
+    self.vignette_top = gui.get_node("vignette_top")
+    self.vignette_bottom = gui.get_node("vignette_bottom")
     self.root_container = gui.get_node("root_container")
-    self.mascot = gui.get_node("burger_mascot")
-    self.burger = self.mascot
+    self.panel_card = gui.get_node("panel_card")
+    self.panel_border = gui.get_node("panel_border")
+
+    self.chase_frame = gui.get_node("chase_frame")
+    self.chase_screen = gui.get_node("chase_screen")
+    self.chase_base_y = gui.get_position(self.chase_frame).y
+    self.chase_loops = 0
+
     self.subtitle_text = gui.get_node("subtitle_text")
     self.btn_play_again = gui.get_node("btn_play_again")
     self.btn_main_menu = gui.get_node("btn_main_menu")
@@ -208,30 +209,45 @@ function init(self)
     self.score_label_text = gui.get_node("score_label_text")
 
     self.is_active = false
-    self.is_burger_animating = false
+    self.is_counting = false
+    self.score_count_timer = 0
+    self.target_score = 0
+    self.is_level4 = false
+    self.distance = 0
+    self.target_distance = 320
 
-    -- Read burger position FIRST, while nodes are still enabled and readable
-    local base_pos = gui.get_position(self.burger)
-    self.burger_base_y = base_pos.y
-    self.illus_box = gui.get_node("illus_box")
-    self.illus = gui.get_node("illus")
     self.top_y = {}
     for _, id in ipairs(TOP_NODES) do
         self.top_y[id] = gui.get_position(gui.get_node(id)).y
     end
+
     local ok, err = pcall(layout, self)
     if not ok then print("[game_over] layout: " .. tostring(err)) end
-    gui.set_enabled(self.illus_box, false)
+
     local pok, perr = pcall(create_plaque, self)
     if not pok then print("[game_over] plaque: " .. tostring(perr)) end
 
-    -- Then hide everything
+    -- Initially hide everything
     gui.set_enabled(self.dark_background, false)
+    gui.set_enabled(self.vignette_top, false)
+    gui.set_enabled(self.vignette_bottom, false)
     gui.set_enabled(self.root_container, false)
 end
 
+function update(self, dt)
+    if self.is_counting then
+        self.score_count_timer = self.score_count_timer + dt
+        local t = math.min(1.0, self.score_count_timer / 0.60)
+        local cur = math.floor(t * self.target_score)
+        gui.set_text(self.score_value_text, tostring(cur))
+        if t >= 1.0 then
+            self.is_counting = false
+            gui.set_text(self.score_value_text, tostring(self.target_score))
+        end
+    end
+end
+
 function final(self)
-    stop_illustration(self)
     L.unsubscribe()
     msg.post(".", "release_input_focus")
 end
@@ -242,35 +258,64 @@ function on_message(self, message_id, message, sender)
     elseif message_id == HASH_SHOW or message_id == hash("show") then
         if self.is_active then return end
         self.is_active = true
-        
-        -- Hide the HUD by sending it a message it handles
+
         pcall(function() msg.post("/hud#game_gui", "hide_hud") end)
-        
+
         self.mode = "over"
         self.tutorial = false
         self.final_value = nil
         self.new_skin = message and message.new_skin or nil
         if self.plaque then gui.set_enabled(self.plaque.root, self.new_skin ~= nil) end
-        local cause = message and message.cause
-        if not ANIMS[cause] then cause = "burger" end
-        select_illustration(self, cause)
-        apply_texts(self)
-        gui.set_color(self.title_text, vmath.vector4(1.0, 0.2, 0.0, 1.0))
 
-        -- Parse score safely
+        self.is_level4 = (message and message.is_level4) or (game_mode.is_level4 and game_mode.is_level4()) or (game_mode.is_level5 and game_mode.is_level5())
+        self.distance = message and message.distance or 0
+        self.target_distance = message and message.target_distance or 320
+
+        local cause = message and message.cause or "burger"
+        self.cause = cause
+
+        gui.set_color(self.title_text, vmath.vector4(1.0, 0.28, 0.22, 1.0))
+
+        -- Smooth score counter roll-up
         local final_score = 0
         if message and message.score then
             final_score = math.floor(tonumber(message.score) or 0)
         end
         self.final_value = final_score
+        self.target_score = final_score
+        self.score_count_timer = 0
+        self.is_counting = (final_score > 0)
+        gui.set_text(self.score_value_text, "0")
+
         apply_texts(self)
 
         msg.post(".", "acquire_input_focus")
-        
+
         gui.set_enabled(self.dark_background, true)
+        gui.set_enabled(self.vignette_top, true)
+        gui.set_enabled(self.vignette_bottom, true)
         gui.set_enabled(self.root_container, true)
 
-        start_illustration(self, self.cause)
+        -- Entrance animations:
+        -- 1. Dark overlay fade-in
+        gui.set_color(self.dark_background, vmath.vector4(0.059, 0.047, 0.071, 0.0))
+        gui.animate(self.dark_background, gui.PROP_COLOR, vmath.vector4(0.059, 0.047, 0.071, 0.85), gui.EASING_OUTQUAD, 0.35)
+
+        -- 2. Card zoom-in
+        gui.set_scale(self.panel_card, vmath.vector3(0.92, 0.92, 1.0))
+        gui.animate(self.panel_card, gui.PROP_SCALE, vmath.vector3(1.0, 1.0, 1.0), gui.EASING_OUTQUAD, 0.35)
+
+        -- 3. Title drop with bounce (EASING_OUTBACK)
+        local cur_title_p = gui.get_position(self.title_text)
+        gui.set_position(self.title_text, vmath.vector3(cur_title_p.x, cur_title_p.y + 110, cur_title_p.z))
+        gui.animate(self.title_text, gui.PROP_POSITION, cur_title_p, gui.EASING_OUTBACK, 0.45)
+
+        -- 4. Play again button gentle idle pulse
+        gui.animate(self.btn_play_again, gui.PROP_SCALE, vmath.vector3(1.035, 1.035, 1.0), gui.EASING_INOUTSINE, 0.85, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+
+        -- 5. Start retro pixel chase animation with gentle screen breathing
+        play_chase(self)
+        gui.animate(self.chase_frame, gui.PROP_SCALE, vmath.vector3(1.015, 1.015, 1.0), gui.EASING_INOUTSINE, 1.4, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
 
     elseif message_id == hash("show_level_complete") then
         if self.is_active then return end
@@ -281,23 +326,28 @@ function on_message(self, message_id, message, sender)
         self.mode = "win"
         self.new_skin = nil
         if self.plaque then gui.set_enabled(self.plaque.root, false) end
-        select_illustration(self, nil)
         gui.set_color(self.title_text, vmath.vector4(0.2, 0.95, 0.4, 1.0))
 
-        self.title_key = message and message.title_key     -- e.g. Level 1: "l1_complete_title"
-        -- the end of the Story = the tutorial: Free Play opens, the buttons lead to it / to the menu
+        self.title_key = message and message.title_key
         self.tutorial = message and message.tutorial or false
         if self.tutorial then progression.set_tutorial_done() end
         local final_d = message and message.final_distance or 0
         self.final_value = math.floor(final_d)
+        self.target_score = self.final_value
+        self.is_counting = false
         apply_texts(self)
 
         msg.post(".", "acquire_input_focus")
 
         gui.set_enabled(self.dark_background, true)
+        gui.set_enabled(self.vignette_top, true)
+        gui.set_enabled(self.vignette_bottom, true)
         gui.set_enabled(self.root_container, true)
 
-        start_idle_animation(self)
+        gui.set_scale(self.panel_card, vmath.vector3(0.92, 0.92, 1.0))
+        gui.animate(self.panel_card, gui.PROP_SCALE, vmath.vector3(1.0, 1.0, 1.0), gui.EASING_OUTQUAD, 0.35)
+
+        play_chase(self)
     end
 end
 
@@ -305,38 +355,7 @@ function on_input(self, action_id, action)
     if not self.is_active then return false end
 
     if action_id == HASH_TOUCH and action.pressed then
-        
-        -- Burger Interactive Squash & Stretch Jump
-        if self.cause == nil and not self.is_burger_animating and gui.pick_node(self.burger, action.x, action.y) then
-            self.is_burger_animating = true
-            
-            gui_compat.cancel(self.burger, gui.PROP_POSITION)
-            gui_compat.cancel(self.burger, gui.PROP_SCALE)
-            
-            local pos = gui.get_position(self.burger)
-            pos.y = self.burger_base_y
-            gui.set_position(self.burger, pos)
-            
-            gui.animate(self.burger, gui.PROP_SCALE, vmath.vector3(1.2, 0.8, 1.0), gui.EASING_OUTQUAD, 0.1, 0, function()
-                local jump_pos = vmath.vector3(pos.x, self.burger_base_y + 150, pos.z)
-                gui.animate(self.burger, gui.PROP_POSITION, jump_pos, gui.EASING_OUTQUAD, 0.25)
-                gui.animate(self.burger, gui.PROP_SCALE, vmath.vector3(0.85, 1.15, 1.0), gui.EASING_OUTQUAD, 0.25, 0, function()
-                    local land_pos = vmath.vector3(pos.x, self.burger_base_y, pos.z)
-                    gui.animate(self.burger, gui.PROP_POSITION, land_pos, gui.EASING_INQUAD, 0.25)
-                    gui.animate(self.burger, gui.PROP_SCALE, vmath.vector3(1.0, 1.0, 1.0), gui.EASING_INQUAD, 0.25, 0, function()
-                        gui.animate(self.burger, gui.PROP_SCALE, vmath.vector3(1.3, 0.7, 1.0), gui.EASING_OUTQUAD, 0.1, 0, function()
-                            gui.animate(self.burger, gui.PROP_SCALE, vmath.vector3(1.0, 1.0, 1.0), gui.EASING_OUTQUAD, 0.1, 0, function()
-                                self.is_burger_animating = false
-                                start_idle_animation(self)
-                            end)
-                        end)
-                    end)
-                end)
-            end)
-            return true
-        end
-
-        -- "Equip" on the new-skin plaque
+        -- Equip on skin plaque
         if self.new_skin and self.plaque and gui.is_enabled(self.plaque.root)
             and gui.pick_node(self.plaque.button, action.x, action.y) then
             skins.set_selected(self.new_skin)
@@ -344,8 +363,10 @@ function on_input(self, action_id, action)
             return true
         end
 
+        -- Button Play Again with tactile spring bounce
         if gui.pick_node(self.btn_play_again, action.x, action.y) then
-            gui.animate(self.btn_play_again, gui.PROP_SCALE, vmath.vector3(0.9, 0.9, 1.0), gui.EASING_OUTQUAD, 0.08, 0, function()
+            gui_compat.cancel(self.btn_play_again, gui.PROP_SCALE)
+            gui.animate(self.btn_play_again, gui.PROP_SCALE, vmath.vector3(0.92, 0.92, 1.0), gui.EASING_OUTQUAD, 0.08, 0, function()
                 gui.animate(self.btn_play_again, gui.PROP_SCALE, vmath.vector3(1.0, 1.0, 1.0), gui.EASING_OUTQUAD, 0.08, 0, function()
                     self.is_active = false
                     msg.post(".", "release_input_focus")
@@ -355,14 +376,14 @@ function on_input(self, action_id, action)
                         if not ok then pcall(function() msg.post("main:/loader", "show_level4") end) end
                         return
                     elseif self.tutorial then
-                        game_mode.set(game_mode.FREE)   -- "Free Play" of the tutorial-complete screen
+                        game_mode.set(game_mode.FREE)
                     elseif game_mode.is_level1() and self.mode == "over" then
                         if self.cause == "car" then
                             game_mode.l1_restart = "getaway"
                             game_mode.l1_crashes = (game_mode.l1_crashes or 0) + 1
                         else
                             game_mode.l1_restart = true
-                            game_mode.l1_crashes = 0            -- a loss on foot: the drive's crashes in a row start over
+                            game_mode.l1_crashes = 0
                         end
                         game_mode.l1_attempt = game_mode.l1_attempt + 1
                     end
@@ -373,8 +394,10 @@ function on_input(self, action_id, action)
             return true
         end
 
+        -- Button Main Menu with tactile spring bounce
         if gui.pick_node(self.btn_main_menu, action.x, action.y) then
-            gui.animate(self.btn_main_menu, gui.PROP_SCALE, vmath.vector3(0.9, 0.9, 1.0), gui.EASING_OUTQUAD, 0.08, 0, function()
+            gui_compat.cancel(self.btn_main_menu, gui.PROP_SCALE)
+            gui.animate(self.btn_main_menu, gui.PROP_SCALE, vmath.vector3(0.92, 0.92, 1.0), gui.EASING_OUTQUAD, 0.08, 0, function()
                 gui.animate(self.btn_main_menu, gui.PROP_SCALE, vmath.vector3(1.0, 1.0, 1.0), gui.EASING_OUTQUAD, 0.08, 0, function()
                     self.is_active = false
                     msg.post(".", "release_input_focus")

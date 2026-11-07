@@ -16,6 +16,9 @@ local SPAWNER = "/spawner#burger_spawner"
 
 function init(self)
     game_mode.set(game_mode.LEVEL4, 4)
+    pcall(function()
+        progression.advance_story_checkpoint("level4_flashback")
+    end)
 
     local q = html5 and html5.run("location.search") or ""
     local test_dist = tonumber(q:match("dist=(%d+)"))
@@ -127,12 +130,16 @@ function on_message(self, message_id, message, sender)
         pcall(function() sound.stop("#sound_rock_metal") end)
         pcall(function() sound.stop("#sound_rain") end)
 
+        local defeat_cause = message and message.cause or "burger"
+
         timer.delay(0.6, false, function()
             pcall(function()
                 msg.post(GAMEOVER, "show_game_over", {
-                    cause = "burger",
+                    cause = defeat_cause,
                     distance = self.distance,
-                    score = self.score
+                    target_distance = self.target_distance,
+                    score = self.score,
+                    is_level4 = true
                 })
             end)
         end)

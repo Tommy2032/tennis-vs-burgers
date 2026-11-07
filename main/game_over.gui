@@ -2,14 +2,32 @@ script: "/main/game_over.gui_script"
 fonts { name: "system_font" font: "/assets/fonts/ui_text.font" }
 fonts { name: "bold_hp" font: "/assets/fonts/bold_hp.font" }
 textures { name: "main" texture: "/main/main.atlas" }
-textures { name: "gameover" texture: "/main/gameover.atlas" }
+textures { name: "mchase" texture: "/main/menu/menu_chase.atlas" }
 background_color { x: 0.0 y: 0.0 z: 0.0 w: 0.0 }
 nodes {
   position { x: 360.0 y: 640.0 z: 0.0 }
   size { x: 720.0 y: 1280.0 z: 0.0 }
-  color { x: 0.05 y: 0.05 z: 0.05 w: 1.0 }
+  color { x: 0.059 y: 0.047 z: 0.071 w: 0.85 }
   type: TYPE_BOX
   id: "dark_background"
+  adjust_mode: ADJUST_MODE_STRETCH
+  inherit_alpha: false
+}
+nodes {
+  position { x: 360.0 y: 1180.0 z: 0.0 }
+  size { x: 720.0 y: 200.0 z: 0.0 }
+  color { x: 0.02 y: 0.01 z: 0.03 w: 0.6 }
+  type: TYPE_BOX
+  id: "vignette_top"
+  adjust_mode: ADJUST_MODE_STRETCH
+  inherit_alpha: false
+}
+nodes {
+  position { x: 360.0 y: 100.0 z: 0.0 }
+  size { x: 720.0 y: 200.0 z: 0.0 }
+  color { x: 0.02 y: 0.01 z: 0.03 w: 0.6 }
+  type: TYPE_BOX
+  id: "vignette_bottom"
   adjust_mode: ADJUST_MODE_STRETCH
   inherit_alpha: false
 }
@@ -24,12 +42,43 @@ nodes {
   color { x: 1.0 y: 1.0 z: 1.0 w: 1.0 }
 }
 nodes {
-  position { x: 0.0 y: 1050.0 z: 0.0 }
-  size { x: 400.0 y: 60.0 z: 0.0 }
-  scale { x: 1.2 y: 1.2 z: 1.0 }
-  color { x: 1.0 y: 0.2 z: 0.0 w: 1.0 }
-  outline { x: 1.0 y: 0.2 z: 0.0 w: 1.0 }
-  shadow { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
+  position { x: 0.0 y: 590.0 z: 0.0 }
+  size { x: 640.0 y: 920.0 z: 0.0 }
+  color { x: 0.075 y: 0.065 z: 0.10 w: 0.95 }
+  type: TYPE_BOX
+  texture: "main/hud_unified_bar"
+  id: "panel_card"
+  parent: "root_container"
+  inherit_alpha: true
+  slice9 {
+    x: 26.0
+    y: 26.0
+    z: 26.0
+    w: 26.0
+  }
+}
+nodes {
+  position { x: 0.0 y: 0.0 z: 0.0 }
+  size { x: 636.0 y: 916.0 z: 0.0 }
+  color { x: 0.78 y: 0.62 z: 0.32 w: 0.35 }
+  type: TYPE_BOX
+  texture: "main/hud_unified_bar"
+  id: "panel_border"
+  parent: "panel_card"
+  inherit_alpha: true
+  slice9 {
+    x: 26.0
+    y: 26.0
+    z: 26.0
+    w: 26.0
+  }
+}
+nodes {
+  position { x: 0.0 y: 1045.0 z: 0.0 }
+  size { x: 580.0 y: 60.0 z: 0.0 }
+  scale { x: 1.15 y: 1.15 z: 1.0 }
+  color { x: 1.0 y: 0.28 z: 0.22 w: 1.0 }
+  shadow { x: 0.0 y: 0.0 z: 0.0 w: 0.8 }
   type: TYPE_TEXT
   text: "GAME OVER"
   font: "bold_hp"
@@ -38,11 +87,11 @@ nodes {
   inherit_alpha: true
 }
 nodes {
-  position { x: 0.0 y: 968.0 z: 0.0 }
-  size { x: 720.0 y: 40.0 z: 0.0 }
-  scale { x: 0.8 y: 0.8 z: 1.0 }
-  color { x: 1.0 y: 0.9 z: 0.6 w: 1.0 }
-  outline { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
+  position { x: 0.0 y: 970.0 z: 0.0 }
+  size { x: 560.0 y: 50.0 z: 0.0 }
+  scale { x: 0.75 y: 0.75 z: 1.0 }
+  color { x: 0.88 y: 0.90 z: 0.96 w: 1.0 }
+  shadow { x: 0.0 y: 0.0 z: 0.0 w: 0.7 }
   type: TYPE_TEXT
   text: ""
   line_break: true
@@ -52,12 +101,11 @@ nodes {
   inherit_alpha: true
 }
 nodes {
-  position { x: 0.0 y: 900.0 z: 0.0 }
-  size { x: 300.0 y: 40.0 z: 0.0 }
-  scale { x: 0.7 y: 0.7 z: 1.0 }
-  color { x: 1.0 y: 1.0 z: 1.0 w: 1.0 }
-  outline { x: 1.0 y: 1.0 z: 1.0 w: 1.0 }
-  shadow { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
+  position { x: 0.0 y: 885.0 z: 0.0 }
+  size { x: 400.0 y: 30.0 z: 0.0 }
+  scale { x: 0.68 y: 0.68 z: 1.0 }
+  color { x: 1.0 y: 0.85 z: 0.35 w: 1.0 }
+  shadow { x: 0.0 y: 0.0 z: 0.0 w: 0.8 }
   type: TYPE_TEXT
   text: "FINAL SCORE"
   font: "bold_hp"
@@ -66,12 +114,11 @@ nodes {
   inherit_alpha: true
 }
 nodes {
-  position { x: 0.0 y: 800.0 z: 0.0 }
-  size { x: 300.0 y: 80.0 z: 0.0 }
-  scale { x: 1.5 y: 1.5 z: 1.0 }
-  color { x: 1.0 y: 0.6 z: 0.0 w: 1.0 }
-  outline { x: 1.0 y: 0.6 z: 0.0 w: 1.0 }
-  shadow { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
+  position { x: 0.0 y: 825.0 z: 0.0 }
+  size { x: 400.0 y: 60.0 z: 0.0 }
+  scale { x: 1.4 y: 1.4 z: 1.0 }
+  color { x: 1.0 y: 0.72 z: 0.20 w: 1.0 }
+  shadow { x: 0.0 y: 0.0 z: 0.0 w: 0.8 }
   type: TYPE_TEXT
   text: "0"
   font: "bold_hp"
@@ -80,75 +127,108 @@ nodes {
   inherit_alpha: true
 }
 nodes {
-  position { x: 0.0 y: 500.0 z: 0.0 }
-  size { x: 250.0 y: 250.0 z: 0.0 }
+  position { x: 0.0 y: 545.0 z: 0.0 }
+  size { x: 496.0 y: 286.0 z: 0.0 }
+  color { x: 0.045 y: 0.038 z: 0.065 w: 1.0 }
   type: TYPE_BOX
-  texture: "main/burger_anim_1"
-  id: "burger_mascot"
+  texture: "main/hud_unified_bar"
+  id: "chase_frame"
   parent: "root_container"
   inherit_alpha: true
-}
-nodes {
-  position { x: 0.0 y: 530.0 z: 0.0 }
-  size { x: 600.0 y: 420.0 z: 0.0 }
-  type: TYPE_BOX
-  id: "illus_box"
-  parent: "root_container"
-  inherit_alpha: true
-  clipping_mode: CLIPPING_MODE_STENCIL
-  clipping_visible: false
-  clipping_inverted: false
+  slice9 {
+    x: 26.0
+    y: 26.0
+    z: 26.0
+    w: 26.0
+  }
 }
 nodes {
   position { x: 0.0 y: 0.0 z: 0.0 }
-  size { x: 256.0 y: 208.0 z: 0.0 }
+  size { x: 494.0 y: 284.0 z: 0.0 }
+  color { x: 0.75 y: 0.58 z: 0.28 w: 0.4 }
   type: TYPE_BOX
-  texture: "gameover/go_burger"
-  id: "illus"
-  parent: "illus_box"
+  texture: "main/hud_unified_bar"
+  id: "chase_border"
+  parent: "chase_frame"
   inherit_alpha: true
+  slice9 {
+    x: 26.0
+    y: 26.0
+    z: 26.0
+    w: 26.0
+  }
 }
 nodes {
-  position { x: 0.0 y: 250.0 z: 0.0 }
-  size { x: 340.0 y: 84.0 z: 0.0 }
-  color { x: 0.18 y: 0.80 z: 0.44 w: 1.0 }
+  position { x: 0.0 y: 0.0 z: 0.0 }
+  size { x: 480.0 y: 270.0 z: 0.0 }
   type: TYPE_BOX
+  texture: "mchase/chase"
+  id: "chase_screen"
+  parent: "chase_frame"
+  inherit_alpha: false
+  material: "pixel"
+}
+nodes {
+  position { x: 0.0 y: 255.0 z: 0.0 }
+  size { x: 420.0 y: 84.0 z: 0.0 }
+  color { x: 0.16 y: 0.78 z: 0.42 w: 1.0 }
+  type: TYPE_BOX
+  texture: "main/hud_unified_bar"
   id: "btn_play_again"
   parent: "root_container"
   inherit_alpha: true
+  slice9 {
+    x: 26.0
+    y: 26.0
+    z: 26.0
+    w: 26.0
+  }
 }
 nodes {
   position { x: 0.0 y: 0.0 z: 0.0 }
-  size { x: 200.0 y: 60.0 z: 0.0 }
-  scale { x: 1.4 y: 1.4 z: 1.0 }
+  size { x: 380.0 y: 50.0 z: 0.0 }
+  scale { x: 0.95 y: 0.95 z: 1.0 }
   color { x: 1.0 y: 1.0 z: 1.0 w: 1.0 }
+  shadow { x: 0.0 y: 0.0 z: 0.0 w: 0.6 }
   type: TYPE_TEXT
   text: "PLAY AGAIN"
-  font: "system_font"
+  font: "bold_hp"
   id: "text_play_again"
   parent: "btn_play_again"
   inherit_alpha: true
 }
 nodes {
-  position { x: 0.0 y: 100.0 z: 0.0 }
-  size { x: 340.0 y: 84.0 z: 0.0 }
-  color { x: 0.20 y: 0.28 z: 0.37 w: 1.0 }
+  position { x: 0.0 y: 155.0 z: 0.0 }
+  size { x: 420.0 y: 74.0 z: 0.0 }
+  color { x: 0.16 y: 0.19 z: 0.26 w: 0.95 }
   type: TYPE_BOX
+  texture: "main/hud_unified_bar"
   id: "btn_main_menu"
   parent: "root_container"
   inherit_alpha: true
+  slice9 {
+    x: 26.0
+    y: 26.0
+    z: 26.0
+    w: 26.0
+  }
 }
 nodes {
   position { x: 0.0 y: 0.0 z: 0.0 }
-  size { x: 200.0 y: 60.0 z: 0.0 }
-  scale { x: 1.4 y: 1.4 z: 1.0 }
-  color { x: 1.0 y: 1.0 z: 1.0 w: 1.0 }
+  size { x: 380.0 y: 50.0 z: 0.0 }
+  scale { x: 0.85 y: 0.85 z: 1.0 }
+  color { x: 0.88 y: 0.90 z: 0.94 w: 1.0 }
+  shadow { x: 0.0 y: 0.0 z: 0.0 w: 0.6 }
   type: TYPE_TEXT
   text: "MAIN MENU"
-  font: "system_font"
+  font: "bold_hp"
   id: "text_main_menu"
   parent: "btn_main_menu"
   inherit_alpha: true
 }
 material: "/builtins/materials/gui.material"
 adjust_reference: ADJUST_REFERENCE_PARENT
+materials {
+  name: "pixel"
+  material: "/main/menu/menu_pixel.material"
+}

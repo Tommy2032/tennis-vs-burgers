@@ -1836,6 +1836,9 @@ end
 
 -- ── lifecycle ────────────────────────────────────────────────────────────────────────────────────────────────────────
 function init(self)
+    pcall(function()
+        require("main.progression").advance_story_checkpoint("level2_forest")
+    end)
     msg.post(".", "acquire_input_focus")
     msg.post("@render:", "l2_mode", { on = true })
     local ww, wh = window.get_size()

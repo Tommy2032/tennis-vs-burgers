@@ -16,6 +16,7 @@ M.DEFAULTS = {
     cutscene5_done    = false,   -- Cutscene 5: Bob's flashback finished
     level4_done       = false,   -- Level 4: Bob's memories (flashback runner + shooter) finished
     level5_done       = false,   -- Alias for level4_done
+    story_checkpoint  = "level1_escape", -- Current story milestone checkpoint for seamless resume
 }
 
 -- Other save keys (not inside `progress`) that the test menu's "Reset progress" wipes. The language is kept.

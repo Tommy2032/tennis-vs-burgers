@@ -46,15 +46,62 @@ function M.set_tutorial_done() set_field("tutorial_done", true) end
 function M.is_onboarding_done() return get_field("onboarding_done") end
 function M.set_onboarding_done() set_field("onboarding_done", true) end
 function M.is_level2_cabin_done() return get_field("level2_cabin_done") end
-function M.set_level2_cabin_done() set_field("level2_cabin_done", true) end
+function M.set_level2_cabin_done()
+    set_field("level2_cabin_done", true)
+    M.advance_story_checkpoint("cutscene4")
+end
 function M.is_cutscene4_done() return get_field("cutscene4_done") end
-function M.set_cutscene4_done() set_field("cutscene4_done", true) end
+function M.set_cutscene4_done()
+    set_field("cutscene4_done", true)
+    M.advance_story_checkpoint("cutscene5")
+end
 function M.is_cutscene5_done() return get_field("cutscene5_done") end
-function M.set_cutscene5_done() set_field("cutscene5_done", true) end
+function M.set_cutscene5_done()
+    set_field("cutscene5_done", true)
+    M.advance_story_checkpoint("level4_flashback")
+end
 function M.is_level4_done() return get_field("level4_done") or get_field("level5_done") end
-function M.set_level4_done() set_field("level4_done", true); set_field("level5_done", true) end
+function M.set_level4_done()
+    set_field("level4_done", true)
+    set_field("level5_done", true)
+    M.advance_story_checkpoint("completed")
+end
 function M.is_level5_done() return M.is_level4_done() end
 function M.set_level5_done() M.set_level4_done() end
+
+local CHECKPOINT_RANKS = {
+    ["level1_escape"]    = 1,
+    ["level1_drive"]     = 2,
+    ["level2_forest"]    = 3,
+    ["level2_cabin"]     = 4,
+    ["cutscene4"]        = 5,
+    ["cutscene5"]        = 6,
+    ["level4_flashback"] = 7,
+    ["completed"]        = 8,
+}
+
+function M.get_story_checkpoint()
+    return get_field("story_checkpoint") or "level1_escape"
+end
+
+function M.set_story_checkpoint(cp)
+    set_field("story_checkpoint", cp)
+end
+
+function M.advance_story_checkpoint(cp)
+    local cur = M.get_story_checkpoint()
+    local cur_rank = CHECKPOINT_RANKS[cur] or 1
+    local new_rank = CHECKPOINT_RANKS[cp] or 1
+    if new_rank >= cur_rank then
+        M.set_story_checkpoint(cp)
+    end
+end
+
+function M.has_story_progress()
+    local cp = M.get_story_checkpoint()
+    return cp ~= "level1_escape" and cp ~= "completed"
+end
+
 function M.best_distance() return get_field("free_best_m") end
 
 -- Record needed for a skin in metres, nil for skins that are open from the start

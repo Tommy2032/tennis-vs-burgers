@@ -52,7 +52,8 @@ local function apply_language(self)
         gui.set_text(node, L.t(key))
         if base_scale then L.fit(node, base_scale, max_w) end
     end
-    set("story_text", "menu_story", 1.3, 280)
+    local story_key = progression.has_story_progress() and "menu_continue" or "menu_story"
+    set("story_text", story_key, 1.3, 280)
     set("free_text", "menu_free_play", 1.2, 230)   -- leaves room for the padlock on the left
     set("shop_text", "menu_shop", 1.25, 270)
     if test_cfg.TEST_MODE then
@@ -317,13 +318,33 @@ local function handle_button_click(self, button_id)
         end
 
     elseif button_id == "story_button" then
-        -- Story = the tutorial, one continuous flow: cutscene 1 (if due) -> Level 1 (main/level1/: opening, the run,
-        -- the car, cutscene 2, the drive, the hero runs into the forest) -> Level 2 (the forest runner)
-        game_mode.set(game_mode.LEVEL1, 1)
-        if intro_cfg.ENABLED and (intro_cfg.ALWAYS_ON_PLAY or not intro_state.is_seen()) then
-            start_intro(self, false, true)
+        local cp = progression.get_story_checkpoint()
+        if cp == "level4_flashback" then
+            game_mode.set(game_mode.LEVEL4, 4)
+            fade_to_loader(self, "show_level4", {})
+        elseif cp == "cutscene5" then
+            fade_to_loader(self, "show_cutscene5", {})
+        elseif cp == "cutscene4" then
+            fade_to_loader(self, "show_cutscene4", {})
+        elseif cp == "level2_cabin" then
+            fade_to_loader(self, "show_level2_cabin", {})
+        elseif cp == "level2_forest" then
+            game_mode.set(game_mode.LEVEL2, 2)
+            fade_to_loader(self, "show_level2", {})
+        elseif cp == "level1_drive" then
+            game_mode.set(game_mode.LEVEL1, 1)
+            game_mode.l1_restart = "getaway"
+            fade_to_loader(self, "show_level1", { from = "getaway" })
         else
-            fade_to_loader(self, "show_level1", {})
+            -- Story = from beginning (Level 1 trunk escape)
+            progression.set_story_checkpoint("level1_escape")
+            game_mode.set(game_mode.LEVEL1, 1)
+            game_mode.l1_restart = false
+            if intro_cfg.ENABLED and (intro_cfg.ALWAYS_ON_PLAY or not intro_state.is_seen()) then
+                start_intro(self, false, true)
+            else
+                fade_to_loader(self, "show_level1", {})
+            end
         end
 
     elseif button_id == "free_button" then

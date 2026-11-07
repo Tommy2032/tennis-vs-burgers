@@ -18,9 +18,9 @@ local function update_badge(self)
             go.set("#badge_sprite", "tint.w", 0.0)
         else
             go.set("#badge_sprite", "tint.w", 1.0)
-            if self.hp >= 10 then
+            if self.hp >= 4 then
                 sprite.play_flipbook("#badge_sprite", "badge_hp_boss")
-            elseif self.hp >= 3 then
+            elseif self.hp == 3 then
                 sprite.play_flipbook("#badge_sprite", "badge_hp_3")
             elseif self.hp == 2 then
                 sprite.play_flipbook("#badge_sprite", "badge_hp_2")
@@ -127,8 +127,8 @@ local function take_damage(self, amount)
             end)
         end)
         local pos = go.get_position()
-        local knockback = (self.hp > 8) and 2.5 or 20.0
-        pos.y = pos.y + knockback
+        local knockback = (self.hp >= 30) and 1.5 or (self.hp >= 6 and 4.5 or 8.0)
+        pos.y = math.min(1360.0, pos.y + knockback)
         go.set_position(pos)
     end
 end

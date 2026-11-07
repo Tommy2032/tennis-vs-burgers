@@ -54,6 +54,9 @@ local function sparks(self, x, y)
 end
 
 function M.enter(self)
+    pcall(function()
+        require("main.progression").advance_story_checkpoint("level1_drive")
+    end)
     self.cs2_t, self.cs2_done, self.inset2_done, self.engine_on, self.getaway_t = 0, false, false, false, nil
     self.cs2_shown = false
     self.drive_bgm_switched = false
