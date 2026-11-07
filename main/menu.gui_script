@@ -259,6 +259,7 @@ end
 local function fade_to_loader(self, message_id, message)
     if self.leaving then return end
     self.leaving = true
+    pcall(function() sound.stop("/sfx#music_jazz") end)
     local fade = gui.new_box_node(vmath.vector3(360, 640, 0), vmath.vector3(720 * 3, 1280 * 3, 0))
     gui.set_color(fade, vmath.vector4(0, 0, 0, 0))
     gui.animate(fade, "color.w", 1, gui.EASING_INOUTQUAD, intro_cfg.T.menu_fade_out, 0, function()
@@ -410,6 +411,11 @@ function init(self)
     apply_free_state(self)
     setup_idle_animations(self)
 
+    -- Play calm jazz lounge BGM loop in the main menu
+    pcall(function()
+        sound.play("/sfx#music_jazz", { gain = 0.65 })
+    end)
+
     -- shimmer probe: a hidden child of the container, 100 gui units to the right, to learn the gui -> window scale
     self.probe = gui.new_box_node(vmath.vector3(100, 0, 0), vmath.vector3(1, 1, 0))
     gui.set_color(self.probe, vmath.vector4(0, 0, 0, 0))
@@ -434,6 +440,7 @@ function init(self)
 end
 
 function final(self)
+    pcall(function() sound.stop("/sfx#music_jazz") end)
     if self.onb_timer then timer.cancel(self.onb_timer) end
     msg.post("@render:", "set_saturation", { value = 1 })   -- never leave the next screen grey
     L.unsubscribe()

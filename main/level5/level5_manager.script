@@ -32,9 +32,10 @@ function init(self)
         msg.post("@render:", "set_saturation", { value = 0.35 })
     end)
 
-    -- 2. Play Ambient Rain Audio Loop
+    -- 2. Play Driving Rock-Metal BGM Loop & Subtle Rain Ambience
     pcall(function()
-        sound.play("#sound_rain")
+        sound.play("#sound_rock_metal", { gain = 0.85 })
+        sound.play("#sound_rain", { gain = 0.25 })
     end)
 
     -- 3. Initial HUD update
@@ -69,6 +70,8 @@ local function trigger_level_complete(self)
     -- Notify player & spawner
     pcall(function() msg.post("/player", "level_complete") end)
     pcall(function() msg.post(SPAWNER, "stop_spawning") end)
+    pcall(function() sound.stop("#sound_rock_metal") end)
+    pcall(function() sound.stop("#sound_rain") end)
 
     -- Show Level Complete UI
     pcall(function()
@@ -121,6 +124,8 @@ function on_message(self, message_id, message, sender)
         self.is_paused = true
         stop_world_scroll()
         pcall(function() msg.post(SPAWNER, "stop_spawning") end)
+        pcall(function() sound.stop("#sound_rock_metal") end)
+        pcall(function() sound.stop("#sound_rain") end)
 
         timer.delay(0.6, false, function()
             pcall(function()
@@ -141,6 +146,7 @@ function final(self)
         msg.post("@render:", "set_saturation", { value = 1.0 })
     end)
     pcall(function()
+        sound.stop("#sound_rock_metal")
         sound.stop("#sound_rain")
     end)
 end
