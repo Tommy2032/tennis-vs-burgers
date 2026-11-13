@@ -13,6 +13,18 @@ local DESIGN_H = 1280
 local SUB_MAX_W = 576
 local TOP_NODES = { "title_text", "subtitle_text", "score_label_text", "score_value_text" }
 
+local function safe_set_color(node, col)
+    if node then gui.set_color(node, col) end
+end
+
+local function safe_set_text(node, txt)
+    if node then gui.set_text(node, txt or "") end
+end
+
+local function safe_set_enabled(node, on)
+    if node then gui.set_enabled(node, on == true) end
+end
+
 local function set_gui_rot(node, deg)
     if not node then return end
     pcall(function()
@@ -31,36 +43,44 @@ end
 local CHASE_VARIANT_EVERY = 3
 
 local function play_chase(self)
-    if not self.is_active then return end
+    if not self or not self.is_active then return end
     self.chase_loops = (self.chase_loops or 0) + 1
     local id = (self.chase_loops % CHASE_VARIANT_EVERY == 0) and "chase_b" or "chase"
     pcall(function()
-        gui.play_flipbook(self.chase_screen, id, function(s)
-            if s and s.is_active then
-                play_chase(s)
-            end
-        end)
+        if self.chase_screen then
+            gui.play_flipbook(self.chase_screen, id, function(s)
+                if s and s.is_active then
+                    play_chase(s)
+                end
+            end)
+        end
     end)
 end
 
 local function layout(self)
     local lift = visual.HUD_SAFE_BOTTOM - visual.SAFE_BOTTOM_MIN
     local drop = visual.HUD_SAFE_TOP - visual.SAFE_TOP_MIN
-    local root = gui.get_node("root_container")
-    local rp = gui.get_position(root)
-    rp.y = lift
-    gui.set_position(root, rp)
+    local ok, root = pcall(gui.get_node, "root_container")
+    if ok and root then
+        local rp = gui.get_position(root)
+        rp.y = lift
+        gui.set_position(root, rp)
+    end
     local dy = visual.gui_extra_h() - lift - drop
-    for _, id in ipairs(TOP_NODES) do
-        local n = gui.get_node(id)
-        local p = gui.get_position(n)
-        p.y = self.top_y[id] + dy
-        gui.set_position(n, p)
+    if self and self.top_y then
+        for _, id in ipairs(TOP_NODES) do
+            local nok, n = pcall(gui.get_node, id)
+            if nok and n and self.top_y[id] then
+                local p = gui.get_position(n)
+                p.y = self.top_y[id] + dy
+                gui.set_position(n, p)
+            end
+        end
     end
 
     -- Keep the action stack centered and evenly spaced on every phone aspect ratio.
     -- Buttons are children of root_container, so these coordinates remain in design pixels.
-    if self.btn_main_menu and self.btn_play_again then
+    if self and self.btn_main_menu and self.btn_play_again then
         local button_gap = 18
         local bottom = math.max(92, lift + 28)
         local p = gui.get_position(self.btn_main_menu)
@@ -74,10 +94,13 @@ local function layout(self)
     end
 
     -- Center the pixel chase screen in the available card space
-    local frame = gui.get_node("chase_frame")
-    local fp = gui.get_position(frame)
-    fp.y = self.chase_base_y + dy * 0.35
-    gui.set_position(frame, fp)
+    local fok, frame = pcall(gui.get_node, "chase_frame")
+    if fok and frame then
+        local fp = gui.get_position(frame)
+        local base_y = (self and self.chase_base_y) or fp.y
+        fp.y = base_y + dy * 0.35
+        gui.set_position(frame, fp)
+    end
 end
 
 -- Subtitle: wrap to at most 2 lines inside SUB_MAX_W, shrink the font until it fits
@@ -158,84 +181,94 @@ local function apply_visual_mode(self)
     local lm = self.level_mode or "free"
     local is_l5 = (lm == "l5_defeat" or lm == "l4_flashback")
 
-    gui.set_enabled(self.grp_free, lm == "free")
-    gui.set_enabled(self.grp_l1_escape, lm == "l1_escape")
-    gui.set_enabled(self.grp_l1_drive, lm == "l1_drive")
-    gui.set_enabled(self.grp_l4_bob, false)
+    safe_set_enabled(self.grp_free, lm == "free")
+    safe_set_enabled(self.grp_l1_escape, lm == "l1_escape")
+    safe_set_enabled(self.grp_l1_drive, lm == "l1_drive")
+    safe_set_enabled(self.grp_l4_bob, false)
     if self.grp_l5_defeat then
-        gui.set_enabled(self.grp_l5_defeat, is_l5)
+        safe_set_enabled(self.grp_l5_defeat, is_l5)
     end
 
-    gui_compat.cancel(self.chase_frame, gui.PROP_SCALE)
-    gui_compat.cancel(self.l1_car_hazard, gui.PROP_COLOR)
-    gui_compat.cancel(self.l1_car_body, gui.PROP_SCALE)
-    gui_compat.cancel(self.l4_bob, gui.PROP_SCALE)
+    if self.chase_frame then gui_compat.cancel(self.chase_frame, gui.PROP_SCALE) end
+    if self.l1_car_hazard then gui_compat.cancel(self.l1_car_hazard, gui.PROP_COLOR) end
+    if self.l1_car_body then gui_compat.cancel(self.l1_car_body, gui.PROP_SCALE) end
+    if self.l4_bob then gui_compat.cancel(self.l4_bob, gui.PROP_SCALE) end
     if self.l5_defeat_headlights then
         gui_compat.cancel(self.l5_defeat_headlights, gui.PROP_COLOR)
     end
 
     if lm == "free" then
         -- Classic arcade gold/bronze theme
-        gui.set_color(self.panel_card, vmath.vector4(0.075, 0.065, 0.10, 0.95))
-        gui.set_color(self.chase_frame, vmath.vector4(0.045, 0.038, 0.065, 1.0))
-        gui.set_color(self.panel_border, vmath.vector4(0.85, 0.65, 0.25, 0.85))
-        gui.set_color(self.chase_border, vmath.vector4(0.75, 0.58, 0.28, 0.40))
-        gui.set_color(self.btn_play_again, vmath.vector4(0.16, 0.78, 0.42, 1.0))
-        gui.set_color(self.title_text, self.mode == "win" and vmath.vector4(0.2, 0.95, 0.4, 1.0) or vmath.vector4(1.0, 0.28, 0.22, 1.0))
+        safe_set_color(self.panel_card, vmath.vector4(0.075, 0.065, 0.10, 0.95))
+        safe_set_color(self.chase_frame, vmath.vector4(0.045, 0.038, 0.065, 1.0))
+        safe_set_color(self.panel_border, vmath.vector4(0.85, 0.65, 0.25, 0.85))
+        safe_set_color(self.chase_border, vmath.vector4(0.75, 0.58, 0.28, 0.40))
+        safe_set_color(self.btn_play_again, vmath.vector4(0.16, 0.78, 0.42, 1.0))
+        safe_set_color(self.title_text, self.mode == "win" and vmath.vector4(0.2, 0.95, 0.4, 1.0) or vmath.vector4(1.0, 0.28, 0.22, 1.0))
 
         play_chase(self)
-        gui.animate(self.chase_frame, gui.PROP_SCALE, vmath.vector3(1.015, 1.015, 1.0), gui.EASING_INOUTSINE, 1.4, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+        if self.chase_frame then
+            gui.animate(self.chase_frame, gui.PROP_SCALE, vmath.vector3(1.015, 1.015, 1.0), gui.EASING_INOUTSINE, 1.4, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+        end
 
     elseif lm == "l1_escape" then
         -- Rainy dark alley teal theme — hero backdrop seamless into #080D14
-        gui.set_color(self.panel_card, vmath.vector4(0.031, 0.051, 0.078, 0.98))
-        gui.set_color(self.panel_border, vmath.vector4(0.14, 0.28, 0.35, 0.65))
+        safe_set_color(self.panel_card, vmath.vector4(0.031, 0.051, 0.078, 0.98))
+        safe_set_color(self.panel_border, vmath.vector4(0.14, 0.28, 0.35, 0.65))
 
         -- Frame matches card background so illustration sits cleanly
-        gui.set_color(self.chase_frame, vmath.vector4(0.031, 0.051, 0.078, 1.0))
-        gui.set_color(self.chase_border, vmath.vector4(0, 0, 0, 0))
+        safe_set_color(self.chase_frame, vmath.vector4(0.031, 0.051, 0.078, 1.0))
+        safe_set_color(self.chase_border, vmath.vector4(0, 0, 0, 0))
 
-        gui.set_color(self.btn_play_again, vmath.vector4(0.18, 0.65, 0.72, 1.0))
-        gui.set_color(self.title_text, vmath.vector4(0.95, 0.35, 0.30, 1.0))
+        safe_set_color(self.btn_play_again, vmath.vector4(0.18, 0.65, 0.72, 1.0))
+        safe_set_color(self.title_text, vmath.vector4(0.95, 0.35, 0.30, 1.0))
 
         -- Vignette overlay softly blends edges into #080D14
-        gui.set_color(self.l1_escape_vignette, vmath.vector4(1.0, 1.0, 1.0, 1.0))
+        safe_set_color(self.l1_escape_vignette, vmath.vector4(1.0, 1.0, 1.0, 1.0))
 
         -- Gentle idle breathing pulse on the hero frame
-        gui.set_scale(self.chase_frame, vmath.vector3(1.0, 1.0, 1.0))
-        gui.animate(self.chase_frame, gui.PROP_SCALE, vmath.vector3(1.012, 1.012, 1.0), gui.EASING_INOUTSINE, 2.2, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+        if self.chase_frame then
+            gui.set_scale(self.chase_frame, vmath.vector3(1.0, 1.0, 1.0))
+            gui.animate(self.chase_frame, gui.PROP_SCALE, vmath.vector3(1.012, 1.012, 1.0), gui.EASING_INOUTSINE, 2.2, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+        end
 
     elseif lm == "l1_drive" then
         -- Crashed highway warning red/amber theme
-        gui.set_color(self.panel_card, vmath.vector4(0.075, 0.065, 0.10, 0.95))
-        gui.set_color(self.chase_frame, vmath.vector4(0.07, 0.06, 0.07, 1.0))
-        gui.set_color(self.panel_border, vmath.vector4(0.91, 0.30, 0.24, 0.95))
-        gui.set_color(self.chase_border, vmath.vector4(0.85, 0.25, 0.18, 0.65))
-        gui.set_color(self.btn_play_again, vmath.vector4(0.95, 0.45, 0.15, 1.0))
-        gui.set_color(self.title_text, vmath.vector4(1.0, 0.32, 0.20, 1.0))
+        safe_set_color(self.panel_card, vmath.vector4(0.075, 0.065, 0.10, 0.95))
+        safe_set_color(self.chase_frame, vmath.vector4(0.07, 0.06, 0.07, 1.0))
+        safe_set_color(self.panel_border, vmath.vector4(0.91, 0.30, 0.24, 0.95))
+        safe_set_color(self.chase_border, vmath.vector4(0.85, 0.25, 0.18, 0.65))
+        safe_set_color(self.btn_play_again, vmath.vector4(0.95, 0.45, 0.15, 1.0))
+        safe_set_color(self.title_text, vmath.vector4(1.0, 0.32, 0.20, 1.0))
 
-        pcall(function() gui.play_flipbook(self.l1_car_hazard, "l1_car_hazard") end)
-        gui.animate(self.l1_car_hazard, gui.PROP_COLOR, vmath.vector4(1.0, 0.25, 0.15, 0.2), gui.EASING_INOUTSINE, 0.32, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
-        gui.animate(self.l1_car_body, gui.PROP_SCALE, vmath.vector3(1.015, 0.985, 1.0), gui.EASING_INOUTSINE, 0.4, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+        if self.l1_car_hazard then
+            pcall(function() gui.play_flipbook(self.l1_car_hazard, "l1_car_hazard") end)
+            gui.animate(self.l1_car_hazard, gui.PROP_COLOR, vmath.vector4(1.0, 0.25, 0.15, 0.2), gui.EASING_INOUTSINE, 0.32, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+        end
+        if self.l1_car_body then
+            gui.animate(self.l1_car_body, gui.PROP_SCALE, vmath.vector3(1.015, 0.985, 1.0), gui.EASING_INOUTSINE, 0.4, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+        end
 
     elseif lm == "l5_defeat" or lm == "l4_flashback" then
         -- Noir mafia night road: dark navy card, red-amber borders
-        gui.set_color(self.panel_card, vmath.vector4(0.035, 0.045, 0.08, 0.96))
-        gui.set_color(self.chase_frame, vmath.vector4(0.025, 0.035, 0.065, 1.0))
-        gui.set_color(self.panel_border, vmath.vector4(0.85, 0.40, 0.15, 0.75))
-        gui.set_color(self.chase_border, vmath.vector4(0.95, 0.45, 0.18, 0.85))
-        gui.set_color(self.btn_play_again, vmath.vector4(0.88, 0.38, 0.18, 1.0))
-        gui.set_color(self.title_text, vmath.vector4(1.0, 0.40, 0.25, 1.0))
+        safe_set_color(self.panel_card, vmath.vector4(0.035, 0.045, 0.08, 0.96))
+        safe_set_color(self.chase_frame, vmath.vector4(0.025, 0.035, 0.065, 1.0))
+        safe_set_color(self.panel_border, vmath.vector4(0.85, 0.40, 0.15, 0.75))
+        safe_set_color(self.chase_border, vmath.vector4(0.95, 0.45, 0.18, 0.85))
+        safe_set_color(self.btn_play_again, vmath.vector4(0.88, 0.38, 0.18, 1.0))
+        safe_set_color(self.title_text, vmath.vector4(1.0, 0.40, 0.25, 1.0))
 
         -- Pulsing headlights overlay
         if self.l5_defeat_headlights then
-            gui.set_color(self.l5_defeat_headlights, vmath.vector4(1.0, 1.0, 1.0, 0.35))
+            safe_set_color(self.l5_defeat_headlights, vmath.vector4(1.0, 1.0, 1.0, 0.35))
             gui.animate(self.l5_defeat_headlights, "color.w", 0.90, gui.EASING_INOUTSINE, 1.1, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
         end
 
         -- Subtle cinematic breathing on frame
-        gui.set_scale(self.chase_frame, vmath.vector3(1.0, 1.0, 1.0))
-        gui.animate(self.chase_frame, gui.PROP_SCALE, vmath.vector3(1.012, 1.012, 1.0), gui.EASING_INOUTSINE, 2.0, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+        if self.chase_frame then
+            gui.set_scale(self.chase_frame, vmath.vector3(1.0, 1.0, 1.0))
+            gui.animate(self.chase_frame, gui.PROP_SCALE, vmath.vector3(1.012, 1.012, 1.0), gui.EASING_INOUTSINE, 2.0, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+        end
     end
 end
 
@@ -246,13 +279,13 @@ local function apply_texts(self)
     local cause = (not win) and self.cause or nil
 
     if win then
-        gui.set_text(self.title_text, L.t(self.title_key or "win_title"))
-        gui.set_text(self.subtitle_text, tutorial and L.t("tutorial_done_sub") or "")
-        gui.set_text(self.score_label_text, L.t("win_distance"))
+        safe_set_text(self.title_text, L.t(self.title_key or "win_title"))
+        safe_set_text(self.subtitle_text, tutorial and L.t("tutorial_done_sub") or "")
+        safe_set_text(self.score_label_text, L.t("win_distance"))
         if self.final_value then
-            gui.set_text(self.score_value_text, L.t("win_value", { distance = self.final_value }))
+            safe_set_text(self.score_value_text, L.t("win_value", { distance = self.final_value }))
         end
-        gui.set_text(self.text_play_again, L.t(tutorial and "tutorial_btn_free" or "over_again"))
+        safe_set_text(self.text_play_again, L.t(tutorial and "tutorial_btn_free" or "over_again"))
     elseif self.level_mode == "l5_defeat" or self.level_mode == "l4_flashback" then
         local title_key = "go_title_l4_overrun"
         local sub_key = "go_sub_l4_burger"
@@ -266,51 +299,51 @@ local function apply_texts(self)
             title_key = "go_title_l4_firecracker"
             sub_key = "go_sub_l4_firecracker"
         end
-        gui.set_text(self.title_text, L.t(title_key))
-        gui.set_text(self.subtitle_text, L.t(sub_key))
-        gui.set_text(self.score_label_text, L.t("go_dist_label_l4"))
+        safe_set_text(self.title_text, L.t(title_key))
+        safe_set_text(self.subtitle_text, L.t(sub_key))
+        safe_set_text(self.score_label_text, L.t("go_dist_label_l4"))
         local target_d = self.target_distance or 320
         if not self.is_counting then
-            gui.set_text(self.score_value_text, L.t("win_value", { distance = string.format("%d / %d", math.floor(self.distance or 0), target_d) }))
+            safe_set_text(self.score_value_text, L.t("win_value", { distance = string.format("%d / %d", math.floor(self.distance or 0), target_d) }))
         end
-        gui.set_text(self.text_play_again, L.t("go_btn_l4"))
+        safe_set_text(self.text_play_again, L.t("go_btn_l4"))
     elseif self.level_mode == "l1_drive" then
-        gui.set_text(self.title_text, L.t("go_title_l1_drive"))
-        gui.set_text(self.subtitle_text, L.t("go_sub_l1_drive"))
-        gui.set_text(self.score_label_text, L.t("go_dist_label_drive"))
+        safe_set_text(self.title_text, L.t("go_title_l1_drive"))
+        safe_set_text(self.subtitle_text, L.t("go_sub_l1_drive"))
+        safe_set_text(self.score_label_text, L.t("go_dist_label_drive"))
         if not self.is_counting then
-            gui.set_text(self.score_value_text, L.t("win_value", { distance = string.format("%d / 400", math.min(400, math.floor(self.distance or 0))) }))
+            safe_set_text(self.score_value_text, L.t("win_value", { distance = string.format("%d / 400", math.min(400, math.floor(self.distance or 0))) }))
         end
-        gui.set_text(self.text_play_again, L.t("go_btn_l1_drive"))
+        safe_set_text(self.text_play_again, L.t("go_btn_l1_drive"))
     elseif self.level_mode == "l1_escape" then
-        gui.set_text(self.title_text, L.t("go_title_l1_escape"))
-        gui.set_text(self.subtitle_text, L.t("go_sub_l1_escape"))
-        gui.set_text(self.score_label_text, L.t("go_dist_label_escape"))
+        safe_set_text(self.title_text, L.t("go_title_l1_escape"))
+        safe_set_text(self.subtitle_text, L.t("go_sub_l1_escape"))
+        safe_set_text(self.score_label_text, L.t("go_dist_label_escape"))
         if not self.is_counting then
-            gui.set_text(self.score_value_text, L.t("win_value", { distance = string.format("%d / 100", math.min(100, math.floor(self.distance or 0))) }))
+            safe_set_text(self.score_value_text, L.t("win_value", { distance = string.format("%d / 100", math.min(100, math.floor(self.distance or 0))) }))
         end
-        gui.set_text(self.text_play_again, L.t("go_btn_l1_escape"))
+        safe_set_text(self.text_play_again, L.t("go_btn_l1_escape"))
     else
         -- Standard Free Play Game Over
-        gui.set_text(self.title_text, L.t(cause and ("go_title_" .. cause) or "over_title"))
-        gui.set_text(self.subtitle_text, cause and L.t("go_sub_" .. cause) or "")
-        gui.set_text(self.score_label_text, L.t("over_score"))
+        safe_set_text(self.title_text, L.t(cause and ("go_title_" .. cause) or "over_title"))
+        safe_set_text(self.subtitle_text, cause and L.t("go_sub_" .. cause) or "")
+        safe_set_text(self.score_label_text, L.t("over_score"))
         if not self.is_counting then
-            gui.set_text(self.score_value_text, tostring(self.final_value or 0))
+            safe_set_text(self.score_value_text, tostring(self.final_value or 0))
         end
-        gui.set_text(self.text_play_again, L.t("over_again"))
+        safe_set_text(self.text_play_again, L.t("over_again"))
     end
 
     fit_subtitle(self)
 
-    gui.set_enabled(self.score_label_text, not tutorial)
-    gui.set_enabled(self.score_value_text, not tutorial)
-    gui.set_text(self.text_main_menu, L.t("over_menu"))
+    safe_set_enabled(self.score_label_text, not tutorial)
+    safe_set_enabled(self.score_value_text, not tutorial)
+    safe_set_text(self.text_main_menu, L.t("over_menu"))
 
-    L.fit(self.title_text, 1.15, 600)
-    L.fit(self.score_label_text, 0.65, 560)
-    L.fit(self.text_play_again, 0.95, 380)
-    L.fit(self.text_main_menu, 0.85, 380)
+    if self.title_text then L.fit(self.title_text, 1.15, 600) end
+    if self.score_label_text then L.fit(self.score_label_text, 0.65, 560) end
+    if self.text_play_again then L.fit(self.text_play_again, 0.95, 380) end
+    if self.text_main_menu then L.fit(self.text_main_menu, 0.85, 380) end
     refresh_plaque(self)
 end
 
@@ -318,58 +351,69 @@ function init(self)
     gui.set_render_order(5)
     L.subscribe()
 
-    self.text_play_again = gui.get_node("text_play_again")
-    self.text_main_menu = gui.get_node("text_main_menu")
+    local function get(id)
+        local ok, n = pcall(gui.get_node, id)
+        return ok and n or nil
+    end
+
+    self.top_y = {}
+    for _, id in ipairs(TOP_NODES) do
+        local n = get(id)
+        if n then
+            self.top_y[id] = gui.get_position(n).y
+        end
+    end
+
+    self.text_play_again = get("text_play_again")
+    self.text_main_menu = get("text_main_menu")
     self.mode = "over"
     self.level_mode = "free"
-    self.dark_background = gui.get_node("dark_background")
-    self.vignette_top = gui.get_node("vignette_top")
-    self.vignette_bottom = gui.get_node("vignette_bottom")
-    self.root_container = gui.get_node("root_container")
-    self.panel_card = gui.get_node("panel_card")
-    self.panel_border = gui.get_node("panel_border")
+    self.dark_background = get("dark_background")
+    self.vignette_top = get("vignette_top")
+    self.vignette_bottom = get("vignette_bottom")
+    self.root_container = get("root_container")
+    self.panel_card = get("panel_card")
+    self.panel_border = get("panel_border")
 
-    self.chase_frame = gui.get_node("chase_frame")
-    self.chase_border = gui.get_node("chase_border")
-    self.chase_screen = gui.get_node("chase_screen")
-    self.chase_base_y = gui.get_position(self.chase_frame).y
+    self.chase_frame = get("chase_frame")
+    self.chase_border = get("chase_border")
+    self.chase_screen = get("chase_screen")
+    self.chase_base_y = self.chase_frame and gui.get_position(self.chase_frame).y or 545
     self.chase_loops = 0
 
-    self.grp_free = gui.get_node("grp_free")
-    self.grp_l1_escape = gui.get_node("grp_l1_escape")
-    self.l1_escape_bg = gui.get_node("l1_escape_bg")
-    self.l1_escape_vignette = gui.get_node("l1_escape_vignette")
+    self.grp_free = get("grp_free")
+    self.grp_l1_escape = get("grp_l1_escape")
+    self.l1_escape_bg = get("l1_escape_bg")
+    self.l1_escape_vignette = get("l1_escape_vignette")
 
-    self.grp_l1_drive = gui.get_node("grp_l1_drive")
-    self.l1_drive_skid = gui.get_node("l1_drive_skid")
-    self.l1_car_shadow = gui.get_node("l1_car_shadow")
-    self.l1_car_body = gui.get_node("l1_car_body")
-    self.l1_car_wheel = gui.get_node("l1_car_wheel")
-    self.l1_car_hazard = gui.get_node("l1_car_hazard")
+    self.grp_l1_drive = get("grp_l1_drive")
+    self.l1_drive_skid = get("l1_drive_skid")
+    self.l1_car_shadow = get("l1_car_shadow")
+    self.l1_car_body = get("l1_car_body")
+    self.l1_car_wheel = get("l1_car_wheel")
+    self.l1_car_hazard = get("l1_car_hazard")
 
-    self.grp_l4_bob = gui.get_node("grp_l4_bob")
-    self.l4_bob = gui.get_node("l4_bob")
-    self.l4_enemy = gui.get_node("l4_enemy")
-    self.l4_barrel = gui.get_node("l4_barrel")
+    self.grp_l4_bob = get("grp_l4_bob")
+    self.l4_bob = get("l4_bob")
+    self.l4_enemy = get("l4_enemy")
+    self.l4_barrel = get("l4_barrel")
 
-    pcall(function()
-        self.grp_l5_defeat = gui.get_node("grp_l5_defeat")
-        self.l5_defeat_bg = gui.get_node("l5_defeat_bg")
-        self.l5_defeat_headlights = gui.get_node("l5_defeat_headlights")
-    end)
+    self.grp_l5_defeat = get("grp_l5_defeat")
+    self.l5_defeat_bg = get("l5_defeat_bg")
+    self.l5_defeat_headlights = get("l5_defeat_headlights")
 
-    self.subtitle_text = gui.get_node("subtitle_text")
-    self.btn_play_again = gui.get_node("btn_play_again")
-    self.btn_main_menu = gui.get_node("btn_main_menu")
-    self.score_value_text = gui.get_node("score_value_text")
-    self.title_text = gui.get_node("title_text")
-    self.score_label_text = gui.get_node("score_label_text")
+    self.subtitle_text = get("subtitle_text")
+    self.btn_play_again = get("btn_play_again")
+    self.btn_main_menu = get("btn_main_menu")
+    self.score_value_text = get("score_value_text")
+    self.title_text = get("title_text")
+    self.score_label_text = get("score_label_text")
 
     -- Initially hide everything immediately so nothing lingers on startup
-    gui.set_enabled(self.dark_background, false)
-    gui.set_enabled(self.vignette_top, false)
-    gui.set_enabled(self.vignette_bottom, false)
-    gui.set_enabled(self.root_container, false)
+    safe_set_enabled(self.dark_background, false)
+    safe_set_enabled(self.vignette_top, false)
+    safe_set_enabled(self.vignette_bottom, false)
+    safe_set_enabled(self.root_container, false)
 
     -- Safe rotations for L1 drive mode sprites
     set_gui_rot(self.l1_car_body, -14)
@@ -385,14 +429,6 @@ function init(self)
     self.is_level4 = false
     self.distance = 0
     self.target_distance = 320
-
-    self.top_y = {}
-    for _, id in ipairs(TOP_NODES) do
-        local ok, n = pcall(gui.get_node, id)
-        if ok and n then
-            self.top_y[id] = gui.get_position(n).y
-        end
-    end
 
     -- layout() needs the captured baseline positions above. Calling it before
     -- self.top_y is populated aborts GUI initialization and prevents every
