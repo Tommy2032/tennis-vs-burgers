@@ -227,7 +227,7 @@ local function trigger_defeat(self)
             msg.post("/level5_manager#level5_manager", "player_defeated", { cause = cause })
         end)
         pcall(function()
-            msg.post("/game_over#game_over", "show_game_over", {
+            msg.post("main:/game_over#game_over", "show_game_over", {
                 cause = cause,
                 distance = 0,
                 target_distance = 320,

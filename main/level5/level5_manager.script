@@ -11,7 +11,9 @@ go.property("target_distance", 320.0)
 local BASE_RUN_SPEED = 4.005  -- 1.5x character forward run speed (was 2.67: 80s to reach 320m)
 local BASE_WORLD_SPEED = 172.5 -- 1.5x crisp road scrolling speed (was 115.0)
 local HUD = "/hud#game_gui"
-local GAMEOVER = "/game_over#game_over"
+-- Level 4 runs through a collection proxy; the shared GUI lives in the main
+-- collection, so use an explicit collection URL instead of a proxy-local URL.
+local GAMEOVER = "main:/game_over#game_over"
 local SPAWNER = "/spawner#burger_spawner"
 
 function init(self)
