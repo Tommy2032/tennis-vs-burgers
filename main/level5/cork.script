@@ -35,7 +35,9 @@ end
 local function on_hit(self, other_id, other_group)
     if self.is_destroyed then return end
 
-    -- Interactive upgrade gates (bonuses): shoot to level up, absorbing the cork (cannot shoot through gates)
+    -- Upgrade gates react to a shot but are transparent to projectiles.
+    -- The old behavior destroyed the cork here, making a gate feel like a solid wall
+    -- and preventing the player from clearing the horde behind it.
     if other_group == hash("gate") then
         local id_str = tostring(other_id)
         if self.hit_enemies[id_str] then return end
@@ -44,8 +46,6 @@ local function on_hit(self, other_id, other_group)
         pcall(function()
             msg.post(other_id, "hit_by_cork", { damage = self.damage or 1 })
         end)
-        self.is_destroyed = true
-        go.delete()
         return
     end
 

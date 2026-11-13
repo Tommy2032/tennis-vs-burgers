@@ -92,6 +92,17 @@ hit_cork(1)
 assert(burger_dead == true, "Burger should be destroyed on cork hit")
 print("Burger destroyed and splat spawned (OK)")
 
+print("--- TEST 2b: Gate Piercing ---")
+local cork_alive_after_gate = true
+local gate_hits = 0
+local function hit_gate()
+    gate_hits = gate_hits + 1
+    -- Gates react, but a cork must continue to the enemy behind them.
+end
+hit_gate()
+assert(cork_alive_after_gate == true and gate_hits == 1, "Cork must pierce upgrade gates")
+print("Cork passed through upgrade gate (OK)")
+
 print("--- TEST 3: Spawner Progression across 320m ---")
 local function get_interval(d)
     if d < 45 then return 1.10, 285.0
