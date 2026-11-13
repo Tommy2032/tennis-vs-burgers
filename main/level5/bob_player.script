@@ -204,6 +204,12 @@ local function trigger_defeat(self)
     self.is_dead = true
 
     msg.post(".", "release_input_focus")
+    local cause = self.last_hit_cause or "burger"
+
+    -- Stop level scrolling and progress immediately so distance cannot advance to 320m victory during death anim
+    pcall(function()
+        msg.post("/level5_manager#level5_manager", "player_down", { cause = cause })
+    end)
 
     -- Flash red
     pcall(function()
@@ -217,29 +223,19 @@ local function trigger_defeat(self)
     go.animate(".", "position.y", go.PLAYBACK_ONCE_FORWARD, pos.y - 40, go.EASING_OUTQUAD, 0.25)
     go.animate(".", "scale", go.PLAYBACK_ONCE_FORWARD, vmath.vector3(0.7, 0.3, 1.0), go.EASING_OUTBOUNCE, 0.3)
 
-    -- Notify Level Manager of defeat
+    -- Fallback trigger for Game Over UI after the hit reaction completes
     timer.delay(0.8, false, function()
-        local cause = self.last_hit_cause or "burger"
-        -- Notify the manager first (it owns the final distance/score), then
-        -- post a GUI fallback so the defeat card cannot disappear if the
-        -- manager object is being torn down during a scene transition.
         pcall(function()
             msg.post("/level5_manager#level5_manager", "player_defeated", { cause = cause })
         end)
         pcall(function()
-            msg.post("main:/game_over#game_over", "show_game_over", {
+            msg.post("/game_over#game_over", "show_game_over", {
                 cause = cause,
                 distance = 0,
                 target_distance = 320,
                 score = 0,
                 is_level4 = true,
                 level_mode = "l5_defeat"
-            })
-        end)
-        pcall(function()
-            msg.post("/game_over#game_over", "show_game_over", {
-                cause = cause, distance = 0, target_distance = 320,
-                score = 0, is_level4 = true, level_mode = "l5_defeat"
             })
         end)
     end)
@@ -326,6 +322,21 @@ function on_message(self, message_id, message, sender)
     end
 
     if message_id == hash("burger_contact") then
+        take_player_hit(self, "burger")
+        return
+    end
+
+    if message_id == hash("hazard_contact") then
+        take_player_hit(self, "firecracker")
+        return
+    end
+
+    if message_id == hash("skater_contact") then
+        take_player_hit(self, "burger")
+        return
+    end
+
+    if message_id == hash("tornado_contact") then
         take_player_hit(self, "burger")
         return
     end

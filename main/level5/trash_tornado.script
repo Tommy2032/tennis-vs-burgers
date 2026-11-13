@@ -44,6 +44,22 @@ function update(self, dt)
     pos.x = math.max(130.0, math.min(590.0, pos.x))
     go.set_position(pos)
 
+    -- Player contact check (Box2D kinematic vs kinematic does not generate contact events)
+    self.hit_cooldown = (self.hit_cooldown or 0) - dt
+    if self.hit_cooldown <= 0 then
+        local ok, player_pos = pcall(go.get_position, "/player")
+        if ok and player_pos then
+            local dx = math.abs(pos.x - player_pos.x)
+            local dy = math.abs(pos.y - player_pos.y)
+            if dx <= 55.0 and dy <= 60.0 then
+                self.hit_cooldown = 1.0
+                pcall(function()
+                    msg.post("/player", "tornado_contact")
+                end)
+            end
+        end
+    end
+
     -- 3. Despawn at bottom of screen
     if pos.y < -100.0 then
         self.is_destroyed = true

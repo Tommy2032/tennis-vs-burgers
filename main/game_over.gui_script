@@ -58,48 +58,88 @@ local function play_chase(self)
 end
 
 local function layout(self)
-    local lift = visual.HUD_SAFE_BOTTOM - visual.SAFE_BOTTOM_MIN
-    local drop = visual.HUD_SAFE_TOP - visual.SAFE_TOP_MIN
+    if not self then return end
+    local extra_h = visual.gui_extra_h and visual.gui_extra_h() or 0
+    local screen_h = visual.DESIGN_H + extra_h
+    local safe_top, safe_bottom = visual.SAFE_TOP_MIN, visual.SAFE_BOTTOM_MIN
+    if visual.safe_insets then
+        safe_top, safe_bottom = visual.safe_insets()
+    end
+
     local ok, root = pcall(gui.get_node, "root_container")
     if ok and root then
-        local rp = gui.get_position(root)
-        rp.y = lift
-        gui.set_position(root, rp)
-    end
-    local dy = visual.gui_extra_h() - lift - drop
-    if self and self.top_y then
-        for _, id in ipairs(TOP_NODES) do
-            local nok, n = pcall(gui.get_node, id)
-            if nok and n and self.top_y[id] then
-                local p = gui.get_position(n)
-                p.y = self.top_y[id] + dy
-                gui.set_position(n, p)
-            end
-        end
+        gui.set_position(root, vmath.vector3(360, 0, 0))
     end
 
-    -- Keep the action stack centered and evenly spaced on every phone aspect ratio.
-    -- Buttons are children of root_container, so these coordinates remain in design pixels.
-    if self and self.btn_main_menu and self.btn_play_again then
-        local button_gap = 18
-        local bottom = math.max(92, lift + 28)
-        local p = gui.get_position(self.btn_main_menu)
-        p.x, p.y = 0, bottom
-        gui.set_position(self.btn_main_menu, p)
-        p = gui.get_position(self.btn_play_again)
-        p.x, p.y = 0, bottom + 84 + button_gap
-        gui.set_position(self.btn_play_again, p)
-        gui.set_size(self.btn_main_menu, vmath.vector3(420, 84, 0))
-        gui.set_size(self.btn_play_again, vmath.vector3(420, 84, 0))
+    local usable_top = screen_h - safe_top
+    local usable_bottom = safe_bottom
+    local usable_h = usable_top - usable_bottom
+    local center_y = usable_bottom + usable_h * 0.5
+
+    -- Card height: 948 design units fits all contents with luxurious paddings
+    local card_h = 948
+    if usable_h < 980 then
+        card_h = math.max(880, usable_h - 20)
+    end
+    local card_w = 652
+    local card_top = center_y + card_h * 0.5
+    local card_bottom = center_y - card_h * 0.5
+
+    if self.panel_card then
+        gui.set_position(self.panel_card, vmath.vector3(0, center_y, 0))
+        gui.set_size(self.panel_card, vmath.vector3(card_w, card_h, 0))
+    end
+    if self.panel_border then
+        gui.set_position(self.panel_border, vmath.vector3(0, 0, 0))
+        gui.set_size(self.panel_border, vmath.vector3(card_w - 6, card_h - 6, 0))
     end
 
-    -- Center the pixel chase screen in the available card space
-    local fok, frame = pcall(gui.get_node, "chase_frame")
-    if fok and frame then
-        local fp = gui.get_position(frame)
-        local base_y = (self and self.chase_base_y) or fp.y
-        fp.y = base_y + dy * 0.35
-        gui.set_position(frame, fp)
+    -- Layout top content down from card_top
+    if self.title_text then
+        gui.set_position(self.title_text, vmath.vector3(0, card_top - 52, 0))
+    end
+    if self.subtitle_text then
+        gui.set_position(self.subtitle_text, vmath.vector3(0, card_top - 110, 0))
+    end
+    if self.score_label_text then
+        gui.set_position(self.score_label_text, vmath.vector3(0, card_top - 164, 0))
+    end
+    if self.score_value_text then
+        gui.set_position(self.score_value_text, vmath.vector3(0, card_top - 208, 0))
+    end
+    if self.dist_bar_bg then
+        gui.set_position(self.dist_bar_bg, vmath.vector3(0, card_top - 246, 0))
+    end
+
+    -- Layout bottom buttons up from card_bottom
+    local btn_w = 460
+    if self.btn_main_menu then
+        gui.set_size(self.btn_main_menu, vmath.vector3(btn_w, 74, 0))
+        gui.set_position(self.btn_main_menu, vmath.vector3(0, card_bottom + 36 + 37, 0))
+    end
+    if self.btn_play_again then
+        gui.set_size(self.btn_play_again, vmath.vector3(btn_w, 86, 0))
+        gui.set_position(self.btn_play_again, vmath.vector3(0, card_bottom + 36 + 74 + 14 + 43, 0))
+    end
+
+    -- Hero frame: dynamically centered in the open card space between the progress bar and the play again button
+    if self.chase_frame then
+        local top_boundary = card_top - 262
+        local bottom_boundary = card_bottom + 36 + 74 + 14 + 86 + 18
+        local frame_y = (top_boundary + bottom_boundary) * 0.5
+        gui.set_position(self.chase_frame, vmath.vector3(0, frame_y, 0))
+        gui.set_size(self.chase_frame, vmath.vector3(604, 342, 0))
+    end
+    if self.chase_border then
+        gui.set_size(self.chase_border, vmath.vector3(604, 342, 0))
+    end
+
+    -- Stretch top & bottom vignettes to cover the screen edges
+    if self.vignette_top then
+        gui.set_position(self.vignette_top, vmath.vector3(360, screen_h - 100, 0))
+    end
+    if self.vignette_bottom then
+        gui.set_position(self.vignette_bottom, vmath.vector3(360, 100, 0))
     end
 end
 
@@ -204,7 +244,9 @@ local function apply_visual_mode(self)
         safe_set_color(self.panel_border, vmath.vector4(0.85, 0.65, 0.25, 0.85))
         safe_set_color(self.chase_border, vmath.vector4(0.75, 0.58, 0.28, 0.40))
         safe_set_color(self.btn_play_again, vmath.vector4(0.16, 0.78, 0.42, 1.0))
+        safe_set_color(self.btn_main_menu, vmath.vector4(0.16, 0.19, 0.26, 0.95))
         safe_set_color(self.title_text, self.mode == "win" and vmath.vector4(0.2, 0.95, 0.4, 1.0) or vmath.vector4(1.0, 0.28, 0.22, 1.0))
+        safe_set_enabled(self.dist_bar_bg, false)
 
         play_chase(self)
         if self.chase_frame then
@@ -221,7 +263,12 @@ local function apply_visual_mode(self)
         safe_set_color(self.chase_border, vmath.vector4(0, 0, 0, 0))
 
         safe_set_color(self.btn_play_again, vmath.vector4(0.18, 0.65, 0.72, 1.0))
+        safe_set_color(self.btn_main_menu, vmath.vector4(0.08, 0.14, 0.18, 0.95))
         safe_set_color(self.title_text, vmath.vector4(0.95, 0.35, 0.30, 1.0))
+
+        safe_set_enabled(self.dist_bar_bg, true)
+        safe_set_color(self.dist_bar_bg, vmath.vector4(0.02, 0.04, 0.06, 0.90))
+        safe_set_color(self.dist_bar_fill, vmath.vector4(0.20, 0.75, 0.85, 1.0))
 
         -- Vignette overlay softly blends edges into #080D14
         safe_set_color(self.l1_escape_vignette, vmath.vector4(1.0, 1.0, 1.0, 1.0))
@@ -239,7 +286,12 @@ local function apply_visual_mode(self)
         safe_set_color(self.panel_border, vmath.vector4(0.91, 0.30, 0.24, 0.95))
         safe_set_color(self.chase_border, vmath.vector4(0.85, 0.25, 0.18, 0.65))
         safe_set_color(self.btn_play_again, vmath.vector4(0.95, 0.45, 0.15, 1.0))
+        safe_set_color(self.btn_main_menu, vmath.vector4(0.16, 0.10, 0.10, 0.95))
         safe_set_color(self.title_text, vmath.vector4(1.0, 0.32, 0.20, 1.0))
+
+        safe_set_enabled(self.dist_bar_bg, true)
+        safe_set_color(self.dist_bar_bg, vmath.vector4(0.08, 0.04, 0.04, 0.90))
+        safe_set_color(self.dist_bar_fill, vmath.vector4(1.0, 0.45, 0.18, 1.0))
 
         if self.l1_car_hazard then
             pcall(function() gui.play_flipbook(self.l1_car_hazard, "l1_car_hazard") end)
@@ -250,13 +302,25 @@ local function apply_visual_mode(self)
         end
 
     elseif lm == "l5_defeat" or lm == "l4_flashback" then
-        -- Noir mafia night road: dark navy card, red-amber borders
-        safe_set_color(self.panel_card, vmath.vector4(0.035, 0.045, 0.08, 0.96))
-        safe_set_color(self.chase_frame, vmath.vector4(0.025, 0.035, 0.065, 1.0))
-        safe_set_color(self.panel_border, vmath.vector4(0.85, 0.40, 0.15, 0.75))
-        safe_set_color(self.chase_border, vmath.vector4(0.95, 0.45, 0.18, 0.85))
-        safe_set_color(self.btn_play_again, vmath.vector4(0.88, 0.38, 0.18, 1.0))
-        safe_set_color(self.title_text, vmath.vector4(1.0, 0.40, 0.25, 1.0))
+        -- Noir mafia night road: dark midnight card, polished vintage gold borders
+        safe_set_color(self.panel_card, vmath.vector4(0.042, 0.052, 0.082, 0.97))
+        safe_set_color(self.chase_frame, vmath.vector4(0.02, 0.025, 0.04, 1.0))
+        safe_set_color(self.panel_border, vmath.vector4(0.92, 0.65, 0.26, 0.65))
+        safe_set_color(self.chase_border, vmath.vector4(0.85, 0.60, 0.22, 0.50))
+        safe_set_color(self.btn_play_again, vmath.vector4(0.96, 0.52, 0.14, 1.0))
+        safe_set_color(self.btn_main_menu, vmath.vector4(0.13, 0.16, 0.24, 0.95))
+        safe_set_color(self.title_text, vmath.vector4(1.0, 0.32, 0.28, 1.0))
+        safe_set_color(self.subtitle_text, vmath.vector4(0.86, 0.89, 0.95, 0.95))
+        safe_set_color(self.score_label_text, vmath.vector4(0.96, 0.78, 0.32, 1.0))
+        safe_set_color(self.score_value_text, vmath.vector4(1.0, 0.92, 0.68, 1.0))
+
+        safe_set_enabled(self.dist_bar_bg, true)
+        safe_set_color(self.dist_bar_bg, vmath.vector4(0.08, 0.10, 0.16, 0.90))
+        safe_set_color(self.dist_bar_fill, vmath.vector4(1.0, 0.76, 0.20, 1.0))
+
+        if self.l5_defeat_vignette then
+            safe_set_color(self.l5_defeat_vignette, vmath.vector4(1.0, 1.0, 1.0, 0.75))
+        end
 
         -- Pulsing headlights overlay
         if self.l5_defeat_headlights then
@@ -342,8 +406,8 @@ local function apply_texts(self)
 
     if self.title_text then L.fit(self.title_text, 1.15, 600) end
     if self.score_label_text then L.fit(self.score_label_text, 0.65, 560) end
-    if self.text_play_again then L.fit(self.text_play_again, 0.95, 380) end
-    if self.text_main_menu then L.fit(self.text_main_menu, 0.85, 380) end
+    if self.text_play_again then L.fit(self.text_play_again, 0.95, 420) end
+    if self.text_main_menu then L.fit(self.text_main_menu, 0.85, 420) end
     refresh_plaque(self)
 end
 
@@ -401,6 +465,9 @@ function init(self)
     self.grp_l5_defeat = get("grp_l5_defeat")
     self.l5_defeat_bg = get("l5_defeat_bg")
     self.l5_defeat_headlights = get("l5_defeat_headlights")
+    self.l5_defeat_vignette = get("l5_defeat_vignette")
+    self.dist_bar_bg = get("dist_bar_bg")
+    self.dist_bar_fill = get("dist_bar_fill")
 
     self.subtitle_text = get("subtitle_text")
     self.btn_play_again = get("btn_play_again")
@@ -457,9 +524,17 @@ function update(self, dt)
                 or (self.level_mode == "l1_drive" and 400)
                 or (self.target_distance or 320)
             gui.set_text(self.score_value_text, L.t("win_value", { distance = string.format("%d / %d", cur, total) }))
+            if self.dist_bar_fill then
+                local frac = math.min(1.0, math.max(0.0, cur / math.max(1, total)))
+                gui.set_size(self.dist_bar_fill, vmath.vector3(math.floor(frac * 460), 14, 0))
+            end
             if t >= 1.0 then
                 self.is_counting = false
                 gui.set_text(self.score_value_text, L.t("win_value", { distance = string.format("%d / %d", math.floor(self.distance or 0), total) }))
+                if self.dist_bar_fill then
+                    local frac = math.min(1.0, math.max(0.0, (self.distance or 0) / math.max(1, total)))
+                    gui.set_size(self.dist_bar_fill, vmath.vector3(math.floor(frac * 460), 14, 0))
+                end
             end
         end
     end
@@ -546,38 +621,53 @@ function on_message(self, message_id, message, sender)
         local ok_vis, err_vis = pcall(apply_visual_mode, self)
         if not ok_vis then print("[game_over] apply_visual_mode err: " .. tostring(err_vis)) end
 
+        local ok_lay, err_lay = pcall(layout, self)
+        if not ok_lay then print("[game_over] layout err: " .. tostring(err_lay)) end
+
         local ok_txt, err_txt = pcall(apply_texts, self)
         if not ok_txt then print("[game_over] apply_texts err: " .. tostring(err_txt)) end
+
+        if self.dist_bar_fill then
+            local total = (self.level_mode == "l1_escape" and 100)
+                or (self.level_mode == "l1_drive" and 400)
+                or (self.target_distance or 320)
+            if self.is_counting then
+                gui.set_size(self.dist_bar_fill, vmath.vector3(0, 14, 0))
+            else
+                local frac = math.min(1.0, math.max(0.0, (self.distance or 0) / math.max(1, total)))
+                gui.set_size(self.dist_bar_fill, vmath.vector3(math.floor(frac * 460), 14, 0))
+            end
+        end
 
         msg.post(".", "acquire_input_focus")
 
         -- Entrance animations:
         -- 1. Dark overlay fade-in with level-specific mood tint
-        local overlay_color = vmath.vector4(0.059, 0.047, 0.071, 0.85)
+        local overlay_color = vmath.vector4(0.059, 0.047, 0.071, 0.88)
         if self.level_mode == "l1_escape" then
-            overlay_color = vmath.vector4(0.04, 0.06, 0.08, 0.88)
+            overlay_color = vmath.vector4(0.04, 0.06, 0.08, 0.90)
         elseif self.level_mode == "l1_drive" then
-            overlay_color = vmath.vector4(0.08, 0.04, 0.04, 0.88)
+            overlay_color = vmath.vector4(0.08, 0.04, 0.04, 0.90)
         elseif self.level_mode == "l5_defeat" or self.level_mode == "l4_flashback" then
-            overlay_color = vmath.vector4(0.03, 0.05, 0.09, 0.88)
+            overlay_color = vmath.vector4(0.03, 0.04, 0.07, 0.92)
         end
         gui.set_color(self.dark_background, vmath.vector4(overlay_color.x, overlay_color.y, overlay_color.z, 0.0))
         gui.animate(self.dark_background, gui.PROP_COLOR, overlay_color, gui.EASING_OUTQUAD, 0.35)
 
         -- 2. Card zoom-in
-        gui.set_scale(self.panel_card, vmath.vector3(0.92, 0.92, 1.0))
+        gui.set_scale(self.panel_card, vmath.vector3(0.94, 0.94, 1.0))
         gui.animate(self.panel_card, gui.PROP_SCALE, vmath.vector3(1.0, 1.0, 1.0), gui.EASING_OUTQUAD, 0.35)
 
         -- 3. Title drop with bounce (EASING_OUTBACK)
         if self.title_text then
             local cur_title_p = gui.get_position(self.title_text)
-            gui.set_position(self.title_text, vmath.vector3(cur_title_p.x, cur_title_p.y + 110, cur_title_p.z))
-            gui.animate(self.title_text, gui.PROP_POSITION, cur_title_p, gui.EASING_OUTBACK, 0.45)
+            gui.set_position(self.title_text, vmath.vector3(cur_title_p.x, cur_title_p.y + 40, cur_title_p.z))
+            gui.animate(self.title_text, gui.PROP_POSITION, cur_title_p, gui.EASING_OUTBACK, 0.40)
         end
 
         -- 4. Play again button gentle idle pulse
         if self.btn_play_again then
-            gui.animate(self.btn_play_again, gui.PROP_SCALE, vmath.vector3(1.035, 1.035, 1.0), gui.EASING_INOUTSINE, 0.85, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+            gui.animate(self.btn_play_again, gui.PROP_SCALE, vmath.vector3(1.025, 1.025, 1.0), gui.EASING_INOUTSINE, 0.85, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
         end
 
     elseif message_id == hash("show_level_complete") then
@@ -607,12 +697,17 @@ function on_message(self, message_id, message, sender)
         local ok_vis, err_vis = pcall(apply_visual_mode, self)
         if not ok_vis then print("[game_over] apply_visual_mode err: " .. tostring(err_vis)) end
 
+        local ok_lay, err_lay = pcall(layout, self)
+        if not ok_lay then print("[game_over] layout err: " .. tostring(err_lay)) end
+
         local ok_txt, err_txt = pcall(apply_texts, self)
         if not ok_txt then print("[game_over] apply_texts err: " .. tostring(err_txt)) end
 
+        safe_set_enabled(self.dist_bar_bg, false)
+
         msg.post(".", "acquire_input_focus")
 
-        gui.set_scale(self.panel_card, vmath.vector3(0.92, 0.92, 1.0))
+        gui.set_scale(self.panel_card, vmath.vector3(0.94, 0.94, 1.0))
         gui.animate(self.panel_card, gui.PROP_SCALE, vmath.vector3(1.0, 1.0, 1.0), gui.EASING_OUTQUAD, 0.35)
     end
 end

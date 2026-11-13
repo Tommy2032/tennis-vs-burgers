@@ -50,7 +50,7 @@ nodes {
 }
 nodes {
   position { x: 0.0 y: 590.0 z: 0.0 }
-  size { x: 640.0 y: 920.0 z: 0.0 }
+  size { x: 652.0 y: 948.0 z: 0.0 }
   color { x: 0.075 y: 0.065 z: 0.10 w: 0.95 }
   type: TYPE_BOX
   texture: "main/hud_unified_bar"
@@ -66,7 +66,7 @@ nodes {
 }
 nodes {
   position { x: 0.0 y: 0.0 z: 0.0 }
-  size { x: 636.0 y: 916.0 z: 0.0 }
+  size { x: 646.0 y: 942.0 z: 0.0 }
   color { x: 0.78 y: 0.62 z: 0.32 w: 0.35 }
   type: TYPE_BOX
   texture: "main/hud_unified_bar"
@@ -134,8 +134,41 @@ nodes {
   inherit_alpha: true
 }
 nodes {
+  position { x: 0.0 y: 775.0 z: 0.0 }
+  size { x: 460.0 y: 14.0 z: 0.0 }
+  color { x: 0.08 y: 0.10 z: 0.16 w: 0.90 }
+  type: TYPE_BOX
+  texture: "main/hud_bar_track"
+  id: "dist_bar_bg"
+  parent: "root_container"
+  inherit_alpha: true
+  slice9 {
+    x: 5.0
+    y: 5.0
+    z: 5.0
+    w: 5.0
+  }
+}
+nodes {
+  position { x: -230.0 y: 0.0 z: 0.0 }
+  size { x: 0.0 y: 14.0 z: 0.0 }
+  color { x: 1.0 y: 0.76 z: 0.20 w: 1.0 }
+  type: TYPE_BOX
+  texture: "main/hud_bar_fill"
+  id: "dist_bar_fill"
+  pivot: PIVOT_W
+  parent: "dist_bar_bg"
+  inherit_alpha: true
+  slice9 {
+    x: 5.0
+    y: 5.0
+    z: 5.0
+    w: 5.0
+  }
+}
+nodes {
   position { x: 0.0 y: 545.0 z: 0.0 }
-  size { x: 496.0 y: 286.0 z: 0.0 }
+  size { x: 604.0 y: 342.0 z: 0.0 }
   color { x: 0.045 y: 0.038 z: 0.065 w: 1.0 }
   type: TYPE_BOX
   texture: "main/hud_unified_bar"
@@ -151,7 +184,7 @@ nodes {
 }
 nodes {
   position { x: 0.0 y: 0.0 z: 0.0 }
-  size { x: 494.0 y: 284.0 z: 0.0 }
+  size { x: 604.0 y: 342.0 z: 0.0 }
   color { x: 0.75 y: 0.58 z: 0.28 w: 0.4 }
   type: TYPE_BOX
   texture: "main/hud_unified_bar"
@@ -331,7 +364,7 @@ nodes {
 }
 nodes {
   position { x: 0.0 y: 0.0 z: 0.0 }
-  size { x: 496.0 y: 284.0 z: 0.0 }
+  size { x: 600.0 y: 338.0 z: 0.0 }
   type: TYPE_BOX
   id: "grp_l5_defeat"
   parent: "chase_frame"
@@ -339,7 +372,7 @@ nodes {
 }
 nodes {
   position { x: 0.0 y: 0.0 z: 0.0 }
-  size { x: 496.0 y: 284.0 z: 0.0 }
+  size { x: 600.0 y: 338.0 z: 0.0 }
   type: TYPE_BOX
   texture: "go_l5/go_l5_scene"
   id: "l5_defeat_bg"
@@ -349,7 +382,7 @@ nodes {
 }
 nodes {
   position { x: 0.0 y: 0.0 z: 0.0 }
-  size { x: 496.0 y: 284.0 z: 0.0 }
+  size { x: 600.0 y: 338.0 z: 0.0 }
   color { x: 1.0 y: 1.0 z: 1.0 w: 0.4 }
   type: TYPE_BOX
   texture: "go_l5/go_l5_headlights"
@@ -359,8 +392,18 @@ nodes {
   material: "pixel"
 }
 nodes {
+  position { x: 0.0 y: 0.0 z: 0.0 }
+  size { x: 604.0 y: 342.0 z: 0.0 }
+  color { x: 1.0 y: 1.0 z: 1.0 w: 0.75 }
+  type: TYPE_BOX
+  texture: "go_art/go_l1_escape_vignette"
+  id: "l5_defeat_vignette"
+  parent: "grp_l5_defeat"
+  inherit_alpha: true
+}
+nodes {
   position { x: 0.0 y: 255.0 z: 0.0 }
-  size { x: 420.0 y: 84.0 z: 0.0 }
+  size { x: 460.0 y: 86.0 z: 0.0 }
   color { x: 0.16 y: 0.78 z: 0.42 w: 1.0 }
   type: TYPE_BOX
   texture: "main/hud_unified_bar"
@@ -376,7 +419,7 @@ nodes {
 }
 nodes {
   position { x: 0.0 y: 0.0 z: 0.0 }
-  size { x: 380.0 y: 50.0 z: 0.0 }
+  size { x: 420.0 y: 50.0 z: 0.0 }
   scale { x: 0.95 y: 0.95 z: 1.0 }
   color { x: 1.0 y: 1.0 z: 1.0 w: 1.0 }
   shadow { x: 0.0 y: 0.0 z: 0.0 w: 0.6 }
@@ -389,7 +432,7 @@ nodes {
 }
 nodes {
   position { x: 0.0 y: 155.0 z: 0.0 }
-  size { x: 420.0 y: 74.0 z: 0.0 }
+  size { x: 460.0 y: 74.0 z: 0.0 }
   color { x: 0.16 y: 0.19 z: 0.26 w: 0.95 }
   type: TYPE_BOX
   texture: "main/hud_unified_bar"
@@ -405,7 +448,7 @@ nodes {
 }
 nodes {
   position { x: 0.0 y: 0.0 z: 0.0 }
-  size { x: 380.0 y: 50.0 z: 0.0 }
+  size { x: 420.0 y: 50.0 z: 0.0 }
   scale { x: 0.85 y: 0.85 z: 1.0 }
   color { x: 0.88 y: 0.90 z: 0.94 w: 1.0 }
   shadow { x: 0.0 y: 0.0 z: 0.0 w: 0.6 }

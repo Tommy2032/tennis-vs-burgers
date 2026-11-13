@@ -168,6 +168,22 @@ function update(self, dt)
         end)
     end
 
+    -- 3b. Player contact fallback (Box2D kinematic vs kinematic does not generate contact events)
+    if not self.is_dead then
+        local ok, player_pos = pcall(go.get_position, "/player")
+        if ok and player_pos then
+            local dx = math.abs(pos.x - player_pos.x)
+            local dy = math.abs(pos.y - player_pos.y)
+            if dx <= 48.0 and dy <= 52.0 then
+                pcall(function()
+                    msg.post("/player", "skater_contact")
+                end)
+                destroy_skater(self)
+                return
+            end
+        end
+    end
+
     -- 4. Despawn when off screen laterally or below bottom
     if (self.direction > 0 and pos.x > 750.0) or (self.direction < 0 and pos.x < -60.0) or (pos.y < -120.0) then
         self.is_dead = true

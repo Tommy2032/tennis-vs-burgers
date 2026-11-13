@@ -11,18 +11,15 @@ go.property("target_distance", 320.0)
 local BASE_RUN_SPEED = 4.005  -- 1.5x character forward run speed (was 2.67: 80s to reach 320m)
 local BASE_WORLD_SPEED = 172.5 -- 1.5x crisp road scrolling speed (was 115.0)
 local HUD = "/hud#game_gui"
--- Level 4 runs through a collection proxy; the shared GUI lives in the main
--- collection, so use an explicit collection URL instead of a proxy-local URL.
-local GAMEOVER = "main:/game_over#game_over"
-local LOCAL_GAMEOVER = "/game_over#game_over"
+local GAMEOVER = "/game_over#game_over"
+local GAMEOVER_RELATIVE = "game_over#game_over"
 local SPAWNER = "/spawner#burger_spawner"
 
 function init(self)
     game_mode.set(game_mode.LEVEL4, 4)
-    -- game_over.gui is shared by collection proxies and may still be active
-    -- from the previous test run. Clear it before this run starts.
+    -- game_over.gui lives in this collection proxy. Reset its state so previous runs don't block display.
     pcall(function() msg.post(GAMEOVER, "reset_game_over") end)
-    pcall(function() msg.post(LOCAL_GAMEOVER, "reset_game_over") end)
+    pcall(function() msg.post(GAMEOVER_RELATIVE, "reset_game_over") end)
     pcall(function()
         progression.advance_story_checkpoint("level4_flashback")
     end)
@@ -64,11 +61,8 @@ local function stop_world_scroll()
 end
 
 local function post_gameover(message_id, payload)
-    -- Direct level5 tests use the proxy-local GUI; the normal game uses the
-    -- shared GUI in the main collection. Posting to both keeps both launch
-    -- modes functional; each GUI instance ignores the duplicate after pickup.
     pcall(function() msg.post(GAMEOVER, message_id, payload) end)
-    pcall(function() msg.post(LOCAL_GAMEOVER, message_id, payload) end)
+    pcall(function() msg.post(GAMEOVER_RELATIVE, message_id, payload) end)
 end
 
 local function trigger_level_complete(self)
@@ -137,7 +131,7 @@ function on_message(self, message_id, message, sender)
         return
     end
 
-    if message_id == hash("player_defeated") then
+    if message_id == hash("player_down") or message_id == hash("player_defeated") then
         if self.is_complete or self.is_paused then return end
         self.is_paused = true
         stop_world_scroll()
@@ -148,9 +142,6 @@ function on_message(self, message_id, message, sender)
         local defeat_cause = message and message.cause or "burger"
 
         local function show_defeat()
-            -- Keep this payload in one place; the GUI ignores duplicates once
-            -- it has become active, so a retry is safe if the first post is
-            -- dropped while the player scene is being torn down.
             pcall(function()
                 post_gameover("show_game_over", {
                     cause = defeat_cause,
@@ -162,8 +153,13 @@ function on_message(self, message_id, message, sender)
                 })
             end)
         end
-        show_defeat()
-        timer.delay(0.6, false, show_defeat)
+
+        local delay = (message_id == hash("player_down")) and 0.65 or 0.0
+        if delay > 0 then
+            timer.delay(delay, false, show_defeat)
+        else
+            show_defeat()
+        end
         return
     end
 end
