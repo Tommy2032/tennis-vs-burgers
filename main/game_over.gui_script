@@ -150,15 +150,13 @@ local function apply_visual_mode(self)
         gui.animate(self.chase_frame, gui.PROP_SCALE, vmath.vector3(1.015, 1.015, 1.0), gui.EASING_INOUTSINE, 1.4, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
 
     elseif lm == "l1_escape" then
-        -- Rainy dark alley teal theme
+        -- Rainy dark alley teal theme — static cutscene illustration
         gui.set_color(self.panel_border, vmath.vector4(0.17, 0.36, 0.39, 0.95))
         gui.set_color(self.chase_border, vmath.vector4(0.20, 0.45, 0.48, 0.70))
         gui.set_color(self.btn_play_again, vmath.vector4(0.18, 0.65, 0.72, 1.0))
         gui.set_color(self.title_text, vmath.vector4(0.95, 0.35, 0.30, 1.0))
-
-        pcall(function() gui.play_flipbook(self.l1_escape_tom, "player_hit_react") end)
-        pcall(function() gui.play_flipbook(self.l1_escape_burger, "burger_run_wrench") end)
-        gui.animate(self.l1_escape_burger, gui.PROP_SCALE, vmath.vector3(1.04, 0.96, 1.0), gui.EASING_INOUTSINE, 0.9, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+        -- Subtle breathing pulse on the whole cutscene panel
+        gui.animate(self.chase_frame, gui.PROP_SCALE, vmath.vector3(1.012, 1.012, 1.0), gui.EASING_INOUTSINE, 2.2, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
 
     elseif lm == "l1_drive" then
         -- Crashed highway warning red/amber theme
