@@ -219,8 +219,22 @@ local function trigger_defeat(self)
 
     -- Notify Level Manager of defeat
     timer.delay(0.8, false, function()
+        local cause = self.last_hit_cause or "burger"
+        -- Notify the manager first (it owns the final distance/score), then
+        -- post a GUI fallback so the defeat card cannot disappear if the
+        -- manager object is being torn down during a scene transition.
         pcall(function()
-            msg.post("/level5_manager#level5_manager", "player_defeated", { cause = self.last_hit_cause or "burger" })
+            msg.post("/level5_manager#level5_manager", "player_defeated", { cause = cause })
+        end)
+        pcall(function()
+            msg.post("/game_over#game_over", "show_game_over", {
+                cause = cause,
+                distance = 0,
+                target_distance = 320,
+                score = 0,
+                is_level4 = true,
+                level_mode = "l5_defeat"
+            })
         end)
     end)
 end

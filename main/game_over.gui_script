@@ -435,6 +435,16 @@ end
 function on_message(self, message_id, message, sender)
     if message_id == L.MESSAGE then
         apply_texts(self)
+    elseif message_id == hash("reset_game_over") then
+        -- A level proxy can be reloaded while the shared GUI component stays
+        -- alive. Reset its state so the next defeat notification is accepted.
+        self.is_active = false
+        self.mode = "over"
+        gui.set_enabled(self.dark_background, false)
+        gui.set_enabled(self.vignette_top, false)
+        gui.set_enabled(self.vignette_bottom, false)
+        gui.set_enabled(self.root_container, false)
+        msg.post(".", "release_input_focus")
     elseif message_id == HASH_SHOW or message_id == hash("show") then
         if self.is_active then return end
         self.is_active = true

@@ -16,6 +16,9 @@ local SPAWNER = "/spawner#burger_spawner"
 
 function init(self)
     game_mode.set(game_mode.LEVEL4, 4)
+    -- game_over.gui is shared by collection proxies and may still be active
+    -- from the previous test run. Clear it before this run starts.
+    pcall(function() msg.post(GAMEOVER, "reset_game_over") end)
     pcall(function()
         progression.advance_story_checkpoint("level4_flashback")
     end)
@@ -132,7 +135,10 @@ function on_message(self, message_id, message, sender)
 
         local defeat_cause = message and message.cause or "burger"
 
-        timer.delay(0.6, false, function()
+        local function show_defeat()
+            -- Keep this payload in one place; the GUI ignores duplicates once
+            -- it has become active, so a retry is safe if the first post is
+            -- dropped while the player scene is being torn down.
             pcall(function()
                 msg.post(GAMEOVER, "show_game_over", {
                     cause = defeat_cause,
@@ -143,7 +149,9 @@ function on_message(self, message_id, message, sender)
                     level_mode = "l5_defeat"
                 })
             end)
-        end)
+        end
+        show_defeat()
+        timer.delay(0.6, false, show_defeat)
         return
     end
 end

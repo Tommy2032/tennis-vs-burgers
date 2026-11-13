@@ -262,12 +262,16 @@ local function spawn_gate_pair(self, left_type, left_lvl, right_type, right_lvl)
     -- forcing the player to fight through heavy armor to reach and shoot the upgrade.
     local shield_hp = (self.distance >= 210) and 12.0 or ((self.distance >= 100) and 8.0 or 4.0)
     local shield_y = y - 95.0
+    -- Keep the bodyguard moving through the gate instead of matching its
+    -- speed exactly.  Equal speeds leave the pizza visually glued to the
+    -- modifier gate for the whole approach.
+    local shield_speed = self.world_speed * 1.18
 
     if left_type <= 3 then
         -- Left side has positive upgrade: place armored pizza shield on Lane 1 & 2
-        spawn_enemy_at(self, "pizza", lanes.center(SPAWN_LANES[1]), shield_y, self.world_speed, shield_hp)
+        spawn_enemy_at(self, "pizza", lanes.center(SPAWN_LANES[1]), shield_y, shield_speed, shield_hp)
         if self.distance >= 100 then
-            spawn_enemy_at(self, "cola", lanes.center(SPAWN_LANES[2]), shield_y, self.world_speed, shield_hp * 0.6)
+            spawn_enemy_at(self, "cola", lanes.center(SPAWN_LANES[2]), shield_y, shield_speed, shield_hp * 0.6)
         end
     else
         -- Left side is negative penalty: light decoy runner
@@ -276,9 +280,9 @@ local function spawn_gate_pair(self, left_type, left_lvl, right_type, right_lvl)
 
     if right_type <= 3 then
         -- Right side has positive upgrade: place armored pizza shield on Lane 3 & 4
-        spawn_enemy_at(self, "pizza", lanes.center(SPAWN_LANES[4]), shield_y, self.world_speed, shield_hp)
+        spawn_enemy_at(self, "pizza", lanes.center(SPAWN_LANES[4]), shield_y, shield_speed, shield_hp)
         if self.distance >= 100 then
-            spawn_enemy_at(self, "cola", lanes.center(SPAWN_LANES[3]), shield_y, self.world_speed, shield_hp * 0.6)
+            spawn_enemy_at(self, "cola", lanes.center(SPAWN_LANES[3]), shield_y, shield_speed, shield_hp * 0.6)
         end
     else
         -- Right side is negative penalty: light decoy runner
