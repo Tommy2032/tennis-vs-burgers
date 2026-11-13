@@ -94,11 +94,12 @@ print("Burger destroyed and splat spawned (OK)")
 
 print("--- TEST 3: Spawner Progression across 320m ---")
 local function get_interval(d)
-    if d < 45 then return 2.8, 260.0
-    elseif d < 110 then return 2.2, 280.0
-    elseif d < 210 then return 1.6, 300.0
-    elseif d < 290 then return 1.25, 320.0
-    else return 1.1, 330.0 end
+    if d < 45 then return 1.10, 285.0
+    elseif d < 90 then return 1.00, 305.0
+    elseif d < 145 then return 0.92, 325.0
+    elseif d < 210 then return 0.84, 345.0
+    elseif d < 270 then return 0.76, 365.0
+    else return 0.70, 385.0 end
 end
 
 local int0, spd0 = get_interval(10)

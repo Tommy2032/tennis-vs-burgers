@@ -135,11 +135,11 @@ local function spawn_enemy_at(self, kind, x, y, base_speed, custom_hp, custom_sc
         spd = (base_speed or 220.0) * 0.95
         if not custom_hp then
             if self.distance >= 230 then
-                hp_val = 14.0
-            elseif self.distance >= 140 then
                 hp_val = 10.0
+            elseif self.distance >= 140 then
+                hp_val = 7.0
             elseif self.distance >= 80 then
-                hp_val = 6.0
+                hp_val = 5.0
             else
                 hp_val = 4.0
             end
@@ -154,9 +154,9 @@ local function spawn_enemy_at(self, kind, x, y, base_speed, custom_hp, custom_sc
         spd = (base_speed or 220.0) * 1.00
         if not custom_hp then
             if self.distance >= 230 then
-                hp_val = 6.0
-            elseif self.distance >= 140 then
                 hp_val = 5.0
+            elseif self.distance >= 140 then
+                hp_val = 4.0
             elseif self.distance >= 80 then
                 hp_val = 3.0
             else
@@ -547,11 +547,12 @@ function update(self, dt)
     -- 3. Check Boss Milestones (High TTK requiring active micro-kiting)
     if self.distance >= 138 and not self.bosses[138] then
         self.bosses[138] = true
-        spawn_boss_burger(self, 60.0, 1.65)
+        -- A boss should create a satisfying damage window, not become a wall of HP.
+        spawn_boss_burger(self, 40.0, 1.65)
     end
     if self.distance >= 265 and not self.bosses[265] then
         self.bosses[265] = true
-        spawn_boss_burger(self, 150.0, 1.85)
+        spawn_boss_burger(self, 90.0, 1.85)
     end
 
     -- 4. Check Car Ambush Milestones (twice in level: 65m and 175m)
@@ -562,26 +563,28 @@ function update(self, dt)
         end
     end
 
-    -- 5. Dynamic Wave Interval & Speed Scaling (High-intensity bullet-hell runner)
+    -- 5. Dynamic Wave Interval & Speed Scaling.
+    -- The old 0.45-0.85s cadence left no room for aiming or a satisfying kill streak.
+    -- Keep the horde fantasy, but give each formation a readable damage window.
     local interval, base_speed
     if self.distance < 45 then
-        interval = 0.85
-        base_speed = 330.0
+        interval = 1.10
+        base_speed = 285.0
     elseif self.distance < 90 then
-        interval = 0.75
-        base_speed = 360.0
+        interval = 1.00
+        base_speed = 305.0
     elseif self.distance < 145 then
-        interval = 0.68
-        base_speed = 390.0
+        interval = 0.92
+        base_speed = 325.0
     elseif self.distance < 210 then
-        interval = 0.60
-        base_speed = 420.0
+        interval = 0.84
+        base_speed = 345.0
     elseif self.distance < 270 then
-        interval = 0.52
-        base_speed = 450.0
+        interval = 0.76
+        base_speed = 365.0
     else
-        interval = 0.45
-        base_speed = 480.0
+        interval = 0.70
+        base_speed = 385.0
     end
 
     -- 5. Spawn tactical waves
