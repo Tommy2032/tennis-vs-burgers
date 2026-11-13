@@ -33,6 +33,7 @@ end
 
 function init(self)
     self.is_dead = false
+    self.player_contacted = false
     self.base_x = nil
     self.sway_time = math.random() * 6.28
 
@@ -173,6 +174,30 @@ function update(self, dt)
     -- Keep enemies within road boundaries
     pos.x = math.max(75.0, math.min(645.0, pos.x))
     go.set_position(pos)
+
+    -- Kinematic-vs-kinematic contacts are not delivered consistently when
+    -- Level 4 is running inside a collection proxy.  Keep gameplay collision
+    -- deterministic with a small explicit overlap test as a fallback.
+    if not self.player_contacted then
+        local ok, player_pos = pcall(go.get_position, "/player")
+        if ok and player_pos then
+            local dx = math.abs(pos.x - player_pos.x)
+            local dy = math.abs(pos.y - player_pos.y)
+            if dx <= 52.0 and dy <= 58.0 then
+                self.player_contacted = true
+                pcall(function()
+                    msg.post("/player", "burger_contact", { enemy = go.get_id() })
+                end)
+                if self.hp > 5 then
+                    pos.y = pos.y + 140.0
+                    go.set_position(pos)
+                else
+                    destroy_burger(self)
+                    return
+                end
+            end
+        end
+    end
 
     -- Past bottom of screen
     if pos.y < -120 then
