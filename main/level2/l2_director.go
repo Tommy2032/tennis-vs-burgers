@@ -337,7 +337,7 @@ embedded_components {
 embedded_components {
   id: "snd_music"
   type: "sound"
-  data: "sound: \"/assets/audio/l2_music_loop.wav\"\n"
+  data: "sound: \"/assets/audio/l2_music_loop.ogg\"\n"
   "looping: 1\n"
   "group: \"l2_music\"\n"
   "gain: 1.0\n"
@@ -613,7 +613,7 @@ embedded_components {
 embedded_components {
   id: "snd_music_hi"
   type: "sound"
-  data: "sound: \"/assets/audio/l2_music_hi_loop.wav\"\n"
+  data: "sound: \"/assets/audio/l2_music_hi_loop.ogg\"\n"
   "looping: 1\n"
   "group: \"l2_music\"\n"
   "gain: 0.0\n"
