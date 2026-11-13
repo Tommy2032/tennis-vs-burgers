@@ -2,7 +2,7 @@
 embedded_components {
   id: "sound_music"
   type: "sound"
-  data: "sound: \"/assets/audio/bgm_loop.wav\"\n"
+  data: "sound: \"/assets/audio/bgm_loop.ogg\"\n"
   "looping: 1\n"
   "group: \"master\"\n"
   "gain: 0.6\n"
@@ -25,7 +25,7 @@ embedded_components {
 embedded_components {
   id: "sound_music_drive"
   type: "sound"
-  data: "sound: \"/assets/audio/l2_drive_loop.wav\"\n"
+  data: "sound: \"/assets/audio/l2_drive_loop.ogg\"\n"
   "looping: 1\n"
   "group: \"master\"\n"
   "gain: 0.65\n"

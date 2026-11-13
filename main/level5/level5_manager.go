@@ -17,7 +17,7 @@ embedded_components {
 embedded_components {
   id: "sound_rock_metal"
   type: "sound"
-  data: "sound: \"/assets/audio/l5_rock_metal_loop.wav\"\n"
+  data: "sound: \"/assets/audio/l5_rock_metal_loop.ogg\"\n"
   "looping: 1\n"
   "group: \"master\"\n"
   "gain: 0.85\n"

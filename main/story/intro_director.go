@@ -9,7 +9,7 @@ components {
 embedded_components {
   id: "sound_music"
   type: "sound"
-  data: "sound: \"/assets/audio/l1_escape_loop.wav\"\n"
+  data: "sound: \"/assets/audio/l1_escape_loop.ogg\"\n"
   "looping: 1\n"
   "group: \"master\"\n"
   "gain: 0.65\n"

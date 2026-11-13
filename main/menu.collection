@@ -29,7 +29,7 @@ embedded_instances {
   data: "embedded_components {\n"
   "  id: \"music_jazz\"\n"
   "  type: \"sound\"\n"
-  "  data: \"sound: \\\"/assets/audio/menu_jazz_loop.wav\\\"\\n\"\n"
+  "  data: \"sound: \\\"/assets/audio/menu_jazz_loop.ogg\\\"\\n\"\n"
   "  \"looping: 1\\n\"\n"
   "  \"group: \\\"master\\\"\\n\"\n"
   "  \"gain: 0.65\\n\"\n"
