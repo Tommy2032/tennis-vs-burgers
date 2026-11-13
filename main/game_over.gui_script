@@ -137,10 +137,11 @@ local function apply_visual_mode(self)
     gui_compat.cancel(self.l1_car_hazard, gui.PROP_COLOR)
     gui_compat.cancel(self.l1_car_body, gui.PROP_SCALE)
     gui_compat.cancel(self.l4_bob, gui.PROP_SCALE)
-    gui_compat.cancel(self.l1_escape_burger, gui.PROP_SCALE)
 
     if lm == "free" then
         -- Classic arcade gold/bronze theme
+        gui.set_color(self.panel_card, vmath.vector4(0.075, 0.065, 0.10, 0.95))
+        gui.set_color(self.chase_frame, vmath.vector4(0.045, 0.038, 0.065, 1.0))
         gui.set_color(self.panel_border, vmath.vector4(0.85, 0.65, 0.25, 0.85))
         gui.set_color(self.chase_border, vmath.vector4(0.75, 0.58, 0.28, 0.40))
         gui.set_color(self.btn_play_again, vmath.vector4(0.16, 0.78, 0.42, 1.0))
@@ -150,28 +151,28 @@ local function apply_visual_mode(self)
         gui.animate(self.chase_frame, gui.PROP_SCALE, vmath.vector3(1.015, 1.015, 1.0), gui.EASING_INOUTSINE, 1.4, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
 
     elseif lm == "l1_escape" then
-        -- Rainy dark alley teal theme — static cutscene illustration with vignette blending
-        gui.set_color(self.panel_border, vmath.vector4(0.17, 0.36, 0.39, 0.95))
-        gui.set_color(self.chase_border, vmath.vector4(0.20, 0.45, 0.48, 0.70))
+        -- Rainy dark alley teal theme — hero backdrop seamless into #080D14
+        gui.set_color(self.panel_card, vmath.vector4(0.031, 0.051, 0.078, 0.98))
+        gui.set_color(self.panel_border, vmath.vector4(0.14, 0.28, 0.35, 0.65))
+
+        -- Hide sharp rectangular box frame completely so art blends harmoniously into the card
+        gui.set_color(self.chase_frame, vmath.vector4(0.031, 0.051, 0.078, 0.0))
+        gui.set_color(self.chase_border, vmath.vector4(0, 0, 0, 0))
+
         gui.set_color(self.btn_play_again, vmath.vector4(0.18, 0.65, 0.72, 1.0))
         gui.set_color(self.title_text, vmath.vector4(0.95, 0.35, 0.30, 1.0))
 
-        -- Animate vignette overlays in (fade from 0 → target alpha for a smooth reveal)
-        local bg = vmath.vector3(0.031, 0.051, 0.078)
-        gui.set_color(self.l1_escape_vt, vmath.vector4(bg.x, bg.y, bg.z, 0))
-        gui.set_color(self.l1_escape_vb, vmath.vector4(bg.x, bg.y, bg.z, 0))
-        gui.set_color(self.l1_escape_vl, vmath.vector4(bg.x, bg.y, bg.z, 0))
-        gui.set_color(self.l1_escape_vr, vmath.vector4(bg.x, bg.y, bg.z, 0))
-        gui.animate(self.l1_escape_vt, gui.PROP_COLOR, vmath.vector4(bg.x, bg.y, bg.z, 0.82), gui.EASING_OUTQUAD, 0.45)
-        gui.animate(self.l1_escape_vb, gui.PROP_COLOR, vmath.vector4(bg.x, bg.y, bg.z, 0.75), gui.EASING_OUTQUAD, 0.45)
-        gui.animate(self.l1_escape_vl, gui.PROP_COLOR, vmath.vector4(bg.x, bg.y, bg.z, 0.55), gui.EASING_OUTQUAD, 0.45)
-        gui.animate(self.l1_escape_vr, gui.PROP_COLOR, vmath.vector4(bg.x, bg.y, bg.z, 0.55), gui.EASING_OUTQUAD, 0.45)
+        -- Fade in the smooth vignette overlay
+        gui.set_color(self.l1_escape_vignette, vmath.vector4(1.0, 1.0, 1.0, 0.0))
+        gui.animate(self.l1_escape_vignette, gui.PROP_COLOR, vmath.vector4(1.0, 1.0, 1.0, 1.0), gui.EASING_OUTQUAD, 0.40)
 
-        -- Subtle breathing pulse on the cutscene
+        -- Subtle breathing pulse on the hero backdrop
         gui.animate(self.chase_frame, gui.PROP_SCALE, vmath.vector3(1.012, 1.012, 1.0), gui.EASING_INOUTSINE, 2.2, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
 
     elseif lm == "l1_drive" then
         -- Crashed highway warning red/amber theme
+        gui.set_color(self.panel_card, vmath.vector4(0.075, 0.065, 0.10, 0.95))
+        gui.set_color(self.chase_frame, vmath.vector4(0.07, 0.06, 0.07, 1.0))
         gui.set_color(self.panel_border, vmath.vector4(0.91, 0.30, 0.24, 0.95))
         gui.set_color(self.chase_border, vmath.vector4(0.85, 0.25, 0.18, 0.65))
         gui.set_color(self.btn_play_again, vmath.vector4(0.95, 0.45, 0.15, 1.0))
@@ -183,6 +184,8 @@ local function apply_visual_mode(self)
 
     elseif lm == "l4_flashback" then
         -- Noir rainy steel blue theme
+        gui.set_color(self.panel_card, vmath.vector4(0.05, 0.06, 0.09, 0.95))
+        gui.set_color(self.chase_frame, vmath.vector4(0.04, 0.05, 0.08, 1.0))
         gui.set_color(self.panel_border, vmath.vector4(0.28, 0.50, 0.68, 0.95))
         gui.set_color(self.chase_border, vmath.vector4(0.23, 0.40, 0.55, 0.70))
         gui.set_color(self.btn_play_again, vmath.vector4(0.20, 0.60, 0.85, 1.0))
@@ -293,12 +296,8 @@ function init(self)
 
     self.grp_free = gui.get_node("grp_free")
     self.grp_l1_escape = gui.get_node("grp_l1_escape")
-    self.l1_escape_tom = gui.get_node("l1_escape_tom")
-    self.l1_escape_burger = gui.get_node("l1_escape_burger")
-    self.l1_escape_vt = gui.get_node("l1_escape_vignette_top")
-    self.l1_escape_vb = gui.get_node("l1_escape_vignette_bot")
-    self.l1_escape_vl = gui.get_node("l1_escape_vignette_left")
-    self.l1_escape_vr = gui.get_node("l1_escape_vignette_right")
+    self.l1_escape_bg = gui.get_node("l1_escape_bg")
+    self.l1_escape_vignette = gui.get_node("l1_escape_vignette")
 
     self.grp_l1_drive = gui.get_node("grp_l1_drive")
     self.l1_drive_skid = gui.get_node("l1_drive_skid")
