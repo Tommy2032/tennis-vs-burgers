@@ -236,6 +236,12 @@ local function trigger_defeat(self)
                 level_mode = "l5_defeat"
             })
         end)
+        pcall(function()
+            msg.post("/game_over#game_over", "show_game_over", {
+                cause = cause, distance = 0, target_distance = 320,
+                score = 0, is_level4 = true, level_mode = "l5_defeat"
+            })
+        end)
     end)
 end
 

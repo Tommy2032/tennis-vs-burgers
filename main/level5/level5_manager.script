@@ -14,6 +14,7 @@ local HUD = "/hud#game_gui"
 -- Level 4 runs through a collection proxy; the shared GUI lives in the main
 -- collection, so use an explicit collection URL instead of a proxy-local URL.
 local GAMEOVER = "main:/game_over#game_over"
+local LOCAL_GAMEOVER = "/game_over#game_over"
 local SPAWNER = "/spawner#burger_spawner"
 
 function init(self)
@@ -21,6 +22,7 @@ function init(self)
     -- game_over.gui is shared by collection proxies and may still be active
     -- from the previous test run. Clear it before this run starts.
     pcall(function() msg.post(GAMEOVER, "reset_game_over") end)
+    pcall(function() msg.post(LOCAL_GAMEOVER, "reset_game_over") end)
     pcall(function()
         progression.advance_story_checkpoint("level4_flashback")
     end)
@@ -61,6 +63,14 @@ local function stop_world_scroll()
     pcall(function() msg.post(SPAWNER, "set_scroll_speed", { speed = 0 }) end)
 end
 
+local function post_gameover(message_id, payload)
+    -- Direct level5 tests use the proxy-local GUI; the normal game uses the
+    -- shared GUI in the main collection. Posting to both keeps both launch
+    -- modes functional; each GUI instance ignores the duplicate after pickup.
+    pcall(function() msg.post(GAMEOVER, message_id, payload) end)
+    pcall(function() msg.post(LOCAL_GAMEOVER, message_id, payload) end)
+end
+
 local function trigger_level_complete(self)
     if self.is_complete then return end
     self.is_complete = true
@@ -83,7 +93,7 @@ local function trigger_level_complete(self)
 
     -- Show Level Complete UI
     pcall(function()
-        msg.post(GAMEOVER, "show_level_complete", {
+        post_gameover("show_level_complete", {
             final_distance = self.target_distance,
             target_distance = self.target_distance,
             score = self.score,
@@ -142,7 +152,7 @@ function on_message(self, message_id, message, sender)
             -- it has become active, so a retry is safe if the first post is
             -- dropped while the player scene is being torn down.
             pcall(function()
-                msg.post(GAMEOVER, "show_game_over", {
+                post_gameover("show_game_over", {
                     cause = defeat_cause,
                     distance = self.distance,
                     target_distance = self.target_distance,
