@@ -11,7 +11,7 @@ local HASH_TOUCH = hash("touch")
 
 local DESIGN_H = 1280
 local SUB_MAX_W = 576
-local TOP_NODES = { "title_text", "subtitle_text", "score_label_text", "score_value_text" }
+local TOP_NODES = { "title_text", "subtitle_text", "subtitle_text_2", "score_label_text", "score_value_text" }
 
 local function safe_set_color(node, col)
     if node then gui.set_color(node, col) end
@@ -96,19 +96,34 @@ local function layout(self)
 
     -- Layout top content down from card_top
     if self.title_text then
-        gui.set_position(self.title_text, vmath.vector3(0, card_top - 52, 0))
+        gui.set_position(self.title_text, vmath.vector3(0, card_top - 48, 0))
     end
-    if self.subtitle_text then
-        gui.set_position(self.subtitle_text, vmath.vector3(0, card_top - 110, 0))
+
+    local sub_center_y = card_top - 114
+    if self.has_subtitle_l2 then
+        if self.subtitle_text then
+            gui.set_position(self.subtitle_text, vmath.vector3(0, sub_center_y + 19, 0))
+        end
+        if self.subtitle_text_2 then
+            gui.set_position(self.subtitle_text_2, vmath.vector3(0, sub_center_y - 19, 0))
+        end
+    else
+        if self.subtitle_text then
+            gui.set_position(self.subtitle_text, vmath.vector3(0, sub_center_y, 0))
+        end
+        if self.subtitle_text_2 then
+            gui.set_position(self.subtitle_text_2, vmath.vector3(0, sub_center_y - 19, 0))
+        end
     end
+
     if self.score_label_text then
-        gui.set_position(self.score_label_text, vmath.vector3(0, card_top - 164, 0))
+        gui.set_position(self.score_label_text, vmath.vector3(0, card_top - 176, 0))
     end
     if self.score_value_text then
-        gui.set_position(self.score_value_text, vmath.vector3(0, card_top - 208, 0))
+        gui.set_position(self.score_value_text, vmath.vector3(0, card_top - 216, 0))
     end
     if self.dist_bar_bg then
-        gui.set_position(self.dist_bar_bg, vmath.vector3(0, card_top - 246, 0))
+        gui.set_position(self.dist_bar_bg, vmath.vector3(0, card_top - 252, 0))
     end
 
     -- Layout bottom buttons up from card_bottom
@@ -143,29 +158,67 @@ local function layout(self)
     end
 end
 
--- Subtitle: wrap to at most 2 lines inside SUB_MAX_W, shrink the font until it fits
-local function fit_subtitle_unsafe(self)
-    local node = self.subtitle_text
-    local lm = gui_compat.text_metrics(gui.get_font(node), "Mg")
-    local line_h = lm and lm.height or 40
-    local s = 0.8
-    while true do
-        gui.set_scale(node, vmath.vector3(s, s, 1))
-        gui.set_size(node, vmath.vector3(SUB_MAX_W / s, line_h * 2.5, 0))
-        local m = gui_compat.node_metrics(node) or { width = 0, height = line_h }
-        local lines = math.max(1, math.ceil(m.width / (SUB_MAX_W / s)))
-        m = { width = m.width / lines, height = lines * line_h }
-        if (lines == 1) or (s <= 0.55 and lines <= 2) or s <= 0.4 then break end
-        s = s - 0.05
+-- Splits subtitle text into 1 or 2 lines cleanly at semantic boundaries
+local function split_subtitle(text)
+    if not text or text == "" then return "", "" end
+    local nl = text:find("\n")
+    if nl then
+        return text:sub(1, nl - 1):match("^%s*(.-)%s*$") or "", text:sub(nl + 1):match("^%s*(.-)%s*$") or ""
     end
+    local s_dash, e_dash = text:find(" — ")
+    if s_dash then
+        local l1 = text:sub(1, e_dash):match("^%s*(.-)%s*$")
+        local l2 = text:sub(e_dash + 1):match("^%s*(.-)%s*$")
+        return l1 or "", l2 or ""
+    end
+    local s_dot, e_dot = text:find("%. ")
+    if s_dot then
+        local l1 = text:sub(1, e_dot):match("^%s*(.-)%s*$")
+        local l2 = text:sub(e_dot + 1):match("^%s*(.-)%s*$")
+        return l1 or "", l2 or ""
+    end
+    if #text <= 38 then
+        return text, ""
+    end
+    local mid = math.floor(#text * 0.5)
+    local best_s, best_dist = nil, 999
+    local start = 1
+    while true do
+        local s = text:find(" ", start)
+        if not s then break end
+        local dist = math.abs(s - mid)
+        if dist < best_dist then
+            best_dist = dist
+            best_s = s
+        end
+        start = s + 1
+    end
+    if best_s then
+        local l1 = text:sub(1, best_s - 1):match("^%s*(.-)%s*$")
+        local l2 = text:sub(best_s + 1):match("^%s*(.-)%s*$")
+        return l1 or "", l2 or ""
+    end
+    return text, ""
 end
 
-local function fit_subtitle(self)
-    local ok, err = pcall(fit_subtitle_unsafe, self)
-    if not ok then
-        print("[game_over] fit_subtitle: " .. tostring(err))
-        gui.set_scale(self.subtitle_text, vmath.vector3(0.6, 0.6, 1))
-        gui.set_size(self.subtitle_text, vmath.vector3(SUB_MAX_W / 0.6, 80, 0))
+-- Sets subtitle text across 2 dedicated nodes with designer-crafted interline spacing
+local function set_subtitle(self, raw_text)
+    local l1, l2 = split_subtitle(raw_text)
+    safe_set_text(self.subtitle_text, l1)
+    safe_set_text(self.subtitle_text_2, l2)
+
+    local has_l2 = (l2 and l2 ~= "")
+    safe_set_enabled(self.subtitle_text, (l1 and l1 ~= ""))
+    safe_set_enabled(self.subtitle_text_2, has_l2)
+    self.has_subtitle_l2 = has_l2
+
+    if self.subtitle_text then
+        gui.set_scale(self.subtitle_text, vmath.vector3(0.58, 0.58, 1))
+        L.fit(self.subtitle_text, 0.58, 580)
+    end
+    if has_l2 and self.subtitle_text_2 then
+        gui.set_scale(self.subtitle_text_2, vmath.vector3(0.58, 0.58, 1))
+        L.fit(self.subtitle_text_2, 0.58, 580)
     end
 end
 
@@ -246,6 +299,8 @@ local function apply_visual_mode(self)
         safe_set_color(self.btn_play_again, vmath.vector4(0.16, 0.78, 0.42, 1.0))
         safe_set_color(self.btn_main_menu, vmath.vector4(0.16, 0.19, 0.26, 0.95))
         safe_set_color(self.title_text, self.mode == "win" and vmath.vector4(0.2, 0.95, 0.4, 1.0) or vmath.vector4(1.0, 0.28, 0.22, 1.0))
+        safe_set_color(self.subtitle_text, vmath.vector4(0.88, 0.90, 0.96, 1.0))
+        safe_set_color(self.subtitle_text_2, vmath.vector4(0.88, 0.90, 0.96, 1.0))
         safe_set_enabled(self.dist_bar_bg, false)
 
         play_chase(self)
@@ -265,6 +320,8 @@ local function apply_visual_mode(self)
         safe_set_color(self.btn_play_again, vmath.vector4(0.18, 0.65, 0.72, 1.0))
         safe_set_color(self.btn_main_menu, vmath.vector4(0.08, 0.14, 0.18, 0.95))
         safe_set_color(self.title_text, vmath.vector4(0.95, 0.35, 0.30, 1.0))
+        safe_set_color(self.subtitle_text, vmath.vector4(0.82, 0.90, 0.96, 0.95))
+        safe_set_color(self.subtitle_text_2, vmath.vector4(0.82, 0.90, 0.96, 0.95))
 
         safe_set_enabled(self.dist_bar_bg, true)
         safe_set_color(self.dist_bar_bg, vmath.vector4(0.02, 0.04, 0.06, 0.90))
@@ -288,6 +345,8 @@ local function apply_visual_mode(self)
         safe_set_color(self.btn_play_again, vmath.vector4(0.95, 0.45, 0.15, 1.0))
         safe_set_color(self.btn_main_menu, vmath.vector4(0.16, 0.10, 0.10, 0.95))
         safe_set_color(self.title_text, vmath.vector4(1.0, 0.32, 0.20, 1.0))
+        safe_set_color(self.subtitle_text, vmath.vector4(0.95, 0.88, 0.88, 0.95))
+        safe_set_color(self.subtitle_text_2, vmath.vector4(0.95, 0.88, 0.88, 0.95))
 
         safe_set_enabled(self.dist_bar_bg, true)
         safe_set_color(self.dist_bar_bg, vmath.vector4(0.08, 0.04, 0.04, 0.90))
@@ -311,6 +370,7 @@ local function apply_visual_mode(self)
         safe_set_color(self.btn_main_menu, vmath.vector4(0.13, 0.16, 0.24, 0.95))
         safe_set_color(self.title_text, vmath.vector4(1.0, 0.32, 0.28, 1.0))
         safe_set_color(self.subtitle_text, vmath.vector4(0.86, 0.89, 0.95, 0.95))
+        safe_set_color(self.subtitle_text_2, vmath.vector4(0.86, 0.89, 0.95, 0.95))
         safe_set_color(self.score_label_text, vmath.vector4(0.96, 0.78, 0.32, 1.0))
         safe_set_color(self.score_value_text, vmath.vector4(1.0, 0.92, 0.68, 1.0))
 
@@ -341,10 +401,11 @@ local function apply_texts(self)
     local win = self.mode == "win"
     local tutorial = win and self.tutorial
     local cause = (not win) and self.cause or nil
+    local sub_str = ""
 
     if win then
         safe_set_text(self.title_text, L.t(self.title_key or "win_title"))
-        safe_set_text(self.subtitle_text, tutorial and L.t("tutorial_done_sub") or "")
+        sub_str = tutorial and L.t("tutorial_done_sub") or ""
         safe_set_text(self.score_label_text, L.t("win_distance"))
         if self.final_value then
             safe_set_text(self.score_value_text, L.t("win_value", { distance = self.final_value }))
@@ -364,7 +425,7 @@ local function apply_texts(self)
             sub_key = "go_sub_l4_firecracker"
         end
         safe_set_text(self.title_text, L.t(title_key))
-        safe_set_text(self.subtitle_text, L.t(sub_key))
+        sub_str = L.t(sub_key)
         safe_set_text(self.score_label_text, L.t("go_dist_label_l4"))
         local target_d = self.target_distance or 320
         if not self.is_counting then
@@ -373,7 +434,7 @@ local function apply_texts(self)
         safe_set_text(self.text_play_again, L.t("go_btn_l4"))
     elseif self.level_mode == "l1_drive" then
         safe_set_text(self.title_text, L.t("go_title_l1_drive"))
-        safe_set_text(self.subtitle_text, L.t("go_sub_l1_drive"))
+        sub_str = L.t("go_sub_l1_drive")
         safe_set_text(self.score_label_text, L.t("go_dist_label_drive"))
         if not self.is_counting then
             safe_set_text(self.score_value_text, L.t("win_value", { distance = string.format("%d / 400", math.min(400, math.floor(self.distance or 0))) }))
@@ -381,7 +442,7 @@ local function apply_texts(self)
         safe_set_text(self.text_play_again, L.t("go_btn_l1_drive"))
     elseif self.level_mode == "l1_escape" then
         safe_set_text(self.title_text, L.t("go_title_l1_escape"))
-        safe_set_text(self.subtitle_text, L.t("go_sub_l1_escape"))
+        sub_str = L.t("go_sub_l1_escape")
         safe_set_text(self.score_label_text, L.t("go_dist_label_escape"))
         if not self.is_counting then
             safe_set_text(self.score_value_text, L.t("win_value", { distance = string.format("%d / 100", math.min(100, math.floor(self.distance or 0))) }))
@@ -390,7 +451,7 @@ local function apply_texts(self)
     else
         -- Standard Free Play Game Over
         safe_set_text(self.title_text, L.t(cause and ("go_title_" .. cause) or "over_title"))
-        safe_set_text(self.subtitle_text, cause and L.t("go_sub_" .. cause) or "")
+        sub_str = cause and L.t("go_sub_" .. cause) or ""
         safe_set_text(self.score_label_text, L.t("over_score"))
         if not self.is_counting then
             safe_set_text(self.score_value_text, tostring(self.final_value or 0))
@@ -398,7 +459,7 @@ local function apply_texts(self)
         safe_set_text(self.text_play_again, L.t("over_again"))
     end
 
-    fit_subtitle(self)
+    set_subtitle(self, sub_str)
 
     safe_set_enabled(self.score_label_text, not tutorial)
     safe_set_enabled(self.score_value_text, not tutorial)
@@ -409,6 +470,7 @@ local function apply_texts(self)
     if self.text_play_again then L.fit(self.text_play_again, 0.95, 420) end
     if self.text_main_menu then L.fit(self.text_main_menu, 0.85, 420) end
     refresh_plaque(self)
+    pcall(layout, self)
 end
 
 function init(self)
@@ -470,6 +532,7 @@ function init(self)
     self.dist_bar_fill = get("dist_bar_fill")
 
     self.subtitle_text = get("subtitle_text")
+    self.subtitle_text_2 = get("subtitle_text_2")
     self.btn_play_again = get("btn_play_again")
     self.btn_main_menu = get("btn_main_menu")
     self.score_value_text = get("score_value_text")
