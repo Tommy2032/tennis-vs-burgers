@@ -13,6 +13,20 @@ local DESIGN_H = 1280
 local SUB_MAX_W = 576
 local TOP_NODES = { "title_text", "subtitle_text", "score_label_text", "score_value_text" }
 
+local function set_gui_rot(node, deg)
+    if not node then return end
+    pcall(function()
+        if gui.set_euler then
+            gui.set_euler(node, vmath.vector3(0, 0, deg))
+        elseif vmath.quat_rotation_z then
+            gui.set_rotation(node, vmath.quat_rotation_z(math.rad(deg)))
+        else
+            local rad = math.rad(deg) * 0.5
+            gui.set_rotation(node, vmath.vector4(0, 0, math.sin(rad), math.cos(rad)))
+        end
+    end)
+end
+
 -- The pixel chase window plays 'chase' and chains itself; every 3rd loop it plays 'chase_b' (the burger trips/falls)
 local CHASE_VARIANT_EVERY = 3
 
@@ -155,18 +169,18 @@ local function apply_visual_mode(self)
         gui.set_color(self.panel_card, vmath.vector4(0.031, 0.051, 0.078, 0.98))
         gui.set_color(self.panel_border, vmath.vector4(0.14, 0.28, 0.35, 0.65))
 
-        -- Hide sharp rectangular box frame completely so art blends harmoniously into the card
-        gui.set_color(self.chase_frame, vmath.vector4(0.031, 0.051, 0.078, 0.0))
+        -- Frame matches card background so illustration sits cleanly
+        gui.set_color(self.chase_frame, vmath.vector4(0.031, 0.051, 0.078, 1.0))
         gui.set_color(self.chase_border, vmath.vector4(0, 0, 0, 0))
 
         gui.set_color(self.btn_play_again, vmath.vector4(0.18, 0.65, 0.72, 1.0))
         gui.set_color(self.title_text, vmath.vector4(0.95, 0.35, 0.30, 1.0))
 
-        -- Fade in the smooth vignette overlay
-        gui.set_color(self.l1_escape_vignette, vmath.vector4(1.0, 1.0, 1.0, 0.0))
-        gui.animate(self.l1_escape_vignette, gui.PROP_COLOR, vmath.vector4(1.0, 1.0, 1.0, 1.0), gui.EASING_OUTQUAD, 0.40)
+        -- Vignette overlay softly blends edges into #080D14
+        gui.set_color(self.l1_escape_vignette, vmath.vector4(1.0, 1.0, 1.0, 1.0))
 
-        -- Subtle breathing pulse on the hero backdrop
+        -- Gentle idle breathing pulse on the hero frame
+        gui.set_scale(self.chase_frame, vmath.vector3(1.0, 1.0, 1.0))
         gui.animate(self.chase_frame, gui.PROP_SCALE, vmath.vector3(1.012, 1.012, 1.0), gui.EASING_INOUTSINE, 2.2, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
 
     elseif lm == "l1_drive" then
@@ -311,19 +325,25 @@ function init(self)
     self.l4_enemy = gui.get_node("l4_enemy")
     self.l4_barrel = gui.get_node("l4_barrel")
 
-    local car_rot = vmath.vector3(0, 0, -14)
-    gui.set_rotation(self.l1_car_body, car_rot)
-    gui.set_rotation(self.l1_car_shadow, car_rot)
-    gui.set_rotation(self.l1_car_wheel, car_rot)
-    gui.set_rotation(self.l1_car_hazard, car_rot)
-    gui.set_rotation(self.l1_drive_skid, car_rot)
-
     self.subtitle_text = gui.get_node("subtitle_text")
     self.btn_play_again = gui.get_node("btn_play_again")
     self.btn_main_menu = gui.get_node("btn_main_menu")
     self.score_value_text = gui.get_node("score_value_text")
     self.title_text = gui.get_node("title_text")
     self.score_label_text = gui.get_node("score_label_text")
+
+    -- Initially hide everything immediately so nothing lingers on startup
+    gui.set_enabled(self.dark_background, false)
+    gui.set_enabled(self.vignette_top, false)
+    gui.set_enabled(self.vignette_bottom, false)
+    gui.set_enabled(self.root_container, false)
+
+    -- Safe rotations for L1 drive mode sprites
+    set_gui_rot(self.l1_car_body, -14)
+    set_gui_rot(self.l1_car_shadow, -14)
+    set_gui_rot(self.l1_car_wheel, -14)
+    set_gui_rot(self.l1_car_hazard, -14)
+    set_gui_rot(self.l1_drive_skid, -14)
 
     self.is_active = false
     self.is_counting = false
@@ -335,7 +355,10 @@ function init(self)
 
     self.top_y = {}
     for _, id in ipairs(TOP_NODES) do
-        self.top_y[id] = gui.get_position(gui.get_node(id)).y
+        local ok, n = pcall(gui.get_node, id)
+        if ok and n then
+            self.top_y[id] = gui.get_position(n).y
+        end
     end
 
     local ok, err = pcall(layout, self)
@@ -343,12 +366,6 @@ function init(self)
 
     local pok, perr = pcall(create_plaque, self)
     if not pok then print("[game_over] plaque: " .. tostring(perr)) end
-
-    -- Initially hide everything
-    gui.set_enabled(self.dark_background, false)
-    gui.set_enabled(self.vignette_top, false)
-    gui.set_enabled(self.vignette_bottom, false)
-    gui.set_enabled(self.root_container, false)
 end
 
 function update(self, dt)
@@ -425,26 +442,32 @@ function on_message(self, message_id, message, sender)
         self.target_score = final_score
         self.score_count_timer = 0
 
+        -- CRITICAL: Enable root container and dark background early so screen is never blank
+        gui.set_enabled(self.dark_background, true)
+        gui.set_enabled(self.vignette_top, true)
+        gui.set_enabled(self.vignette_bottom, true)
+        gui.set_enabled(self.root_container, true)
+
         if self.level_mode == "free" then
             self.is_counting = (final_score > 0)
-            gui.set_text(self.score_value_text, "0")
+            if self.score_value_text then gui.set_text(self.score_value_text, "0") end
         else
             self.is_counting = ((self.distance or 0) > 0)
             local total = (self.level_mode == "l1_escape" and 100)
                 or (self.level_mode == "l1_drive" and 400)
                 or (self.target_distance or 320)
-            gui.set_text(self.score_value_text, L.t("win_value", { distance = string.format("0 / %d", total) }))
+            if self.score_value_text then
+                gui.set_text(self.score_value_text, L.t("win_value", { distance = string.format("0 / %d", total) }))
+            end
         end
 
-        apply_visual_mode(self)
-        apply_texts(self)
+        local ok_vis, err_vis = pcall(apply_visual_mode, self)
+        if not ok_vis then print("[game_over] apply_visual_mode err: " .. tostring(err_vis)) end
+
+        local ok_txt, err_txt = pcall(apply_texts, self)
+        if not ok_txt then print("[game_over] apply_texts err: " .. tostring(err_txt)) end
 
         msg.post(".", "acquire_input_focus")
-
-        gui.set_enabled(self.dark_background, true)
-        gui.set_enabled(self.vignette_top, true)
-        gui.set_enabled(self.vignette_bottom, true)
-        gui.set_enabled(self.root_container, true)
 
         -- Entrance animations:
         -- 1. Dark overlay fade-in with level-specific mood tint
@@ -464,12 +487,16 @@ function on_message(self, message_id, message, sender)
         gui.animate(self.panel_card, gui.PROP_SCALE, vmath.vector3(1.0, 1.0, 1.0), gui.EASING_OUTQUAD, 0.35)
 
         -- 3. Title drop with bounce (EASING_OUTBACK)
-        local cur_title_p = gui.get_position(self.title_text)
-        gui.set_position(self.title_text, vmath.vector3(cur_title_p.x, cur_title_p.y + 110, cur_title_p.z))
-        gui.animate(self.title_text, gui.PROP_POSITION, cur_title_p, gui.EASING_OUTBACK, 0.45)
+        if self.title_text then
+            local cur_title_p = gui.get_position(self.title_text)
+            gui.set_position(self.title_text, vmath.vector3(cur_title_p.x, cur_title_p.y + 110, cur_title_p.z))
+            gui.animate(self.title_text, gui.PROP_POSITION, cur_title_p, gui.EASING_OUTBACK, 0.45)
+        end
 
         -- 4. Play again button gentle idle pulse
-        gui.animate(self.btn_play_again, gui.PROP_SCALE, vmath.vector3(1.035, 1.035, 1.0), gui.EASING_INOUTSINE, 0.85, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+        if self.btn_play_again then
+            gui.animate(self.btn_play_again, gui.PROP_SCALE, vmath.vector3(1.035, 1.035, 1.0), gui.EASING_INOUTSINE, 0.85, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+        end
 
     elseif message_id == hash("show_level_complete") then
         if self.is_active then return end
@@ -490,15 +517,18 @@ function on_message(self, message_id, message, sender)
         self.target_score = self.final_value
         self.is_counting = false
 
-        apply_visual_mode(self)
-        apply_texts(self)
-
-        msg.post(".", "acquire_input_focus")
-
         gui.set_enabled(self.dark_background, true)
         gui.set_enabled(self.vignette_top, true)
         gui.set_enabled(self.vignette_bottom, true)
         gui.set_enabled(self.root_container, true)
+
+        local ok_vis, err_vis = pcall(apply_visual_mode, self)
+        if not ok_vis then print("[game_over] apply_visual_mode err: " .. tostring(err_vis)) end
+
+        local ok_txt, err_txt = pcall(apply_texts, self)
+        if not ok_txt then print("[game_over] apply_texts err: " .. tostring(err_txt)) end
+
+        msg.post(".", "acquire_input_focus")
 
         gui.set_scale(self.panel_card, vmath.vector3(0.92, 0.92, 1.0))
         gui.animate(self.panel_card, gui.PROP_SCALE, vmath.vector3(1.0, 1.0, 1.0), gui.EASING_OUTQUAD, 0.35)
