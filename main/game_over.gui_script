@@ -58,6 +58,21 @@ local function layout(self)
         gui.set_position(n, p)
     end
 
+    -- Keep the action stack centered and evenly spaced on every phone aspect ratio.
+    -- Buttons are children of root_container, so these coordinates remain in design pixels.
+    if self.btn_main_menu and self.btn_play_again then
+        local button_gap = 18
+        local bottom = math.max(92, lift + 28)
+        local p = gui.get_position(self.btn_main_menu)
+        p.x, p.y = 0, bottom
+        gui.set_position(self.btn_main_menu, p)
+        p = gui.get_position(self.btn_play_again)
+        p.x, p.y = 0, bottom + 84 + button_gap
+        gui.set_position(self.btn_play_again, p)
+        gui.set_size(self.btn_main_menu, vmath.vector3(420, 84, 0))
+        gui.set_size(self.btn_play_again, vmath.vector3(420, 84, 0))
+    end
+
     -- Center the pixel chase screen in the available card space
     local frame = gui.get_node("chase_frame")
     local fp = gui.get_position(frame)
@@ -346,6 +361,7 @@ function init(self)
     self.subtitle_text = gui.get_node("subtitle_text")
     self.btn_play_again = gui.get_node("btn_play_again")
     self.btn_main_menu = gui.get_node("btn_main_menu")
+    layout(self)
     self.score_value_text = gui.get_node("score_value_text")
     self.title_text = gui.get_node("title_text")
     self.score_label_text = gui.get_node("score_label_text")
