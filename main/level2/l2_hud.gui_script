@@ -78,6 +78,9 @@ local function relabel(self)
         gui.set_text(b.label, L.t(b.key))
         L.fit(b.label, 1.4, 300)
     end
+    if self.caught_title then
+        gui.set_text(self.caught_title, L.t("game_over"))
+    end
     self.last_d = nil
 end
 
@@ -105,6 +108,38 @@ function init(self)
     gui.set_enabled(self.close, false)
     self.dim = box(V3(DW * 0.5, DH * 0.5, 0), V3(DW * 3, DH * 3, 0), vmath.vector4(0.02, 0.03, 0.08, 0.5))
     gui.set_enabled(self.dim, false)
+
+    -- Caught defeat panel
+    local card_w, card_h = 660, 640
+    local card_y = 420
+    self.caught_card = box(V3(DW * 0.5, card_y, 0), V3(card_w, card_h, 0), vmath.vector4(0.045, 0.055, 0.085, 0.96))
+    gui.set_texture(self.caught_card, "l2hud")
+    gui.play_flipbook(self.caught_card, "btn_round")
+    gui.set_slice9(self.caught_card, vmath.vector4(28, 28, 28, 28))
+
+    self.caught_border = box(V3(DW * 0.5, card_y, 0), V3(card_w - 6, card_h - 6, 0), vmath.vector4(0.25, 0.45, 0.60, 0.40))
+    gui.set_texture(self.caught_border, "l2hud")
+    gui.play_flipbook(self.caught_border, "btn_round")
+    gui.set_slice9(self.caught_border, vmath.vector4(28, 28, 28, 28))
+
+    self.caught_title = text(V3(DW * 0.5, card_y + 250, 0), L.t("game_over"), "hud", 0.9, vmath.vector4(1.0, 0.38, 0.25, 1.0))
+    self.caught_sub = text(V3(DW * 0.5, card_y + 200, 0), "", "hud", 0.55, vmath.vector4(0.85, 0.90, 0.95, 1.0))
+
+    -- 80-85% of panel width: 560 x 315 px (16:9)
+    local img_w, img_h = 560, 315
+    local img_y = card_y + 10
+    self.caught_img = box(V3(DW * 0.5, img_y, 0), V3(img_w, img_h, 0), WHITE)
+    pcall(function()
+        gui.set_texture(self.caught_img, "go_l2")
+        gui.play_flipbook(self.caught_img, "go_l2_scene")
+        gui.set_material(self.caught_img, "pixel")
+    end)
+
+    -- 15-25% overlay darkening over the illustration
+    self.caught_dim = box(V3(DW * 0.5, img_y, 0), V3(img_w, img_h, 0), vmath.vector4(0.02, 0.03, 0.08, 0.20))
+
+    self.caught_nodes = { self.caught_card, self.caught_border, self.caught_title, self.caught_sub, self.caught_img, self.caught_dim }
+    for _, n in ipairs(self.caught_nodes) do gui.set_enabled(n, false) end
     local r = button(self, "resume", "l2_resume", GREEN); gui.set_position(r, V3(DW * 0.5, DH * 0.5 + 60, 0))
     local h = button(self, "home", "over_menu", SLATE)
     local a = button(self, "retry", "over_again", GREEN)
@@ -184,6 +219,17 @@ function on_message(self, message_id, message)
         gui.set_enabled(self.dim, message.on)
         gui.set_color(self.dim, vmath.vector4(0.02, 0.03, 0.08, 0.25))
         gui.set_enabled(self.pause, not message.on)
+        for _, n in ipairs(self.caught_nodes or {}) do
+            gui.set_enabled(n, message.on)
+        end
+        if message.on then
+            local cur_d = math.floor(self.last_d or 0)
+            local dist_str = string.format("%d / 200 m", math.min(200, cur_d))
+            gui.set_text(self.caught_sub, L.t("win_value", { distance = dist_str }))
+            gui_compat.cancel(self.caught_card, gui.PROP_SCALE)
+            gui.set_scale(self.caught_card, V3(0.96, 0.96, 1))
+            gui.animate(self.caught_card, gui.PROP_SCALE, V3(1, 1, 1), gui.EASING_OUTQUAD, 0.25)
+        end
         gui.set_position(self.buttons.home.node, self.home_over_pos)
         gui.set_size(self.buttons.home.node, V3(320, 84, 0))
         show_buttons(self, message.on and { retry = true, home = true } or {})
@@ -193,6 +239,9 @@ function on_message(self, message_id, message)
         self.paused = message.on
         gui.set_enabled(self.dim, message.on)
         gui.set_color(self.dim, vmath.vector4(0.02, 0.03, 0.08, 0.5))
+        for _, n in ipairs(self.caught_nodes or {}) do
+            gui.set_enabled(n, false)
+        end
         gui.set_position(self.buttons.home.node, self.home_pause_pos)
         gui.set_size(self.buttons.home.node, V3(340, 84, 0))
         show_buttons(self, message.on and { resume = true, home = true } or {})

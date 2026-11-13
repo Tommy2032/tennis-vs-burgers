@@ -9,6 +9,7 @@ textures { name: "l1_car" texture: "/main/level1/l1_car.atlas" }
 textures { name: "bob" texture: "/main/level5/bob_shooter.atlas" }
 textures { name: "l5" texture: "/main/level5/level5.atlas" }
 textures { name: "go_art" texture: "/assets/gameover/go_l1_escape.atlas" }
+textures { name: "go_l5" texture: "/assets/gameover/go_l5.atlas" }
 background_color { x: 0.0 y: 0.0 z: 0.0 w: 0.0 }
 nodes {
   position { x: 360.0 y: 640.0 z: 0.0 }
@@ -327,6 +328,35 @@ nodes {
   id: "l4_barrel"
   parent: "grp_l4_bob"
   inherit_alpha: true
+}
+nodes {
+  position { x: 0.0 y: 0.0 z: 0.0 }
+  size { x: 496.0 y: 284.0 z: 0.0 }
+  type: TYPE_BOX
+  id: "grp_l5_defeat"
+  parent: "chase_frame"
+  inherit_alpha: false
+}
+nodes {
+  position { x: 0.0 y: 0.0 z: 0.0 }
+  size { x: 496.0 y: 284.0 z: 0.0 }
+  type: TYPE_BOX
+  texture: "go_l5/go_l5_scene"
+  id: "l5_defeat_bg"
+  parent: "grp_l5_defeat"
+  inherit_alpha: true
+  material: "pixel"
+}
+nodes {
+  position { x: 0.0 y: 0.0 z: 0.0 }
+  size { x: 496.0 y: 284.0 z: 0.0 }
+  color { x: 1.0 y: 1.0 z: 1.0 w: 0.4 }
+  type: TYPE_BOX
+  texture: "go_l5/go_l5_headlights"
+  id: "l5_defeat_headlights"
+  parent: "grp_l5_defeat"
+  inherit_alpha: true
+  material: "pixel"
 }
 nodes {
   position { x: 0.0 y: 255.0 z: 0.0 }

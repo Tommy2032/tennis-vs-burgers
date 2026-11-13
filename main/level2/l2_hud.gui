@@ -11,6 +11,18 @@ textures {
   name: "l2hud"
   texture: "/main/level2/l2_hud.atlas"
 }
+textures {
+  name: "main"
+  texture: "/main/main.atlas"
+}
+textures {
+  name: "go_l2"
+  texture: "/assets/gameover/go_l2.atlas"
+}
 material: "/builtins/materials/gui.material"
+materials {
+  name: "pixel"
+  material: "/main/menu/menu_pixel.material"
+}
 adjust_reference: ADJUST_REFERENCE_PARENT
-max_nodes: 64
+max_nodes: 128
