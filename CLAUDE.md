@@ -32,11 +32,12 @@
 - `main/parked_car.*` + `parking_manager.script` — декоративные припаркованные машины на правой обочине.
 - `main/ball.script`, `water*.script`, `junk_food.script`, `powerup.script` — мячи и подбираемые предметы.
 - `main/game.gui_script` — HUD; `main/game_over.gui_script` — экраны поражения и победы.
-- `common/test_*` — режим тестирования (`[test] mode` в `game.project`, только debug-сборки): маленькое окно (фильтр затемнения выключен по умолчанию, F1 переключает). `mode = 2` — запись Shorts: окно 9:16 (540×960) без фильтра, полное меню тестов сцен. `mode = 3` — аналогичен `mode = 2` (без фильтра, полное меню тестов), но окно маленькое (360px), как при `mode = 1`. Константы в `common/test_config.lua`.
+- `FLAGS.md` — сводная таблица всех флагов, режимов тестирования и версий для быстрого переключения.
+- `common/test_*` — режим тестирования (`[test] mode` в `game.project`, 0..4, подробнее в `FLAGS.md` и `common/test_config.lua`). `mode = 0` — релиз, `mode = 1` — мини-окно 360px + фильтр, `mode = 2` — Shorts 950px + меню тестов, `mode = 3` — мини-окно 360px + меню тестов, `mode = 4` — смартфон (полноэкранный + меню тестов).
 - Python-скрипты в корне — генераторы ассетов (PIL) и звуков (синус); в сборку не входят.
 - Объёмные спрайты игрока и бургеров: `tools/render_sprites.js` (Node + resvg, `cd tools && npm install && node render_sprites.js`) пишет `assets/sprites3d/*`, `main/player3d.atlas`, `main/burger3d.atlas` и превью `tools/preview_*.png`. Переключатель — `visual.SPRITES_3D` (false = старые спрайты из `main.atlas`).
 - Локализация (en/ru): `main/localization.lua` — все строки по ключам, `L.t(key, {count=..})`, язык в сохранении (`language`), по умолчанию из `sys.get_sys_info().language` (ru/be/kk → ru). Экраны делают `L.subscribe()` в `init`, `L.unsubscribe()` в `final` и обновляют тексты по сообщению `L.MESSAGE`. Новая строка = ключ в обеих таблицах. Шрифты: `assets/fonts/bold_hp.font` и `ui_text.font` (оба на `NotoSans-Bold.ttf`, OFL, с кириллицей, без `all_chars`). `L.fit(node, scale, max_w)` ужимает текст под ширину.
-- `main/features.lua` — флаги. `SHOP_ENABLED = false`: кнопка магазина серая, «Скоро», без нажатий.
+- `main/features.lua` — флаги. `SHOP_ENABLED = true`: кнопка магазина активна (`false` = серая, «Скоро», без нажатий).
 - `main/settings_screen.lua` — экран настроек (шестерёнка в меню): только выбор языка.
 - Мёртвый код от прошлых концепций: `wall.script`, `city_manager.script`, `building.*`, `tire.*`, `main.collection`, `main.script`, `game.script`.
 
