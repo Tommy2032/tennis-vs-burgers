@@ -299,9 +299,26 @@ function on_message(self, message_id, message, sender)
         end
 
         -- Show Game Over GUI overlay
+        local l_mode = "free"
+        local dist = progression.run and progression.run.distance or 0
+        local target_d = 0
+        if game_mode.is_level1() then
+            if self.death_cause == "car" or game_mode.l1_restart == "getaway" then
+                l_mode = "l1_drive"
+                target_d = 400
+            else
+                l_mode = "l1_escape"
+                target_d = 100
+            end
+        end
+
         pcall(function()
             msg.post("/game_over#game_over", "show_game_over", {
-                score = self.score, cause = self.death_cause,
+                score = self.score,
+                cause = self.death_cause,
+                level_mode = l_mode,
+                distance = dist,
+                target_distance = target_d,
                 new_skin = self.new_skins and self.new_skins[#self.new_skins] or nil })
         end)
     end

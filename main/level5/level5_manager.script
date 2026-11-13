@@ -139,7 +139,8 @@ function on_message(self, message_id, message, sender)
                     distance = self.distance,
                     target_distance = self.target_distance,
                     score = self.score,
-                    is_level4 = true
+                    is_level4 = true,
+                    level_mode = "l4_flashback"
                 })
             end)
         end)

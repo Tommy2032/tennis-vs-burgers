@@ -97,6 +97,7 @@ function on_message(self, message_id, message, sender)
     if message_id == hash("set_distance") then
         self.distance = message.distance or self.distance
         self.total = message.total
+        progression.run.distance = self.distance
         notify_distance(self)
         return
     end
