@@ -198,6 +198,43 @@ nodes {
   id: "l1_escape_bg"
   parent: "grp_l1_escape"
   inherit_alpha: true
+  material: "pixel"
+}
+nodes {
+  position { x: 0.0 y: 100.0 z: 0.0 }
+  size { x: 480.0 y: 70.0 z: 0.0 }
+  color { x: 0.031 y: 0.051 z: 0.078 w: 0.82 }
+  type: TYPE_BOX
+  id: "l1_escape_vignette_top"
+  parent: "grp_l1_escape"
+  inherit_alpha: true
+}
+nodes {
+  position { x: 0.0 y: -105.0 z: 0.0 }
+  size { x: 480.0 y: 60.0 z: 0.0 }
+  color { x: 0.031 y: 0.051 z: 0.078 w: 0.75 }
+  type: TYPE_BOX
+  id: "l1_escape_vignette_bot"
+  parent: "grp_l1_escape"
+  inherit_alpha: true
+}
+nodes {
+  position { x: -195.0 y: 0.0 z: 0.0 }
+  size { x: 90.0 y: 270.0 z: 0.0 }
+  color { x: 0.031 y: 0.051 z: 0.078 w: 0.55 }
+  type: TYPE_BOX
+  id: "l1_escape_vignette_left"
+  parent: "grp_l1_escape"
+  inherit_alpha: true
+}
+nodes {
+  position { x: 195.0 y: 0.0 z: 0.0 }
+  size { x: 90.0 y: 270.0 z: 0.0 }
+  color { x: 0.031 y: 0.051 z: 0.078 w: 0.55 }
+  type: TYPE_BOX
+  id: "l1_escape_vignette_right"
+  parent: "grp_l1_escape"
+  inherit_alpha: true
 }
 nodes {
   position { x: 0.0 y: -88.0 z: 0.0 }
