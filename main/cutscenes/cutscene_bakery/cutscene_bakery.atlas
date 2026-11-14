@@ -3,6 +3,58 @@ images {
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_bakery_escape_bg.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_bakery_door_0.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_bakery_door_1.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_bakery_door_2.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_bakery_door_3.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_bob_run_0.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_bob_run_1.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_bob_run_2.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_bob_run_3.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_bob_run_4.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_bob_run_5.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_bob_run_6.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_bob_run_7.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
   image: "/assets/cutscenes/cutscene_bakery/c6_bakery_interior.png"
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
