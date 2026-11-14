@@ -62,3 +62,4 @@ scratch/
 
 # Defold bob (large, local tool)
 tools/bob.jar
+tools/bin/
