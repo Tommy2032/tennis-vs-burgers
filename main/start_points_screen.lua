@@ -118,26 +118,41 @@ function M.create()
     s.levels_group = new_box(v3(0, 0, 0), v3(720, 1280, 0), v4(0, 0, 0, 0), s.root)
     s.cutscenes_group = new_box(v3(0, 0, 0), v3(720, 1280, 0), v4(0, 0, 0, 0), s.root)
 
-    -- 5. Build Cards from start_points.POINTS (5 items per category)
-    -- Local Y for 5 cards:
-    -- Slot 1: +340 (Screen 980)
-    -- Slot 2: +195 (Screen 835)
-    -- Slot 3:  +50 (Screen 690)
-    -- Slot 4:  -95 (Screen 545)
-    -- Slot 5: -240 (Screen 400)
-    local card_w, card_h = 640, 122
-    local start_local_y = 340
-    local step_local_y = 145
+    -- 5. Build Cards from start_points.POINTS
+    local card_w = 640
+    local cat_totals = { level = 0, cutscene = 0 }
+    for _, p in ipairs(start_points.POINTS) do
+        local cat = p.category or "level"
+        cat_totals[cat] = (cat_totals[cat] or 0) + 1
+    end
 
     local cat_counts = { level = 0, cutscene = 0 }
     for _, p in ipairs(start_points.POINTS) do
         local cat = p.category or "level"
         cat_counts[cat] = cat_counts[cat] + 1
         local slot = cat_counts[cat]
+        local total_in_cat = cat_totals[cat] or 5
         local parent_group = (cat == "level") and s.levels_group or s.cutscenes_group
         local accent_col = (cat == "level") and COL.accent_lvl or COL.accent_cut
         local pill_fill = (cat == "level") and COL.pill_fill_lvl or COL.pill_fill_cut
         local pill_text_col = (cat == "level") and COL.pill_text_lvl or COL.pill_text_cut
+
+        local card_h, start_local_y, step_local_y, y_top, y_bot, badge_h
+        if total_in_cat > 5 then
+            card_h = 104
+            start_local_y = 360
+            step_local_y = 120
+            y_top = 18
+            y_bot = -18
+            badge_h = 56
+        else
+            card_h = 122
+            start_local_y = 340
+            step_local_y = 145
+            y_top = 20
+            y_bot = -20
+            badge_h = 64
+        end
 
         local card_local_y = start_local_y - (slot - 1) * step_local_y
         local shadow = new_box(v3(0, card_local_y - 4, 0), v3(card_w, card_h, 0), COL.card_shadow, parent_group)
@@ -147,19 +162,19 @@ function M.create()
         local accent_line = new_box(v3(-card_w * 0.5 + 3, 0, 0), v3(6, card_h, 0), accent_col, base)
 
         -- Number / Star Badge Box (local x = -270)
-        local badge_box = new_box(v3(-270, 0, 0), v3(58, 64, 0), COL.badge_fill, base)
+        local badge_box = new_box(v3(-270, 0, 0), v3(58, badge_h, 0), COL.badge_fill, base)
         local badge_txt = new_text(v3(0, 0, 0), p.num or tostring(slot), 0.95, accent_col, badge_box, "bold_hp", gui.PIVOT_CENTER)
 
         -- Title & Subtitle (Left aligned, local x = -225)
-        local title_node = new_text(v3(-225, 20, 0), "", 0.88, COL.text_white, base, "bold_hp", gui.PIVOT_W)
-        local desc_node = new_text(v3(-225, -20, 0), "", 0.65, COL.text_desc, base, "system_font", gui.PIVOT_W)
+        local title_node = new_text(v3(-225, y_top, 0), "", 0.88, COL.text_white, base, "bold_hp", gui.PIVOT_W)
+        local desc_node = new_text(v3(-225, y_bot, 0), "", 0.65, COL.text_desc, base, "system_font", gui.PIVOT_W)
 
-        -- Right Tag Pill (local x = +235, local y = +20)
-        local pill_box = new_box(v3(235, 20, 0), v3(120, 32, 0), pill_fill, base)
+        -- Right Tag Pill (local x = +235, local y = y_top)
+        local pill_box = new_box(v3(235, y_top, 0), v3(120, 32, 0), pill_fill, base)
         local pill_txt = new_text(v3(0, 0, 0), "", 0.64, pill_text_col, pill_box, "bold_hp", gui.PIVOT_CENTER)
 
-        -- Right Launch Action Indicator (local x = +235, local y = -20)
-        local play_node = new_text(v3(235, -20, 0), "", 0.72, accent_col, base, "bold_hp", gui.PIVOT_CENTER)
+        -- Right Launch Action Indicator (local x = +235, local y = y_bot)
+        local play_node = new_text(v3(235, y_bot, 0), "", 0.72, accent_col, base, "bold_hp", gui.PIVOT_CENTER)
 
         s.cards[p.id] = {
             node      = base,

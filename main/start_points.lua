@@ -56,6 +56,10 @@ M.POINTS = {
     -- Катсцена 5: Воспоминания Боба (Начало вторжения)
     { id = "cutscene5_flashback", category = "cutscene", num = "05", tag = "tag_invasion", desc = "desc_cutscene5_flashback",
       label = "start_cutscene5_flashback", available = true, mode = game_mode.LEVEL2, level = 2, loader = "show_cutscene5" },
+
+    -- Катсцена 6: Убежище в пекарне (The Bakery Sanctuary)
+    { id = "cutscene6_bakery", category = "cutscene", num = "06", tag = "tag_bakery", desc = "desc_cutscene6_bakery",
+      label = "start_cutscene6_bakery", available = true, mode = game_mode.LEVEL4, level = 4, loader = "show_cutscene_bakery" },
 }
 
 return M
