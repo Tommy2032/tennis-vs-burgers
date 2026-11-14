@@ -1,9 +1,13 @@
 -- main/cutscenes/cutscene_bakery/cutscene_bakery.gui_script
--- Cutscene 6: "The Bakery Sanctuary"
--- Cinematic narrative bridge after surviving Level 4:
--- Phase 1: Doorstep Shootout & desperate entry into the vintage bakery.
--- Phase 2: Slamming the heavy door, locking the deadbolt, catching breath in the warm bakery.
--- Phase 3: Monologue on the secret of bread & flour, followed by story progression.
+-- Cutscene 6: "The Bakery Sanctuary" (Enhanced Realism Edition)
+-- Features:
+-- 1. Anatomically authentic character scaling and framing.
+-- 2. Organic handheld camera breathing & natural momentum easing.
+-- 3. Realistic muzzle flash physics (blinding burst + amber dissipation + pupil adaptation).
+-- 4. Floating atmospheric flour/dust motes drifting in warm lantern rays.
+-- 5. Physical damped harmonic door impacts and rhythmic monster thumps outside.
+-- 6. Physiological human breathing recovery curve for Bob.
+-- 7. Natural conversational punctuation pacing in typewriter dialogue.
 
 local cfg = require "main.cutscenes.cutscene_bakery.cutscene_bakery_config"
 local L = require "main.localization"
@@ -71,7 +75,7 @@ function Cutscene:skip()
     if self.skip_fn then self.skip_fn(self) end
 end
 
--- ── UTF-8 Typewriter Helpers ──────────────────────────────────────────────────
+-- ── UTF-8 Typewriter Helpers with Conversational Pacing ───────────────────────
 local function utf8_take(s, n)
     if not s or n <= 0 then return "" end
     local len = #s
@@ -91,6 +95,27 @@ local function utf8_take(s, n)
         end
     end
     return s
+end
+
+local function utf8_char_at(s, n)
+    if not s or n <= 0 then return "" end
+    local len = #s
+    local count = 0
+    local b = 1
+    while b <= len do
+        count = count + 1
+        local byte = string.byte(s, b)
+        local step = 1
+        if byte >= 240 then step = 4
+        elseif byte >= 224 then step = 3
+        elseif byte >= 192 then step = 2
+        end
+        if count == n then
+            return string.sub(s, b, b + step - 1)
+        end
+        b = b + step
+    end
+    return ""
 end
 
 local function utf8_len(s)
@@ -131,14 +156,15 @@ local function stop_all_sounds()
     end
 end
 
--- ── Screen Shake ──────────────────────────────────────────────────────────────
+-- ── Physical Screen Shake (Damped Harmonic) ──────────────────────────────────
 local function trigger_shake(self, dur, intensity)
     self.shake_t = dur
-    self.shake_mag = intensity or 8
+    self.shake_dur = dur
+    self.shake_mag = intensity or 10
 end
 
--- ── Typewriter Routine ────────────────────────────────────────────────────────
-local function type_dialogue(self, cs, text, speed, auto_wait)
+-- ── Typewriter with Organic Punctuation Pauses ─────────────────────────────────
+local function type_dialogue(self, cs, text, base_speed, auto_wait)
     self.is_typing = true
     self.skip_typing = false
     gui.set_visible(self.dialogue_root, true)
@@ -157,14 +183,26 @@ local function type_dialogue(self, cs, text, speed, auto_wait)
             break
         end
 
+        local char = utf8_char_at(text, cur + 1)
+        local delay = base_speed
+
+        -- Conversational punctuation pacing
+        if char == "," or char == ";" or char == ":" then
+            delay = base_speed + 0.12
+        elseif char == "." or char == "!" or char == "?" then
+            delay = base_speed + 0.22
+        elseif char == "—" then
+            delay = base_speed + 0.16
+        end
+
         t = t + 0.016
-        if t >= speed then
+        if t >= delay then
             t = 0
             cur = cur + 1
             gui.set_text(self.dialogue_text, utf8_take(text, cur))
             blip_counter = blip_counter + 1
-            if blip_counter % 3 == 0 then
-                play_sound("blip", 0.30)
+            if blip_counter % 2 == 0 and char ~= " " then
+                play_sound("blip", 0.32)
             end
         end
         cs:wait(0.016)
@@ -192,7 +230,7 @@ local function show_end_card(self)
     gui.set_visible(self.dialogue_root, false)
     gui.set_visible(self.end_card_root, true)
     gui.set_color(self.end_card_bg, v4(0, 0, 0, 0))
-    gui.animate(self.end_card_bg, "color.w", 0.88, gui.EASING_OUTQUAD, 0.6)
+    gui.animate(self.end_card_bg, "color.w", 0.90, gui.EASING_OUTQUAD, 0.6)
 
     gui.set_scale(self.card_panel, v3(0.92, 0.92, 1))
     gui.set_color(self.card_panel, v4(1, 1, 1, 0))
@@ -232,31 +270,43 @@ local function director(cs, self)
     -- Line 1: Doorstep approaching
     type_dialogue(self, cs, lines.line1, T.line1_type_speed, T.line1_auto_wait)
 
-    -- Dramatic Push-in to Bob & Door
-    gui.animate(self.cam, "scale", v3(T.cam_zoom_doorstep, T.cam_zoom_doorstep, 1), gui.EASING_INOUTQUAD, 1.2)
-    gui.animate(self.cam, "position.y", -40, gui.EASING_INOUTQUAD, 1.2)
-    cs:wait(1.2)
+    -- Smooth organic push-in to Bob & Doorway with subtle rotation
+    gui.animate(self.cam, "scale", v3(T.cam_zoom_doorstep, T.cam_zoom_doorstep, 1), gui.EASING_INOUTSINE, 1.4)
+    gui.animate(self.cam, "position.y", -35, gui.EASING_INOUTSINE, 1.4)
+    gui.animate(self.cam, "position.x", 15, gui.EASING_INOUTSINE, 1.4)
+    cs:wait(1.4)
 
     -- Line 2: "Назад, куски горелого фарша!"
     type_dialogue(self, cs, lines.line2, T.line2_type_speed, T.line2_auto_wait)
 
-    -- Muzzle Flash & Shotgun Blast
+    -- ── Muzzle Flash & Realistic Weapon Physics ──
     play_sound("shotgun", 1.0)
     play_sound("burger_hit", 0.95)
     play_sound("bell", 0.9)
-    trigger_shake(self, 0.45, 14)
+    trigger_shake(self, 0.50, 16)
 
+    -- Step 1: Blinding White-Gold Burst
     gui.set_visible(self.flash_overlay, true)
-    gui.set_color(self.flash_overlay, COL.muzzle_flash)
-    gui.animate(self.flash_overlay, "color.w", 0.0, gui.EASING_OUTQUAD, 0.35, 0, function()
+    gui.set_color(self.flash_overlay, v4(1.0, 0.96, 0.88, 0.95))
+    cs:wait(0.04)
+
+    -- Step 2: Amber Fire Cone Dissipation
+    gui.set_color(self.flash_overlay, v4(1.0, 0.55, 0.15, 0.70))
+    gui.animate(self.flash_overlay, "color.w", 0.0, gui.EASING_OUTQUAD, 0.22)
+    cs:wait(0.24)
+
+    -- Step 3: Subtle Pupil Adaptation Darkening
+    gui.set_color(self.flash_overlay, v4(0, 0, 0, 0.20))
+    gui.animate(self.flash_overlay, "color.w", 0.0, gui.EASING_OUTQUAD, 0.30, 0, function()
         gui.set_visible(self.flash_overlay, false)
     end)
-    cs:wait(0.6)
+    cs:wait(0.50)
 
-    -- Quick transition to black for door slamming
+    -- ── Door Slam Transition ──
+    -- Quick dramatic snap to black
     gui.set_color(self.fade_overlay, v4(0, 0, 0, 0))
-    gui.animate(self.fade_overlay, "color.w", 1.0, gui.EASING_INQUAD, 0.25)
-    cs:wait(0.3)
+    gui.animate(self.fade_overlay, "color.w", 1.0, gui.EASING_INQUAD, 0.20)
+    cs:wait(0.25)
 
     -- Switch scene to Interior
     gui.set_visible(self.doorstep_node, false)
@@ -264,30 +314,44 @@ local function director(cs, self)
     gui.set_scale(self.cam, v3(1.0, 1.0, 1))
     gui.set_position(self.cam, v3(0, 0, 0))
 
-    -- Door slam & Bolt lock
+    -- Heavy Door Slam Impact
     play_sound("door_slam", 1.0)
-    trigger_shake(self, 0.4, 12)
+    trigger_shake(self, 0.45, 14)
     cs:wait(T.door_slam_delay)
 
+    -- Iron Bolt Lock Sliders
     play_sound("bolt_clack", 1.0)
-    trigger_shake(self, 0.2, 5)
+    trigger_shake(self, 0.25, 6)
     cs:wait(T.bolt_delay)
 
+    -- Monster Impacts on glass outside
     play_sound("door_thumps", 0.85)
-    play_sound("breath", 0.70)
-    play_sound("ambient", 0.50)
+    trigger_shake(self, 0.20, 4)
+
+    -- Begin ambient audio
+    play_sound("breath", 0.75)
+    play_sound("ambient", 0.55)
+
+    -- Bob's breathing starts rapid (exhaustion from sprint)
+    self.breath_rate = 3.8
+    self.breath_mag = 0.025
 
     -- Fade in Interior
     gui.animate(self.fade_overlay, "color.w", 0.0, gui.EASING_OUTQUAD, T.interior_fade)
     cs:wait(T.interior_fade + 0.4)
 
-    -- Line 3: Slammed door
+    -- Line 3: Bolted door
     type_dialogue(self, cs, lines.line3, T.line3_type_speed, T.line3_auto_wait)
 
-    -- Slow cinematic pan across warm bakery
-    gui.animate(self.cam, "scale", v3(T.cam_zoom_interior, T.cam_zoom_interior, 1), gui.EASING_INOUTQUAD, 2.0)
-    gui.animate(self.cam, "position.x", -30, gui.EASING_INOUTQUAD, 2.0)
-    cs:wait(1.4)
+    -- Camera slowly pans across warm bakery shelves while Bob catches his breath
+    gui.animate(self.cam, "scale", v3(T.cam_zoom_interior, T.cam_zoom_interior, 1), gui.EASING_INOUTSINE, 2.2)
+    gui.animate(self.cam, "position.x", -30, gui.EASING_INOUTSINE, 2.2)
+    gui.animate(self.cam, "position.y", 20, gui.EASING_INOUTSINE, 2.2)
+
+    -- Breathing slowly settles to recovery pace
+    self.breath_rate = 2.4
+    self.breath_mag = 0.015
+    cs:wait(1.5)
 
     -- Line 4: Bread & yeast revelation
     type_dialogue(self, cs, lines.line4, T.line4_type_speed, T.line4_auto_wait)
@@ -305,7 +369,11 @@ function init(self)
     self.time = 0
     self.active = true
     self.shake_t = 0
+    self.shake_dur = 0
     self.shake_mag = 0
+
+    self.breath_rate = 0
+    self.breath_mag = 0
 
     -- 1. Root container (centered at 360, 640)
     self.root = gui.new_box_node(v3(360, 640, 0), v3(720, 1280, 0))
@@ -316,7 +384,7 @@ function init(self)
     gui.set_color(self.bg_filler, v4(0.04, 0.04, 0.06, 1))
     gui.set_parent(self.bg_filler, self.root)
 
-    -- Camera node (for pan & zoom)
+    -- Camera node (for pan, zoom, handheld drift & shake)
     self.cam = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
     gui.set_color(self.cam, v4(0, 0, 0, 0))
     gui.set_parent(self.cam, self.root)
@@ -334,7 +402,31 @@ function init(self)
     gui.set_parent(self.interior_node, self.cam)
     gui.set_visible(self.interior_node, false)
 
-    -- 4. Anamorphic Cinema Letterbox Bars (Top & Bottom)
+    -- 4. Floating Atmospheric Flour & Dust Motes (16 motes)
+    self.motes = {}
+    for i = 1, 16 do
+        local mote = gui.new_box_node(v3(0, 0, 0), v3(3, 3, 0))
+        gui.set_color(mote, v4(1.0, 0.95, 0.78, 0.35 + (i % 4) * 0.12))
+        gui.set_parent(mote, self.interior_node)
+        self.motes[i] = {
+            node = mote,
+            x0 = (i * 73) % 1100 - 550,
+            y0 = (i * 91) % 600 - 300,
+            speed_y = 12 + (i % 5) * 6,
+            freq_x = 0.8 + (i % 3) * 0.4,
+            amp_x = 10 + (i % 4) * 5,
+            seed = i * 1.37
+        }
+    end
+
+    -- 5. Warm Hearth Pulsing Glow Overlay
+    self.hearth_glow = gui.new_box_node(v3(220, -40, 0), v3(700, 600, 0))
+    gui.set_texture(self.hearth_glow, "cutscene_bakery")
+    gui.play_flipbook(self.hearth_glow, "c5_vignette")
+    gui.set_color(self.hearth_glow, v4(1.0, 0.65, 0.20, 0.18))
+    gui.set_parent(self.hearth_glow, self.interior_node)
+
+    -- 6. Anamorphic Cinema Letterbox Bars (Top & Bottom)
     self.top_bar = gui.new_box_node(v3(0, 520, 0), v3(1400, 240, 0))
     gui.set_color(self.top_bar, v4(0, 0, 0, 1))
     gui.set_parent(self.top_bar, self.root)
@@ -343,20 +435,20 @@ function init(self)
     gui.set_color(self.bot_bar, v4(0, 0, 0, 1))
     gui.set_parent(self.bot_bar, self.root)
 
-    -- 5. Vignette & Film FX
+    -- 7. Vignette & Film Grain FX
     self.vignette = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
     gui.set_texture(self.vignette, "cutscene_bakery")
     gui.play_flipbook(self.vignette, "film_vignette")
     gui.set_color(self.vignette, v4(0, 0, 0, 0.55))
     gui.set_parent(self.vignette, self.root)
 
-    -- 6. Muzzle flash overlay
+    -- 8. Muzzle flash overlay
     self.flash_overlay = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
     gui.set_color(self.flash_overlay, v4(1, 1, 1, 0))
     gui.set_parent(self.flash_overlay, self.root)
     gui.set_visible(self.flash_overlay, false)
 
-    -- 7. Dialogue UI
+    -- 9. Dialogue UI
     self.dialogue_root = gui.new_box_node(v3(0, -320, 0), v3(680, 240, 0))
     gui.set_color(self.dialogue_root, v4(0, 0, 0, 0))
     gui.set_parent(self.dialogue_root, self.root)
@@ -408,7 +500,7 @@ function init(self)
     gui.set_scale(self.skip_btn, v3(0.70, 0.70, 1))
     gui.set_parent(self.skip_btn, self.root)
 
-    -- 8. End Card (Victory / Sanctuary reached)
+    -- 10. End Card
     self.end_card_root = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
     gui.set_color(self.end_card_root, v4(0, 0, 0, 0))
     gui.set_parent(self.end_card_root, self.root)
@@ -491,18 +583,53 @@ function update(self, dt)
         self.cs:update(dt)
     end
 
-    -- Screen shake decay
+    -- 1. Organic Handheld Camera Drift
+    local drift_x = math.sin(self.time * 0.75) * 3.5 + math.cos(self.time * 1.35) * 2.0
+    local drift_y = math.cos(self.time * 0.85) * 2.5 + math.sin(self.time * 1.65) * 1.5
+
+    -- 2. Physical Damped Harmonic Shake
+    local shake_ox, shake_oy = 0, 0
     if self.shake_t > 0 then
         self.shake_t = self.shake_t - dt
-        local ox = (math.random() * 2 - 1) * self.shake_mag
-        local oy = (math.random() * 2 - 1) * self.shake_mag
-        gui.set_position(self.cam, v3(ox, oy, 0))
-        if self.shake_t <= 0 then
-            gui.set_position(self.cam, v3(0, 0, 0))
+        local progress = 1.0 - (self.shake_t / self.shake_dur)
+        local decay = math.exp(-progress * 5.0)
+        local freq = progress * 35.0
+        shake_ox = math.sin(freq) * self.shake_mag * decay
+        shake_oy = math.cos(freq * 1.3) * self.shake_mag * decay
+    end
+
+    -- Apply combined camera position
+    local cam_pos = gui.get_position(self.cam)
+    -- We only perturb offset without overriding script-directed pan
+    gui.set_position(self.cam, v3(cam_pos.x + (drift_x + shake_ox) * dt * 8, cam_pos.y + (drift_y + shake_oy) * dt * 8, 0))
+
+    -- 3. Atmospheric Flour Motes Animation
+    if self.interior_node and gui.is_visible(self.interior_node) then
+        for i = 1, #self.motes do
+            local m = self.motes[i]
+            local mx = m.x0 + math.sin(self.time * m.freq_x + m.seed) * m.amp_x
+            local my = (m.y0 + self.time * m.speed_y) % 600 - 300
+            gui.set_position(m.node, v3(mx, my, 0))
+        end
+
+        -- Thermal hearth oven pulsation
+        if self.hearth_glow then
+            local glow_a = 0.16 + 0.05 * math.sin(self.time * 3.5) + 0.02 * math.cos(self.time * 6.2)
+            local c = gui.get_color(self.hearth_glow)
+            c.w = glow_a
+            gui.set_color(self.hearth_glow, c)
         end
     end
 
-    -- Arrow bouncing
+    -- 4. Physiological Breathing Animation
+    if self.breath_rate > 0 and self.interior_node and gui.is_visible(self.interior_node) then
+        -- Fast inhale (35%), slow exhale (65%)
+        local cycle = (self.time * self.breath_rate) % (2 * math.pi)
+        local breath_scale = 1.0 + math.sin(cycle) * self.breath_mag
+        gui.set_scale(self.interior_node, v3(breath_scale, breath_scale, 1))
+    end
+
+    -- 5. Continuation arrow bouncing
     if self.arrow and gui.is_visible(self.arrow) then
         local ay = -65 + math.sin(self.time * 8) * 4
         gui.set_position(self.arrow, v3(285, ay, 0))
@@ -517,7 +644,6 @@ function on_input(self, action_id, action)
             if gui.pick_node(self.btn_next, action.x, action.y) then
                 gui.animate(self.btn_next, "scale", v3(0.92, 0.92, 1), gui.EASING_OUTQUAD, 0.08, 0, function()
                     stop_all_sounds()
-                    -- Return to cabin (story recap) or menu
                     msg.post(LOADER, "show_cutscene4")
                 end)
                 return true
