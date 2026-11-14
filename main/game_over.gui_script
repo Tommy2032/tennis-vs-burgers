@@ -59,36 +59,20 @@ end
 
 local function layout(self)
     if not self then return end
-    local extra_h = visual.gui_extra_h and visual.gui_extra_h() or 0
-    local screen_h = visual.DESIGN_H + extra_h
-    local safe_top, safe_bottom = visual.SAFE_TOP_MIN, visual.SAFE_BOTTOM_MIN
-    if visual.safe_insets then
-        safe_top, safe_bottom = visual.safe_insets()
-    end
 
     local ok, root = pcall(gui.get_node, "root_container")
     if ok and root then
-        gui.set_position(root, vmath.vector3(360, 0, 0))
+        gui.set_position(root, vmath.vector3(360, 640, 0))
     end
-
-    local usable_top = screen_h - safe_top
-    local usable_bottom = safe_bottom
-    local usable_h = usable_top - usable_bottom
-    local center_y = usable_bottom + usable_h * 0.5
 
     -- Card height: spacious modal card with generous top/bottom margins and balanced vertical rhythm
-    local card_h = 1070
-    if usable_h < 1120 then
-        card_h = math.max(900, usable_h - 40)
-    elseif usable_h >= 1340 then
-        card_h = 1080
-    end
+    local card_h = 1080
     local card_w = 656
-    local card_top = center_y + card_h * 0.5
-    local card_bottom = center_y - card_h * 0.5
+    local card_top = card_h * 0.5
+    local card_bottom = -card_h * 0.5
 
     if self.panel_card then
-        gui.set_position(self.panel_card, vmath.vector3(0, center_y, 0))
+        gui.set_position(self.panel_card, vmath.vector3(0, 0, 0))
         gui.set_size(self.panel_card, vmath.vector3(card_w, card_h, 0))
     end
     if self.panel_border then
@@ -130,8 +114,8 @@ local function layout(self)
 
     -- Layout bottom buttons up from card_bottom with balanced spacing
     local btn_w = 460
-    local btn_menu_y = card_bottom + 52 + 37
-    local btn_play_again_y = card_bottom + 52 + 74 + 16 + 43
+    local btn_menu_y = card_bottom + 89
+    local btn_play_again_y = card_bottom + 185
     if self.btn_main_menu then
         gui.set_size(self.btn_main_menu, vmath.vector3(btn_w, 74, 0))
         gui.set_position(self.btn_main_menu, vmath.vector3(0, btn_menu_y, 0))
@@ -156,7 +140,7 @@ local function layout(self)
 
     -- Stretch top & bottom vignettes to cover the screen edges
     if self.vignette_top then
-        gui.set_position(self.vignette_top, vmath.vector3(360, screen_h - 100, 0))
+        gui.set_position(self.vignette_top, vmath.vector3(360, 1180, 0))
     end
     if self.vignette_bottom then
         gui.set_position(self.vignette_bottom, vmath.vector3(360, 100, 0))

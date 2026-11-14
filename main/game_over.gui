@@ -39,11 +39,10 @@ nodes {
   inherit_alpha: false
 }
 nodes {
-  position { x: 360.0 y: 0.0 z: 0.0 }
+  position { x: 360.0 y: 640.0 z: 0.0 }
   size { x: 0.0 y: 0.0 z: 0.0 }
   type: TYPE_BOX
   id: "root_container"
-  yanchor: YANCHOR_BOTTOM
   adjust_mode: ADJUST_MODE_FIT
   inherit_alpha: false
   color { x: 1.0 y: 1.0 z: 1.0 w: 1.0 }

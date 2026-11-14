@@ -72,14 +72,9 @@ local function layout(self)
     gui.set_position(self.cbar_bg, V3(DW * 0.5, y0 - visual.HUD_STRIP_H - 22, 0))
     gui.set_position(self.pause, V3(DW - 62, y0 - visual.HUD_STRIP_H - 56, 0))
 
-    -- Responsive centering for defeat modal respecting safe areas
-    local safe_top, safe_bottom = visual.safe_insets()
-    local extra_h = visual.gui_extra_h()
-    local screen_h = DH + extra_h
-    local center_y = safe_bottom + (screen_h - safe_top - safe_bottom) * 0.5
-    self.defeat_center_y = center_y
+    -- Centering for defeat modal: exactly in the dead center of the screen (top and bottom margins equal)
     if self.caught_root then
-        gui.set_position(self.caught_root, V3(DW * 0.5, center_y, 0))
+        gui.set_position(self.caught_root, V3(DW * 0.5, DH * 0.5, 0))
     end
 end
 
@@ -209,9 +204,11 @@ function init(self)
     self.dim = box(V3(DW * 0.5, DH * 0.5, 0), V3(DW * 3, DH * 3, 0), vmath.vector4(0.015, 0.02, 0.04, 0.85))
     gui.set_enabled(self.dim, false)
 
-    -- Defeat modal root container (centered dynamically with safe insets)
+    -- Defeat modal root container (dead center of screen: top and bottom margins equal)
     self.caught_root = gui.new_box_node(V3(DW * 0.5, DH * 0.5, 0), V3(1, 1, 0))
     gui.set_color(self.caught_root, vmath.vector4(0, 0, 0, 0))
+    gui.set_yanchor(self.caught_root, gui.ANCHOR_NONE)
+    gui.set_xanchor(self.caught_root, gui.ANCHOR_NONE)
 
     -- Card height: 1080 design units fits tall screens with spacious, balanced padding
     local card_w, card_h = 656, 1080
@@ -407,7 +404,7 @@ function on_message(self, message_id, message)
             end
 
             -- Stacked Action CTA Buttons (Centered in Card)
-            local cy = self.defeat_center_y or (DH * 0.5)
+            local cy = DH * 0.5
             local btn_play_again_y = cy - 355
             local btn_menu_y = cy - 451
 
@@ -416,6 +413,8 @@ function on_message(self, message_id, message)
             if not btn_retry_text or btn_retry_text == "go_btn_l2_forest" then
                 btn_retry_text = L.t("over_again")
             end
+            gui.set_yanchor(self.buttons.retry.node, gui.ANCHOR_NONE)
+            gui.set_xanchor(self.buttons.retry.node, gui.ANCHOR_NONE)
             gui.set_position(self.buttons.retry.node, V3(DW * 0.5, btn_play_again_y, 0))
             gui.set_size(self.buttons.retry.node, V3(460, 86, 0))
             gui.set_color(self.buttons.retry.node, vmath.vector4(0.18, 0.82, 0.48, 1.0))
@@ -426,6 +425,8 @@ function on_message(self, message_id, message)
             gui.animate(self.buttons.retry.node, gui.PROP_SCALE, V3(1.018, 1.018, 1.0), gui.EASING_INOUTSINE, 1.5, 0.25, nil, gui.PLAYBACK_LOOP_PINGPONG)
 
             -- Secondary: Home (Main Menu)
+            gui.set_yanchor(self.buttons.home.node, gui.ANCHOR_NONE)
+            gui.set_xanchor(self.buttons.home.node, gui.ANCHOR_NONE)
             gui.set_position(self.buttons.home.node, V3(DW * 0.5, btn_menu_y, 0))
             gui.set_size(self.buttons.home.node, V3(460, 74, 0))
             gui.set_color(self.buttons.home.node, vmath.vector4(0.12, 0.16, 0.22, 0.95))
