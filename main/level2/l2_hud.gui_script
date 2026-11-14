@@ -213,29 +213,33 @@ function init(self)
     self.caught_root = gui.new_box_node(V3(DW * 0.5, DH * 0.5, 0), V3(1, 1, 0))
     gui.set_color(self.caught_root, vmath.vector4(0, 0, 0, 0))
 
-    -- Card background (652 x 948) - Moonlit Pine charcoal/navy
-    self.caught_card = box(V3(0, 0, 0), V3(652, 948, 0), vmath.vector4(0.035, 0.05, 0.075, 0.97), self.caught_root)
+    -- Card height: 1080 design units fits tall screens with spacious, balanced padding
+    local card_w, card_h = 656, 1080
+    local card_top = card_h * 0.5
+    local card_bottom = -card_h * 0.5
+
+    -- Card background (656 x 1080) - Moonlit Pine charcoal/navy
+    self.caught_card = box(V3(0, 0, 0), V3(card_w, card_h, 0), vmath.vector4(0.035, 0.05, 0.075, 0.97), self.caught_root)
     gui.set_texture(self.caught_card, "l2hud")
     gui.play_flipbook(self.caught_card, "btn_round")
     gui.set_slice9(self.caught_card, vmath.vector4(28, 28, 28, 28))
 
-    -- Card border (646 x 942) - Forest mint/emerald glowing accent
-    self.caught_border = box(V3(0, 0, 0), V3(646, 942, 0), vmath.vector4(0.25, 0.80, 0.55, 0.65), self.caught_root)
+    -- Card border (650 x 1074) - Forest mint/emerald glowing accent
+    self.caught_border = box(V3(0, 0, 0), V3(card_w - 6, card_h - 6, 0), vmath.vector4(0.25, 0.80, 0.55, 0.65), self.caught_root)
     gui.set_texture(self.caught_border, "l2hud")
     gui.play_flipbook(self.caught_border, "btn_round")
     gui.set_slice9(self.caught_border, vmath.vector4(28, 28, 28, 28))
 
-    -- Typography: Title & Subtitle with 38px generous leading
-    local card_top = 474
-    self.caught_title = text(V3(0, card_top - 46, 0), L.t("go_title_l2_forest"), "hud", 1.15, vmath.vector4(1.0, 0.32, 0.25, 1.0), nil, self.caught_root)
-    self.caught_sub1 = text(V3(0, card_top - 100, 0), "", "hud", 0.58, vmath.vector4(0.86, 0.92, 0.96, 0.95), nil, self.caught_root)
-    self.caught_sub2 = text(V3(0, card_top - 138, 0), "", "hud", 0.58, vmath.vector4(0.86, 0.92, 0.96, 0.95), nil, self.caught_root)
+    -- Typography: Title & Subtitle with generous, balanced margins
+    self.caught_title = text(V3(0, card_top - 64, 0), L.t("go_title_l2_forest"), "hud", 1.15, vmath.vector4(1.0, 0.32, 0.25, 1.0), nil, self.caught_root)
+    self.caught_sub1 = text(V3(0, card_top - 122, 0), "", "hud", 0.58, vmath.vector4(0.86, 0.92, 0.96, 0.95), nil, self.caught_root)
+    self.caught_sub2 = text(V3(0, card_top - 162, 0), "", "hud", 0.58, vmath.vector4(0.86, 0.92, 0.96, 0.95), nil, self.caught_root)
 
     -- Distance Metric & Progress Bar
-    self.caught_dist_label = text(V3(0, card_top - 180, 0), L.t("go_dist_label_l2"), "hud", 0.60, vmath.vector4(0.40, 0.88, 0.70, 1.0), nil, self.caught_root)
-    self.caught_dist_val = text(V3(0, card_top - 216, 0), "", "hud", 1.15, vmath.vector4(0.90, 0.98, 0.92, 1.0), nil, self.caught_root)
+    self.caught_dist_label = text(V3(0, card_top - 218, 0), L.t("go_dist_label_l2"), "hud", 0.60, vmath.vector4(0.40, 0.88, 0.70, 1.0), nil, self.caught_root)
+    self.caught_dist_val = text(V3(0, card_top - 262, 0), "", "hud", 1.15, vmath.vector4(0.90, 0.98, 0.92, 1.0), nil, self.caught_root)
 
-    self.caught_pbar_border = box(V3(0, card_top - 252, 0), V3(468, 22, 0), vmath.vector4(0.20, 0.70, 0.48, 0.40), self.caught_root)
+    self.caught_pbar_border = box(V3(0, card_top - 304, 0), V3(468, 22, 0), vmath.vector4(0.20, 0.70, 0.48, 0.40), self.caught_root)
     gui.set_texture(self.caught_pbar_border, "l2hud")
     gui.play_flipbook(self.caught_pbar_border, "btn_round")
     gui.set_slice9(self.caught_pbar_border, vmath.vector4(10, 10, 10, 10))
@@ -244,8 +248,8 @@ function init(self)
     self.caught_pbar_fill = box(V3(-230, 0, 0), V3(0, 14, 0), vmath.vector4(0.25, 0.85, 0.60, 1.0), self.caught_pbar_bg)
     gui.set_pivot(self.caught_pbar_fill, gui.PIVOT_W)
 
-    -- Cinematic Hero Artwork Frame (16:9, 600x338) with soft feathered vignette
-    self.caught_frame = box(V3(0, 16, 0), V3(606, 344, 0), vmath.vector4(0.20, 0.70, 0.48, 0.45), self.caught_root)
+    -- Cinematic Hero Artwork Frame (16:9, 600x338) with soft feathered vignette centered in card
+    self.caught_frame = box(V3(0, -38, 0), V3(606, 344, 0), vmath.vector4(0.20, 0.70, 0.48, 0.45), self.caught_root)
     gui.set_texture(self.caught_frame, "l2hud")
     gui.play_flipbook(self.caught_frame, "btn_round")
     gui.set_slice9(self.caught_frame, vmath.vector4(16, 16, 16, 16))
@@ -404,8 +408,8 @@ function on_message(self, message_id, message)
 
             -- Stacked Action CTA Buttons (Centered in Card)
             local cy = self.defeat_center_y or (DH * 0.5)
-            local btn_play_again_y = cy - 349
-            local btn_menu_y = cy - 429
+            local btn_play_again_y = cy - 355
+            local btn_menu_y = cy - 451
 
             -- Primary: Retry (Play Again)
             local btn_retry_text = L.t("go_btn_l2_forest")

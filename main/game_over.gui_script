@@ -76,12 +76,14 @@ local function layout(self)
     local usable_h = usable_top - usable_bottom
     local center_y = usable_bottom + usable_h * 0.5
 
-    -- Card height: 948 design units fits all contents with luxurious paddings
-    local card_h = 948
-    if usable_h < 980 then
-        card_h = math.max(880, usable_h - 20)
+    -- Card height: spacious modal card with generous top/bottom margins and balanced vertical rhythm
+    local card_h = 1070
+    if usable_h < 1120 then
+        card_h = math.max(900, usable_h - 40)
+    elseif usable_h >= 1340 then
+        card_h = 1080
     end
-    local card_w = 652
+    local card_w = 656
     local card_top = center_y + card_h * 0.5
     local card_bottom = center_y - card_h * 0.5
 
@@ -94,53 +96,56 @@ local function layout(self)
         gui.set_size(self.panel_border, vmath.vector3(card_w - 6, card_h - 6, 0))
     end
 
-    -- Layout top content down from card_top
+    -- Layout top content down from card_top with generous, balanced margins
     if self.title_text then
-        gui.set_position(self.title_text, vmath.vector3(0, card_top - 48, 0))
+        gui.set_position(self.title_text, vmath.vector3(0, card_top - 64, 0))
     end
 
-    local sub_center_y = card_top - 114
+    local sub_center_y = card_top - 142
     if self.has_subtitle_l2 then
         if self.subtitle_text then
-            gui.set_position(self.subtitle_text, vmath.vector3(0, sub_center_y + 19, 0))
+            gui.set_position(self.subtitle_text, vmath.vector3(0, sub_center_y + 20, 0))
         end
         if self.subtitle_text_2 then
-            gui.set_position(self.subtitle_text_2, vmath.vector3(0, sub_center_y - 19, 0))
+            gui.set_position(self.subtitle_text_2, vmath.vector3(0, sub_center_y - 20, 0))
         end
     else
         if self.subtitle_text then
             gui.set_position(self.subtitle_text, vmath.vector3(0, sub_center_y, 0))
         end
         if self.subtitle_text_2 then
-            gui.set_position(self.subtitle_text_2, vmath.vector3(0, sub_center_y - 19, 0))
+            gui.set_position(self.subtitle_text_2, vmath.vector3(0, sub_center_y - 20, 0))
         end
     end
 
     if self.score_label_text then
-        gui.set_position(self.score_label_text, vmath.vector3(0, card_top - 176, 0))
+        gui.set_position(self.score_label_text, vmath.vector3(0, card_top - 218, 0))
     end
     if self.score_value_text then
-        gui.set_position(self.score_value_text, vmath.vector3(0, card_top - 216, 0))
+        gui.set_position(self.score_value_text, vmath.vector3(0, card_top - 262, 0))
     end
     if self.dist_bar_bg then
-        gui.set_position(self.dist_bar_bg, vmath.vector3(0, card_top - 252, 0))
+        gui.set_position(self.dist_bar_bg, vmath.vector3(0, card_top - 304, 0))
     end
 
-    -- Layout bottom buttons up from card_bottom
+    -- Layout bottom buttons up from card_bottom with balanced spacing
     local btn_w = 460
+    local btn_menu_y = card_bottom + 52 + 37
+    local btn_play_again_y = card_bottom + 52 + 74 + 16 + 43
     if self.btn_main_menu then
         gui.set_size(self.btn_main_menu, vmath.vector3(btn_w, 74, 0))
-        gui.set_position(self.btn_main_menu, vmath.vector3(0, card_bottom + 36 + 37, 0))
+        gui.set_position(self.btn_main_menu, vmath.vector3(0, btn_menu_y, 0))
     end
     if self.btn_play_again then
         gui.set_size(self.btn_play_again, vmath.vector3(btn_w, 86, 0))
-        gui.set_position(self.btn_play_again, vmath.vector3(0, card_bottom + 36 + 74 + 14 + 43, 0))
+        gui.set_position(self.btn_play_again, vmath.vector3(0, btn_play_again_y, 0))
     end
 
     -- Hero frame: dynamically centered in the open card space between the progress bar and the play again button
     if self.chase_frame then
-        local top_boundary = card_top - 262
-        local bottom_boundary = card_bottom + 36 + 74 + 14 + 86 + 18
+        local has_bar = self.dist_bar_bg and gui.is_enabled(self.dist_bar_bg)
+        local top_boundary = has_bar and (card_top - 316) or (card_top - 282)
+        local bottom_boundary = btn_play_again_y + 43 + 12
         local frame_y = (top_boundary + bottom_boundary) * 0.5
         gui.set_position(self.chase_frame, vmath.vector3(0, frame_y, 0))
         gui.set_size(self.chase_frame, vmath.vector3(604, 342, 0))
@@ -362,13 +367,6 @@ local function apply_visual_mode(self)
             safe_set_color(self.l1_drive_vignette, vmath.vector4(1.0, 1.0, 1.0, 0.75))
         end
 
-        if self.l1_car_hazard then
-            pcall(function() gui.play_flipbook(self.l1_car_hazard, "l1_car_hazard") end)
-            gui.animate(self.l1_car_hazard, gui.PROP_COLOR, vmath.vector4(1.0, 0.25, 0.15, 0.2), gui.EASING_INOUTSINE, 0.32, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
-        end
-        if self.l1_car_body then
-            gui.animate(self.l1_car_body, gui.PROP_SCALE, vmath.vector3(1.015, 0.985, 1.0), gui.EASING_INOUTSINE, 0.4, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
-        end
         if self.chase_frame then
             gui.set_scale(self.chase_frame, vmath.vector3(1.0, 1.0, 1.0))
             gui.animate(self.chase_frame, gui.PROP_SCALE, vmath.vector3(1.012, 1.012, 1.0), gui.EASING_INOUTSINE, 2.0, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)

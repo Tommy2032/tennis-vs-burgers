@@ -2,6 +2,9 @@ images {
   image: "/assets/gameover/go_l1_escape_scene.png"
 }
 images {
+  image: "/assets/gameover/go_l1_drive_scene.png"
+}
+images {
   image: "/assets/gameover/go_l1_escape_vignette.png"
 }
 margin: 0
