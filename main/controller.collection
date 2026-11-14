@@ -54,6 +54,10 @@ embedded_instances {
   "  id: \"level5_proxy\"\n"
   "  component: \"/main/level5/level5.collectionproxy\"\n"
   "}\n"
+  "components {\n"
+  "  id: \"cutscene_bakery_proxy\"\n"
+  "  component: \"/main/cutscenes/cutscene_bakery/cutscene_bakery.collectionproxy\"\n"
+  "}\n"
   ""
   position {
     x: 0.0

@@ -1,0 +1,561 @@
+-- main/cutscenes/cutscene_bakery/cutscene_bakery.gui_script
+-- Cutscene 6: "The Bakery Sanctuary"
+-- Cinematic narrative bridge after surviving Level 4:
+-- Phase 1: Doorstep Shootout & desperate entry into the vintage bakery.
+-- Phase 2: Slamming the heavy door, locking the deadbolt, catching breath in the warm bakery.
+-- Phase 3: Monologue on the secret of bread & flour, followed by story progression.
+
+local cfg = require "main.cutscenes.cutscene_bakery.cutscene_bakery_config"
+local L = require "main.localization"
+local progression = require "main.progression"
+
+local COL = cfg.COLORS
+local T = cfg.TIMINGS
+local LOADER = "controller:/loader#loader"
+
+local function v3(x, y, z) return vmath.vector3(x, y, z) end
+local function v4(x, y, z, w) return vmath.vector4(x, y, z, w) end
+
+-- ── Coroutine Cutscene Helper ──────────────────────────────────────────────────
+local Cutscene = {}
+Cutscene.__index = Cutscene
+
+function Cutscene.new(fn)
+    local o = { co = nil, wait_t = 0, fn = fn, done = false }
+    return setmetatable(o, Cutscene)
+end
+
+function Cutscene:play()
+    self.done = false
+    self.wait_t = 0
+    self.co = coroutine.create(self.fn)
+    self:resume()
+end
+
+function Cutscene:wait(seconds)
+    self.wait_t = seconds or 0
+    coroutine.yield()
+end
+
+function Cutscene:resume(...)
+    if not self.co or coroutine.status(self.co) == "dead" then
+        self.done = true
+        return
+    end
+    local ok, err = coroutine.resume(self.co, self, ...)
+    if not ok then
+        print("[CutsceneBakery ERROR]", err)
+        self.done = true
+    end
+end
+
+function Cutscene:update(dt)
+    if self.done or not self.co then return end
+    if self.wait_t > 0 then
+        self.wait_t = self.wait_t - dt
+        if self.wait_t <= 0 then
+            self.wait_t = 0
+            self:resume()
+        end
+    end
+end
+
+function Cutscene:on_skip(fn)
+    self.skip_fn = fn
+end
+
+function Cutscene:skip()
+    if self.done then return end
+    self.done = true
+    self.co = nil
+    if self.skip_fn then self.skip_fn(self) end
+end
+
+-- ── UTF-8 Typewriter Helpers ──────────────────────────────────────────────────
+local function utf8_take(s, n)
+    if not s or n <= 0 then return "" end
+    local len = #s
+    local count = 0
+    local b = 1
+    while b <= len do
+        count = count + 1
+        local byte = string.byte(s, b)
+        local step = 1
+        if byte >= 240 then step = 4
+        elseif byte >= 224 then step = 3
+        elseif byte >= 192 then step = 2
+        end
+        b = b + step
+        if count == n then
+            return string.sub(s, 1, b - 1)
+        end
+    end
+    return s
+end
+
+local function utf8_len(s)
+    if not s then return 0 end
+    local len = #s
+    local count = 0
+    local b = 1
+    while b <= len do
+        count = count + 1
+        local byte = string.byte(s, b)
+        local step = 1
+        if byte >= 240 then step = 4
+        elseif byte >= 224 then step = 3
+        elseif byte >= 192 then step = 2
+        end
+        b = b + step
+    end
+    return count
+end
+
+-- ── Sound Helpers ─────────────────────────────────────────────────────────────
+local function play_sound(name, gain)
+    local url = "sfx#snd_" .. name
+    pcall(function()
+        sound.play(url, { gain = gain or 1.0 })
+    end)
+end
+
+local function stop_sound(name)
+    local url = "sfx#snd_" .. name
+    pcall(function() sound.stop(url) end)
+end
+
+local function stop_all_sounds()
+    local snds = { "bell", "shotgun", "burger_hit", "door_slam", "bolt_clack", "door_thumps", "breath", "ambient", "blip", "projector" }
+    for _, s in ipairs(snds) do
+        stop_sound(s)
+    end
+end
+
+-- ── Screen Shake ──────────────────────────────────────────────────────────────
+local function trigger_shake(self, dur, intensity)
+    self.shake_t = dur
+    self.shake_mag = intensity or 8
+end
+
+-- ── Typewriter Routine ────────────────────────────────────────────────────────
+local function type_dialogue(self, cs, text, speed, auto_wait)
+    self.is_typing = true
+    self.skip_typing = false
+    gui.set_visible(self.dialogue_root, true)
+    gui.set_text(self.dialogue_text, "")
+    gui.set_visible(self.arrow, false)
+
+    local total = utf8_len(text)
+    local cur = 0
+    local t = 0
+    local blip_counter = 0
+
+    while cur < total do
+        if self.skip_typing then
+            cur = total
+            gui.set_text(self.dialogue_text, text)
+            break
+        end
+
+        t = t + 0.016
+        if t >= speed then
+            t = 0
+            cur = cur + 1
+            gui.set_text(self.dialogue_text, utf8_take(text, cur))
+            blip_counter = blip_counter + 1
+            if blip_counter % 3 == 0 then
+                play_sound("blip", 0.30)
+            end
+        end
+        cs:wait(0.016)
+    end
+
+    self.is_typing = false
+    gui.set_text(self.dialogue_text, text)
+    gui.set_visible(self.arrow, true)
+
+    -- Wait for user tap or timeout
+    self.waiting_advance = true
+    self.advanced = false
+    local wait_t = 0
+    while not self.advanced and wait_t < auto_wait do
+        wait_t = wait_t + 0.05
+        cs:wait(0.05)
+    end
+    self.waiting_advance = false
+    gui.set_visible(self.arrow, false)
+end
+
+-- ── End Card ──────────────────────────────────────────────────────────────────
+local function show_end_card(self)
+    self.in_end_card = true
+    gui.set_visible(self.dialogue_root, false)
+    gui.set_visible(self.end_card_root, true)
+    gui.set_color(self.end_card_bg, v4(0, 0, 0, 0))
+    gui.animate(self.end_card_bg, "color.w", 0.88, gui.EASING_OUTQUAD, 0.6)
+
+    gui.set_scale(self.card_panel, v3(0.92, 0.92, 1))
+    gui.set_color(self.card_panel, v4(1, 1, 1, 0))
+    gui.animate(self.card_panel, "scale", v3(1, 1, 1), gui.EASING_OUTBACK, 0.5)
+    gui.animate(self.card_panel, "color.w", 1, gui.EASING_OUTQUAD, 0.4)
+
+    -- Save progression
+    pcall(function()
+        progression.set_level4_done()
+        progression.save()
+    end)
+end
+
+-- ── Cutscene Director ─────────────────────────────────────────────────────────
+local function director(cs, self)
+    local lang = "ru"
+    if L and L.get_current_language then
+        lang = L.get_current_language() or "ru"
+    end
+    local lines = cfg.LINES[lang] or cfg.LINES.ru
+
+    -- Initial black screen
+    gui.set_color(self.fade_overlay, v4(0, 0, 0, 1))
+    gui.set_visible(self.fade_overlay, true)
+    gui.set_visible(self.doorstep_node, true)
+    gui.set_visible(self.interior_node, false)
+    gui.set_visible(self.flash_overlay, false)
+    gui.set_scale(self.cam, v3(1.0, 1.0, 1))
+    gui.set_position(self.cam, v3(0, 0, 0))
+
+    play_sound("projector", 0.35)
+
+    -- Fade in to Doorstep
+    gui.animate(self.fade_overlay, "color.w", 0.0, gui.EASING_OUTQUAD, T.fade_in)
+    cs:wait(T.fade_in + T.doorstep_hold)
+
+    -- Line 1: Doorstep approaching
+    type_dialogue(self, cs, lines.line1, T.line1_type_speed, T.line1_auto_wait)
+
+    -- Dramatic Push-in to Bob & Door
+    gui.animate(self.cam, "scale", v3(T.cam_zoom_doorstep, T.cam_zoom_doorstep, 1), gui.EASING_INOUTQUAD, 1.2)
+    gui.animate(self.cam, "position.y", -40, gui.EASING_INOUTQUAD, 1.2)
+    cs:wait(1.2)
+
+    -- Line 2: "Назад, куски горелого фарша!"
+    type_dialogue(self, cs, lines.line2, T.line2_type_speed, T.line2_auto_wait)
+
+    -- Muzzle Flash & Shotgun Blast
+    play_sound("shotgun", 1.0)
+    play_sound("burger_hit", 0.95)
+    play_sound("bell", 0.9)
+    trigger_shake(self, 0.45, 14)
+
+    gui.set_visible(self.flash_overlay, true)
+    gui.set_color(self.flash_overlay, COL.muzzle_flash)
+    gui.animate(self.flash_overlay, "color.w", 0.0, gui.EASING_OUTQUAD, 0.35, 0, function()
+        gui.set_visible(self.flash_overlay, false)
+    end)
+    cs:wait(0.6)
+
+    -- Quick transition to black for door slamming
+    gui.set_color(self.fade_overlay, v4(0, 0, 0, 0))
+    gui.animate(self.fade_overlay, "color.w", 1.0, gui.EASING_INQUAD, 0.25)
+    cs:wait(0.3)
+
+    -- Switch scene to Interior
+    gui.set_visible(self.doorstep_node, false)
+    gui.set_visible(self.interior_node, true)
+    gui.set_scale(self.cam, v3(1.0, 1.0, 1))
+    gui.set_position(self.cam, v3(0, 0, 0))
+
+    -- Door slam & Bolt lock
+    play_sound("door_slam", 1.0)
+    trigger_shake(self, 0.4, 12)
+    cs:wait(T.door_slam_delay)
+
+    play_sound("bolt_clack", 1.0)
+    trigger_shake(self, 0.2, 5)
+    cs:wait(T.bolt_delay)
+
+    play_sound("door_thumps", 0.85)
+    play_sound("breath", 0.70)
+    play_sound("ambient", 0.50)
+
+    -- Fade in Interior
+    gui.animate(self.fade_overlay, "color.w", 0.0, gui.EASING_OUTQUAD, T.interior_fade)
+    cs:wait(T.interior_fade + 0.4)
+
+    -- Line 3: Slammed door
+    type_dialogue(self, cs, lines.line3, T.line3_type_speed, T.line3_auto_wait)
+
+    -- Slow cinematic pan across warm bakery
+    gui.animate(self.cam, "scale", v3(T.cam_zoom_interior, T.cam_zoom_interior, 1), gui.EASING_INOUTQUAD, 2.0)
+    gui.animate(self.cam, "position.x", -30, gui.EASING_INOUTQUAD, 2.0)
+    cs:wait(1.4)
+
+    -- Line 4: Bread & yeast revelation
+    type_dialogue(self, cs, lines.line4, T.line4_type_speed, T.line4_auto_wait)
+
+    -- Line 5: Barricade
+    type_dialogue(self, cs, lines.line5, T.line5_type_speed, T.line5_auto_wait)
+
+    -- End Card
+    show_end_card(self)
+end
+
+-- ── GUI Initialization ────────────────────────────────────────────────────────
+function init(self)
+    msg.post(".", "acquire_input_focus")
+    self.time = 0
+    self.active = true
+    self.shake_t = 0
+    self.shake_mag = 0
+
+    -- 1. Root container (centered at 360, 640)
+    self.root = gui.new_box_node(v3(360, 640, 0), v3(720, 1280, 0))
+    gui.set_color(self.root, v4(0, 0, 0, 0))
+
+    -- Background filler (covers ultrawide screens)
+    self.bg_filler = gui.new_box_node(v3(0, 0, 0), v3(2400, 2400, 0))
+    gui.set_color(self.bg_filler, v4(0.04, 0.04, 0.06, 1))
+    gui.set_parent(self.bg_filler, self.root)
+
+    -- Camera node (for pan & zoom)
+    self.cam = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
+    gui.set_color(self.cam, v4(0, 0, 0, 0))
+    gui.set_parent(self.cam, self.root)
+
+    -- 2. Scene 1: Doorstep (1280 x 720 centered)
+    self.doorstep_node = gui.new_box_node(v3(0, 0, 0), v3(1280, 720, 0))
+    gui.set_texture(self.doorstep_node, "cutscene_bakery")
+    gui.play_flipbook(self.doorstep_node, "c6_bakery_escape")
+    gui.set_parent(self.doorstep_node, self.cam)
+
+    -- 3. Scene 2: Interior (1280 x 720 centered)
+    self.interior_node = gui.new_box_node(v3(0, 0, 0), v3(1280, 720, 0))
+    gui.set_texture(self.interior_node, "cutscene_bakery")
+    gui.play_flipbook(self.interior_node, "c6_bakery_interior")
+    gui.set_parent(self.interior_node, self.cam)
+    gui.set_visible(self.interior_node, false)
+
+    -- 4. Anamorphic Cinema Letterbox Bars (Top & Bottom)
+    self.top_bar = gui.new_box_node(v3(0, 520, 0), v3(1400, 240, 0))
+    gui.set_color(self.top_bar, v4(0, 0, 0, 1))
+    gui.set_parent(self.top_bar, self.root)
+
+    self.bot_bar = gui.new_box_node(v3(0, -520, 0), v3(1400, 240, 0))
+    gui.set_color(self.bot_bar, v4(0, 0, 0, 1))
+    gui.set_parent(self.bot_bar, self.root)
+
+    -- 5. Vignette & Film FX
+    self.vignette = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
+    gui.set_texture(self.vignette, "cutscene_bakery")
+    gui.play_flipbook(self.vignette, "film_vignette")
+    gui.set_color(self.vignette, v4(0, 0, 0, 0.55))
+    gui.set_parent(self.vignette, self.root)
+
+    -- 6. Muzzle flash overlay
+    self.flash_overlay = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
+    gui.set_color(self.flash_overlay, v4(1, 1, 1, 0))
+    gui.set_parent(self.flash_overlay, self.root)
+    gui.set_visible(self.flash_overlay, false)
+
+    -- 7. Dialogue UI
+    self.dialogue_root = gui.new_box_node(v3(0, -320, 0), v3(680, 240, 0))
+    gui.set_color(self.dialogue_root, v4(0, 0, 0, 0))
+    gui.set_parent(self.dialogue_root, self.root)
+
+    -- Panel BG
+    self.panel_bg = gui.new_box_node(v3(0, 0, 0), v3(660, 200, 0))
+    gui.set_texture(self.panel_bg, "cutscene_bakery")
+    gui.play_flipbook(self.panel_bg, "c5_panel")
+    gui.set_color(self.panel_bg, COL.panel_bob)
+    gui.set_slice9(self.panel_bg, v4(16, 16, 16, 16))
+    gui.set_parent(self.panel_bg, self.dialogue_root)
+
+    -- Badge "БОБ"
+    self.badge_bg = gui.new_box_node(v3(-230, 95, 0), v3(110, 36, 0))
+    gui.set_texture(self.badge_bg, "cutscene_bakery")
+    gui.play_flipbook(self.badge_bg, "c5_panel")
+    gui.set_color(self.badge_bg, COL.badge_bob)
+    gui.set_slice9(self.badge_bg, v4(10, 10, 10, 10))
+    gui.set_parent(self.badge_bg, self.dialogue_root)
+
+    self.badge_text = gui.new_text_node(v3(0, 0, 0), "БОБ")
+    gui.set_font(self.badge_text, "bold")
+    gui.set_color(self.badge_text, COL.badge_bob_text)
+    gui.set_scale(self.badge_text, v3(0.68, 0.68, 1))
+    gui.set_parent(self.badge_text, self.badge_bg)
+
+    -- Dialogue text
+    self.dialogue_text = gui.new_text_node(v3(-295, 55, 0), "")
+    gui.set_font(self.dialogue_text, "ui")
+    gui.set_color(self.dialogue_text, COL.text_bob)
+    gui.set_scale(self.dialogue_text, v3(0.85, 0.85, 1))
+    gui.set_pivot(self.dialogue_text, gui.PIVOT_NW)
+    gui.set_line_break(self.dialogue_text, true)
+    gui.set_size(self.dialogue_text, v3(690, 160, 0))
+    gui.set_parent(self.dialogue_text, self.dialogue_root)
+
+    -- Arrow
+    self.arrow = gui.new_box_node(v3(285, -65, 0), v3(28, 18, 0))
+    gui.set_texture(self.arrow, "cutscene_bakery")
+    gui.play_flipbook(self.arrow, "c5_arrow")
+    gui.set_color(self.arrow, COL.arrow)
+    gui.set_parent(self.arrow, self.dialogue_root)
+    gui.set_visible(self.arrow, false)
+
+    -- Skip button (top right)
+    self.skip_btn = gui.new_text_node(v3(260, 580, 0), "ПРОПУСТИТЬ >>")
+    gui.set_font(self.skip_btn, "ui")
+    gui.set_color(self.skip_btn, v4(1, 1, 1, 0.45))
+    gui.set_scale(self.skip_btn, v3(0.70, 0.70, 1))
+    gui.set_parent(self.skip_btn, self.root)
+
+    -- 8. End Card (Victory / Sanctuary reached)
+    self.end_card_root = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
+    gui.set_color(self.end_card_root, v4(0, 0, 0, 0))
+    gui.set_parent(self.end_card_root, self.root)
+    gui.set_visible(self.end_card_root, false)
+
+    self.end_card_bg = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
+    gui.set_color(self.end_card_bg, v4(4, 6, 10, 0.90))
+    gui.set_parent(self.end_card_bg, self.end_card_root)
+
+    self.card_panel = gui.new_box_node(v3(0, 0, 0), v3(656, 860, 0))
+    gui.set_texture(self.card_panel, "cutscene_bakery")
+    gui.play_flipbook(self.card_panel, "c5_panel")
+    gui.set_color(self.card_panel, v4(11, 13, 21, 0.96))
+    gui.set_slice9(self.card_panel, v4(24, 24, 24, 24))
+    gui.set_parent(self.card_panel, self.end_card_root)
+
+    self.card_title = gui.new_text_node(v3(0, 310, 0), "ВОСПОМИНАНИЕ ПЕРЕЖИТО!")
+    gui.set_font(self.card_title, "bold")
+    gui.set_color(self.card_title, v4(1.0, 0.82, 0.35, 1))
+    gui.set_scale(self.card_title, v3(1.1, 1.1, 1))
+    gui.set_parent(self.card_title, self.card_panel)
+
+    self.card_sub = gui.new_text_node(v3(0, 245, 0), "Боб выстоял под натиском мафии и заперся в пекарне")
+    gui.set_font(self.card_sub, "ui")
+    gui.set_color(self.card_sub, v4(0.85, 0.90, 0.98, 1))
+    gui.set_scale(self.card_sub, v3(0.78, 0.78, 1))
+    gui.set_parent(self.card_sub, self.card_panel)
+
+    -- Hero Preview in Card
+    self.card_art = gui.new_box_node(v3(0, 40, 0), v3(590, 332, 0))
+    gui.set_texture(self.card_art, "cutscene_bakery")
+    gui.play_flipbook(self.card_art, "c6_bakery_interior")
+    gui.set_parent(self.card_art, self.card_panel)
+
+    -- Buttons
+    self.btn_next = gui.new_box_node(v3(0, -225, 0), v3(460, 84, 0))
+    gui.set_texture(self.btn_next, "cutscene_bakery")
+    gui.play_flipbook(self.btn_next, "c5_panel")
+    gui.set_color(self.btn_next, v4(0.18, 0.65, 0.35, 1))
+    gui.set_slice9(self.btn_next, v4(18, 18, 18, 18))
+    gui.set_parent(self.btn_next, self.card_panel)
+
+    self.btn_next_txt = gui.new_text_node(v3(0, 0, 0), "ПРОДОЛЖИТЬ")
+    gui.set_font(self.btn_next_txt, "bold")
+    gui.set_color(self.btn_next_txt, v4(1, 1, 1, 1))
+    gui.set_scale(self.btn_next_txt, v3(0.85, 0.85, 1))
+    gui.set_parent(self.btn_next_txt, self.btn_next)
+
+    self.btn_menu = gui.new_box_node(v3(0, -325, 0), v3(460, 72, 0))
+    gui.set_texture(self.btn_menu, "cutscene_bakery")
+    gui.play_flipbook(self.btn_menu, "c5_panel")
+    gui.set_color(self.btn_menu, v4(0.14, 0.17, 0.24, 1))
+    gui.set_slice9(self.btn_menu, v4(16, 16, 16, 16))
+    gui.set_parent(self.btn_menu, self.card_panel)
+
+    self.btn_menu_txt = gui.new_text_node(v3(0, 0, 0), "В МЕНЮ")
+    gui.set_font(self.btn_menu_txt, "bold")
+    gui.set_color(self.btn_menu_txt, v4(0.85, 0.90, 0.95, 1))
+    gui.set_scale(self.btn_menu_txt, v3(0.78, 0.78, 1))
+    gui.set_parent(self.btn_menu_txt, self.btn_menu)
+
+    -- Fullscreen black fade overlay
+    self.fade_overlay = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
+    gui.set_color(self.fade_overlay, v4(0, 0, 0, 1))
+    gui.set_parent(self.fade_overlay, self.root)
+
+    -- Start coroutine
+    self.cs = Cutscene.new(function(cs) director(cs, self) end)
+    self.cs:on_skip(function(cs)
+        stop_all_sounds()
+        show_end_card(self)
+    end)
+    self.cs:play()
+end
+
+function update(self, dt)
+    self.time = self.time + dt
+
+    if self.cs then
+        self.cs:update(dt)
+    end
+
+    -- Screen shake decay
+    if self.shake_t > 0 then
+        self.shake_t = self.shake_t - dt
+        local ox = (math.random() * 2 - 1) * self.shake_mag
+        local oy = (math.random() * 2 - 1) * self.shake_mag
+        gui.set_position(self.cam, v3(ox, oy, 0))
+        if self.shake_t <= 0 then
+            gui.set_position(self.cam, v3(0, 0, 0))
+        end
+    end
+
+    -- Arrow bouncing
+    if self.arrow and gui.is_visible(self.arrow) then
+        local ay = -65 + math.sin(self.time * 8) * 4
+        gui.set_position(self.arrow, v3(285, ay, 0))
+    end
+end
+
+function on_input(self, action_id, action)
+    if not self.active then return false end
+    if action_id == hash("touch") and action.pressed then
+        if self.in_end_card then
+            -- Next button
+            if gui.pick_node(self.btn_next, action.x, action.y) then
+                gui.animate(self.btn_next, "scale", v3(0.92, 0.92, 1), gui.EASING_OUTQUAD, 0.08, 0, function()
+                    stop_all_sounds()
+                    -- Return to cabin (story recap) or menu
+                    msg.post(LOADER, "show_cutscene4")
+                end)
+                return true
+            end
+
+            -- Menu button
+            if gui.pick_node(self.btn_menu, action.x, action.y) then
+                gui.animate(self.btn_menu, "scale", v3(0.92, 0.92, 1), gui.EASING_OUTQUAD, 0.08, 0, function()
+                    stop_all_sounds()
+                    msg.post(LOADER, "show_menu")
+                end)
+                return true
+            end
+        else
+            -- Click skip at top of screen
+            if action.y > 1120 or (action.x > 500 and action.y > 1080) then
+                if self.cs and not self.cs.done then
+                    self.cs:skip()
+                    return true
+                end
+            end
+
+            -- Fast-forward typewriter
+            if self.is_typing then
+                self.skip_typing = true
+                return true
+            end
+
+            -- Advance dialogue
+            if self.waiting_advance then
+                self.advanced = true
+                return true
+            end
+        end
+    end
+    return false
+end
+
+function final(self)
+    stop_all_sounds()
+end

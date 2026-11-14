@@ -70,13 +70,14 @@ local function trigger_level_complete(self)
     self.is_complete = true
     self.distance = self.target_distance
 
-    print("[Level4Manager] LEVEL 4 COMPLETE! 320m reached. Flashback survived!")
+    print("[Level4Manager] LEVEL 4 COMPLETE! 320m reached. Entering Bakery Cutscene!")
 
     stop_world_scroll()
 
     -- Save progression
     pcall(function()
         progression.set_level4_done()
+        progression.save()
     end)
 
     -- Notify player & spawner
@@ -85,14 +86,11 @@ local function trigger_level_complete(self)
     pcall(function() sound.stop("#sound_rock_metal") end)
     pcall(function() sound.stop("#sound_rain") end)
 
-    -- Show Level Complete UI
-    pcall(function()
-        post_gameover("show_level_complete", {
-            final_distance = self.target_distance,
-            target_distance = self.target_distance,
-            score = self.score,
-            title_key = "l4_complete_title"
-        })
+    -- Cinematic transition to Cutscene: Bob reaches and enters the bakery
+    timer.delay(1.2, false, function()
+        pcall(function()
+            msg.post("controller:/loader#loader", "show_cutscene_bakery")
+        end)
     end)
 end
 
