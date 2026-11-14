@@ -19,6 +19,10 @@ textures {
   name: "go_l2"
   texture: "/assets/gameover/go_l2.atlas"
 }
+textures {
+  name: "go_art"
+  texture: "/assets/gameover/go_l1_escape.atlas"
+}
 material: "/builtins/materials/gui.material"
 materials {
   name: "pixel"

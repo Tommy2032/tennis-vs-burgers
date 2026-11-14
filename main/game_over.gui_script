@@ -292,15 +292,17 @@ local function apply_visual_mode(self)
 
     if lm == "free" then
         -- Classic arcade gold/bronze theme
-        safe_set_color(self.panel_card, vmath.vector4(0.075, 0.065, 0.10, 0.95))
-        safe_set_color(self.chase_frame, vmath.vector4(0.045, 0.038, 0.065, 1.0))
-        safe_set_color(self.panel_border, vmath.vector4(0.85, 0.65, 0.25, 0.85))
-        safe_set_color(self.chase_border, vmath.vector4(0.75, 0.58, 0.28, 0.40))
-        safe_set_color(self.btn_play_again, vmath.vector4(0.16, 0.78, 0.42, 1.0))
-        safe_set_color(self.btn_main_menu, vmath.vector4(0.16, 0.19, 0.26, 0.95))
-        safe_set_color(self.title_text, self.mode == "win" and vmath.vector4(0.2, 0.95, 0.4, 1.0) or vmath.vector4(1.0, 0.28, 0.22, 1.0))
+        safe_set_color(self.panel_card, vmath.vector4(0.05, 0.045, 0.07, 0.97))
+        safe_set_color(self.chase_frame, vmath.vector4(0.025, 0.02, 0.035, 1.0))
+        safe_set_color(self.panel_border, vmath.vector4(0.95, 0.75, 0.25, 0.75))
+        safe_set_color(self.chase_border, vmath.vector4(0.85, 0.65, 0.22, 0.45))
+        safe_set_color(self.btn_play_again, vmath.vector4(0.18, 0.82, 0.44, 1.0))
+        safe_set_color(self.btn_main_menu, vmath.vector4(0.15, 0.16, 0.22, 0.95))
+        safe_set_color(self.title_text, self.mode == "win" and vmath.vector4(0.2, 0.95, 0.4, 1.0) or vmath.vector4(1.0, 0.32, 0.28, 1.0))
         safe_set_color(self.subtitle_text, vmath.vector4(0.88, 0.90, 0.96, 1.0))
         safe_set_color(self.subtitle_text_2, vmath.vector4(0.88, 0.90, 0.96, 1.0))
+        safe_set_color(self.score_label_text, vmath.vector4(0.96, 0.80, 0.32, 1.0))
+        safe_set_color(self.score_value_text, vmath.vector4(1.0, 0.88, 0.25, 1.0))
         safe_set_enabled(self.dist_bar_bg, false)
 
         play_chase(self)
@@ -311,24 +313,26 @@ local function apply_visual_mode(self)
     elseif lm == "l1_escape" then
         -- Rainy dark alley teal theme — hero backdrop seamless into #080D14
         safe_set_color(self.panel_card, vmath.vector4(0.031, 0.051, 0.078, 0.98))
-        safe_set_color(self.panel_border, vmath.vector4(0.14, 0.28, 0.35, 0.65))
+        safe_set_color(self.panel_border, vmath.vector4(0.25, 0.75, 0.85, 0.65))
 
-        -- Frame matches card background so illustration sits cleanly
-        safe_set_color(self.chase_frame, vmath.vector4(0.031, 0.051, 0.078, 1.0))
-        safe_set_color(self.chase_border, vmath.vector4(0, 0, 0, 0))
+        -- Soft teal accent framing the cinematic artwork
+        safe_set_color(self.chase_frame, vmath.vector4(0.025, 0.04, 0.065, 1.0))
+        safe_set_color(self.chase_border, vmath.vector4(0.20, 0.65, 0.75, 0.45))
 
-        safe_set_color(self.btn_play_again, vmath.vector4(0.18, 0.65, 0.72, 1.0))
+        safe_set_color(self.btn_play_again, vmath.vector4(0.18, 0.75, 0.82, 1.0))
         safe_set_color(self.btn_main_menu, vmath.vector4(0.08, 0.14, 0.18, 0.95))
         safe_set_color(self.title_text, vmath.vector4(0.95, 0.35, 0.30, 1.0))
         safe_set_color(self.subtitle_text, vmath.vector4(0.82, 0.90, 0.96, 0.95))
         safe_set_color(self.subtitle_text_2, vmath.vector4(0.82, 0.90, 0.96, 0.95))
+        safe_set_color(self.score_label_text, vmath.vector4(0.35, 0.85, 0.95, 1.0))
+        safe_set_color(self.score_value_text, vmath.vector4(0.92, 0.97, 1.0, 1.0))
 
         safe_set_enabled(self.dist_bar_bg, true)
         safe_set_color(self.dist_bar_bg, vmath.vector4(0.02, 0.04, 0.06, 0.90))
-        safe_set_color(self.dist_bar_fill, vmath.vector4(0.20, 0.75, 0.85, 1.0))
+        safe_set_color(self.dist_bar_fill, vmath.vector4(0.22, 0.85, 0.90, 1.0))
 
         -- Vignette overlay softly blends edges into #080D14
-        safe_set_color(self.l1_escape_vignette, vmath.vector4(1.0, 1.0, 1.0, 1.0))
+        safe_set_color(self.l1_escape_vignette, vmath.vector4(1.0, 1.0, 1.0, 0.75))
 
         -- Gentle idle breathing pulse on the hero frame
         if self.chase_frame then
@@ -338,19 +342,25 @@ local function apply_visual_mode(self)
 
     elseif lm == "l1_drive" then
         -- Crashed highway warning red/amber theme
-        safe_set_color(self.panel_card, vmath.vector4(0.075, 0.065, 0.10, 0.95))
-        safe_set_color(self.chase_frame, vmath.vector4(0.07, 0.06, 0.07, 1.0))
-        safe_set_color(self.panel_border, vmath.vector4(0.91, 0.30, 0.24, 0.95))
-        safe_set_color(self.chase_border, vmath.vector4(0.85, 0.25, 0.18, 0.65))
-        safe_set_color(self.btn_play_again, vmath.vector4(0.95, 0.45, 0.15, 1.0))
-        safe_set_color(self.btn_main_menu, vmath.vector4(0.16, 0.10, 0.10, 0.95))
-        safe_set_color(self.title_text, vmath.vector4(1.0, 0.32, 0.20, 1.0))
+        safe_set_color(self.panel_card, vmath.vector4(0.065, 0.045, 0.05, 0.97))
+        safe_set_color(self.chase_frame, vmath.vector4(0.05, 0.035, 0.04, 1.0))
+        safe_set_color(self.panel_border, vmath.vector4(0.95, 0.38, 0.20, 0.75))
+        safe_set_color(self.chase_border, vmath.vector4(0.85, 0.32, 0.18, 0.55))
+        safe_set_color(self.btn_play_again, vmath.vector4(0.96, 0.48, 0.14, 1.0))
+        safe_set_color(self.btn_main_menu, vmath.vector4(0.16, 0.12, 0.14, 0.95))
+        safe_set_color(self.title_text, vmath.vector4(1.0, 0.35, 0.22, 1.0))
         safe_set_color(self.subtitle_text, vmath.vector4(0.95, 0.88, 0.88, 0.95))
         safe_set_color(self.subtitle_text_2, vmath.vector4(0.95, 0.88, 0.88, 0.95))
+        safe_set_color(self.score_label_text, vmath.vector4(0.96, 0.75, 0.30, 1.0))
+        safe_set_color(self.score_value_text, vmath.vector4(1.0, 0.92, 0.70, 1.0))
 
         safe_set_enabled(self.dist_bar_bg, true)
-        safe_set_color(self.dist_bar_bg, vmath.vector4(0.08, 0.04, 0.04, 0.90))
+        safe_set_color(self.dist_bar_bg, vmath.vector4(0.12, 0.05, 0.05, 0.90))
         safe_set_color(self.dist_bar_fill, vmath.vector4(1.0, 0.45, 0.18, 1.0))
+
+        if self.l1_drive_vignette then
+            safe_set_color(self.l1_drive_vignette, vmath.vector4(1.0, 1.0, 1.0, 0.75))
+        end
 
         if self.l1_car_hazard then
             pcall(function() gui.play_flipbook(self.l1_car_hazard, "l1_car_hazard") end)
@@ -358,6 +368,10 @@ local function apply_visual_mode(self)
         end
         if self.l1_car_body then
             gui.animate(self.l1_car_body, gui.PROP_SCALE, vmath.vector3(1.015, 0.985, 1.0), gui.EASING_INOUTSINE, 0.4, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+        end
+        if self.chase_frame then
+            gui.set_scale(self.chase_frame, vmath.vector3(1.0, 1.0, 1.0))
+            gui.animate(self.chase_frame, gui.PROP_SCALE, vmath.vector3(1.012, 1.012, 1.0), gui.EASING_INOUTSINE, 2.0, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
         end
 
     elseif lm == "l5_defeat" or lm == "l4_flashback" then
@@ -518,6 +532,7 @@ function init(self)
     self.l1_car_body = get("l1_car_body")
     self.l1_car_wheel = get("l1_car_wheel")
     self.l1_car_hazard = get("l1_car_hazard")
+    self.l1_drive_vignette = get("l1_drive_vignette")
 
     self.grp_l4_bob = get("grp_l4_bob")
     self.l4_bob = get("l4_bob")

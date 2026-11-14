@@ -71,6 +71,59 @@ local function layout(self)
     gui.set_position(self.prog_bg, V3(DW * 0.5, y0 - visual.HUD_STRIP_H + PROGRESS_H * 0.5 + 2, 0))
     gui.set_position(self.cbar_bg, V3(DW * 0.5, y0 - visual.HUD_STRIP_H - 22, 0))
     gui.set_position(self.pause, V3(DW - 62, y0 - visual.HUD_STRIP_H - 56, 0))
+
+    -- Responsive centering for defeat modal respecting safe areas
+    local safe_top, safe_bottom = visual.safe_insets()
+    local extra_h = visual.gui_extra_h()
+    local screen_h = DH + extra_h
+    local center_y = safe_bottom + (screen_h - safe_top - safe_bottom) * 0.5
+    self.defeat_center_y = center_y
+    if self.caught_root then
+        gui.set_position(self.caught_root, V3(DW * 0.5, center_y, 0))
+    end
+end
+
+-- Splits subtitle text into 1 or 2 lines cleanly at semantic boundaries
+local function split_subtitle(text)
+    if not text or text == "" then return "", "" end
+    local nl = text:find("\n")
+    if nl then
+        return text:sub(1, nl - 1):match("^%s*(.-)%s*$") or "", text:sub(nl + 1):match("^%s*(.-)%s*$") or ""
+    end
+    local s_dash, e_dash = text:find(" — ")
+    if s_dash then
+        local l1 = text:sub(1, e_dash):match("^%s*(.-)%s*$")
+        local l2 = text:sub(e_dash + 1):match("^%s*(.-)%s*$")
+        return l1 or "", l2 or ""
+    end
+    local s_dot, e_dot = text:find("%. ")
+    if s_dot then
+        local l1 = text:sub(1, e_dot):match("^%s*(.-)%s*$")
+        local l2 = text:sub(e_dot + 1):match("^%s*(.-)%s*$")
+        return l1 or "", l2 or ""
+    end
+    if #text <= 38 then
+        return text, ""
+    end
+    local mid = math.floor(#text * 0.5)
+    local best_s, best_dist = nil, 999
+    local start = 1
+    while true do
+        local s = text:find(" ", start)
+        if not s then break end
+        local dist = math.abs(s - mid)
+        if dist < best_dist then
+            best_dist = dist
+            best_s = s
+        end
+        start = s + 1
+    end
+    if best_s then
+        local l1 = text:sub(1, best_s - 1):match("^%s*(.-)%s*$")
+        local l2 = text:sub(best_s + 1):match("^%s*(.-)%s*$")
+        return l1 or "", l2 or ""
+    end
+    return text, ""
 end
 
 local function relabel(self)
@@ -78,7 +131,53 @@ local function relabel(self)
         gui.set_text(b.label, L.t(b.key))
         L.fit(b.label, 1.4, 300)
     end
-    if self.caught_title then
+    if self.over then
+        local title_str = L.t("go_title_l2_forest")
+        if not title_str or title_str == "go_title_l2_forest" then
+            title_str = L.t("game_over")
+        end
+        if self.caught_title then
+            gui.set_text(self.caught_title, title_str)
+            L.fit(self.caught_title, 1.15, 600)
+        end
+        local sub_raw = L.t("go_sub_l2_forest")
+        local l1, l2 = split_subtitle(sub_raw)
+        if self.caught_sub1 then
+            gui.set_text(self.caught_sub1, l1 or "")
+            gui.set_enabled(self.caught_sub1, (l1 and l1 ~= ""))
+            L.fit(self.caught_sub1, 0.58, 580)
+        end
+        if self.caught_sub2 then
+            gui.set_text(self.caught_sub2, l2 or "")
+            gui.set_enabled(self.caught_sub2, (l2 and l2 ~= ""))
+            L.fit(self.caught_sub2, 0.58, 580)
+        end
+        local dist_label = L.t("go_dist_label_l2")
+        if not dist_label or dist_label == "go_dist_label_l2" then
+            dist_label = L.t("win_distance")
+        end
+        if self.caught_dist_label then
+            gui.set_text(self.caught_dist_label, dist_label)
+            L.fit(self.caught_dist_label, 0.60, 560)
+        end
+        local cur_d = math.floor(self.last_d or 0)
+        if self.caught_dist_val then
+            gui.set_text(self.caught_dist_val, L.t("win_value", { distance = string.format("%d / 200", math.min(200, cur_d)) }))
+            L.fit(self.caught_dist_val, 1.15, 560)
+        end
+        if self.buttons.retry then
+            local btn_retry_text = L.t("go_btn_l2_forest")
+            if not btn_retry_text or btn_retry_text == "go_btn_l2_forest" then
+                btn_retry_text = L.t("over_again")
+            end
+            gui.set_text(self.buttons.retry.label, btn_retry_text)
+            L.fit(self.buttons.retry.label, 1.4, 420)
+        end
+        if self.buttons.home then
+            gui.set_text(self.buttons.home.label, L.t("over_menu"))
+            L.fit(self.buttons.home.label, 1.3, 420)
+        end
+    elseif self.caught_title then
         gui.set_text(self.caught_title, L.t("game_over"))
     end
     self.last_d = nil
@@ -106,47 +205,77 @@ function init(self)
     gui.set_texture(self.pause, "l2hud"); gui.play_flipbook(self.pause, "hud_pause")
     self.close = text(V3(DW * 0.5, DH * 0.6, 0), "", "hud", 1.2, WHITE)
     gui.set_enabled(self.close, false)
-    self.dim = box(V3(DW * 0.5, DH * 0.5, 0), V3(DW * 3, DH * 3, 0), vmath.vector4(0.02, 0.03, 0.08, 0.5))
+    -- Full-screen modal dimming
+    self.dim = box(V3(DW * 0.5, DH * 0.5, 0), V3(DW * 3, DH * 3, 0), vmath.vector4(0.015, 0.02, 0.04, 0.85))
     gui.set_enabled(self.dim, false)
 
-    -- Caught defeat panel
-    -- Match the tall Level 1 defeat card: title, distance, illustration, actions.
-    local card_w, card_h = 640, 920
-    local card_y = 590
-    self.caught_card = box(V3(DW * 0.5, card_y, 0), V3(card_w, card_h, 0), vmath.vector4(0.075, 0.065, 0.10, 0.96))
+    -- Defeat modal root container (centered dynamically with safe insets)
+    self.caught_root = gui.new_box_node(V3(DW * 0.5, DH * 0.5, 0), V3(1, 1, 0))
+    gui.set_color(self.caught_root, vmath.vector4(0, 0, 0, 0))
+
+    -- Card background (652 x 948) - Moonlit Pine charcoal/navy
+    self.caught_card = box(V3(0, 0, 0), V3(652, 948, 0), vmath.vector4(0.035, 0.05, 0.075, 0.97), self.caught_root)
     gui.set_texture(self.caught_card, "l2hud")
     gui.play_flipbook(self.caught_card, "btn_round")
     gui.set_slice9(self.caught_card, vmath.vector4(28, 28, 28, 28))
 
-    self.caught_border = box(V3(DW * 0.5, card_y, 0), V3(card_w - 6, card_h - 6, 0), vmath.vector4(0.78, 0.62, 0.32, 0.35))
+    -- Card border (646 x 942) - Forest mint/emerald glowing accent
+    self.caught_border = box(V3(0, 0, 0), V3(646, 942, 0), vmath.vector4(0.25, 0.80, 0.55, 0.65), self.caught_root)
     gui.set_texture(self.caught_border, "l2hud")
     gui.play_flipbook(self.caught_border, "btn_round")
     gui.set_slice9(self.caught_border, vmath.vector4(28, 28, 28, 28))
 
-    self.caught_title = text(V3(DW * 0.5, 1045, 0), L.t("game_over"), "hud", 1.15, vmath.vector4(1.0, 0.28, 0.22, 1.0))
-    self.caught_sub = text(V3(DW * 0.5, 970, 0), "", "hud", 0.62, vmath.vector4(0.88, 0.90, 0.96, 1.0))
+    -- Typography: Title & Subtitle with 38px generous leading
+    local card_top = 474
+    self.caught_title = text(V3(0, card_top - 46, 0), L.t("go_title_l2_forest"), "hud", 1.15, vmath.vector4(1.0, 0.32, 0.25, 1.0), nil, self.caught_root)
+    self.caught_sub1 = text(V3(0, card_top - 100, 0), "", "hud", 0.58, vmath.vector4(0.86, 0.92, 0.96, 0.95), nil, self.caught_root)
+    self.caught_sub2 = text(V3(0, card_top - 138, 0), "", "hud", 0.58, vmath.vector4(0.86, 0.92, 0.96, 0.95), nil, self.caught_root)
 
-    -- 80-85% of panel width: 560 x 315 px (16:9)
-    local img_w, img_h = 560, 315
-    local img_y = 590
-    self.caught_img = box(V3(DW * 0.5, img_y, 0), V3(img_w, img_h, 0), WHITE)
+    -- Distance Metric & Progress Bar
+    self.caught_dist_label = text(V3(0, card_top - 180, 0), L.t("go_dist_label_l2"), "hud", 0.60, vmath.vector4(0.40, 0.88, 0.70, 1.0), nil, self.caught_root)
+    self.caught_dist_val = text(V3(0, card_top - 216, 0), "", "hud", 1.15, vmath.vector4(0.90, 0.98, 0.92, 1.0), nil, self.caught_root)
+
+    self.caught_pbar_border = box(V3(0, card_top - 252, 0), V3(468, 22, 0), vmath.vector4(0.20, 0.70, 0.48, 0.40), self.caught_root)
+    gui.set_texture(self.caught_pbar_border, "l2hud")
+    gui.play_flipbook(self.caught_pbar_border, "btn_round")
+    gui.set_slice9(self.caught_pbar_border, vmath.vector4(10, 10, 10, 10))
+
+    self.caught_pbar_bg = box(V3(0, 0, 0), V3(464, 18, 0), vmath.vector4(0.02, 0.05, 0.08, 0.92), self.caught_pbar_border)
+    self.caught_pbar_fill = box(V3(-230, 0, 0), V3(0, 14, 0), vmath.vector4(0.25, 0.85, 0.60, 1.0), self.caught_pbar_bg)
+    gui.set_pivot(self.caught_pbar_fill, gui.PIVOT_W)
+
+    -- Cinematic Hero Artwork Frame (16:9, 600x338) with soft feathered vignette
+    self.caught_frame = box(V3(0, 16, 0), V3(606, 344, 0), vmath.vector4(0.20, 0.70, 0.48, 0.45), self.caught_root)
+    gui.set_texture(self.caught_frame, "l2hud")
+    gui.play_flipbook(self.caught_frame, "btn_round")
+    gui.set_slice9(self.caught_frame, vmath.vector4(16, 16, 16, 16))
+
+    self.caught_img = box(V3(0, 0, 0), V3(600, 338, 0), WHITE, self.caught_frame)
     pcall(function()
         gui.set_texture(self.caught_img, "go_l2")
         gui.play_flipbook(self.caught_img, "go_l2_scene")
         gui.set_material(self.caught_img, "pixel")
     end)
 
-    -- 15-25% overlay darkening over the illustration
-    self.caught_dim = box(V3(DW * 0.5, img_y, 0), V3(img_w, img_h, 0), vmath.vector4(0.02, 0.03, 0.08, 0.20))
+    self.caught_vignette = box(V3(0, 0, 0), V3(604, 342, 0), vmath.vector4(1.0, 1.0, 1.0, 0.75), self.caught_frame)
+    pcall(function()
+        gui.set_texture(self.caught_vignette, "go_art")
+        gui.play_flipbook(self.caught_vignette, "go_l1_escape_vignette")
+    end)
 
-    self.caught_nodes = { self.caught_card, self.caught_border, self.caught_title, self.caught_sub, self.caught_img, self.caught_dim }
+    self.caught_nodes = {
+        self.caught_root, self.caught_card, self.caught_border,
+        self.caught_title, self.caught_sub1, self.caught_sub2,
+        self.caught_dist_label, self.caught_dist_val,
+        self.caught_pbar_border, self.caught_pbar_bg, self.caught_pbar_fill,
+        self.caught_frame, self.caught_img, self.caught_vignette
+    }
     for _, n in ipairs(self.caught_nodes) do gui.set_enabled(n, false) end
+
     local r = button(self, "resume", "l2_resume", GREEN); gui.set_position(r, V3(DW * 0.5, DH * 0.5 + 60, 0))
     local h = button(self, "home", "over_menu", SLATE)
     local a = button(self, "retry", "over_again", GREEN)
-    self.home_pause_pos, self.home_over_pos = V3(DW * 0.5, DH * 0.5 - 60, 0), V3(DW * 0.5 + 172, 150, 0)
-    gui.set_position(a, V3(DW * 0.5 - 172, 150, 0))
-    gui.set_size(a, V3(320, 84, 0)); gui.set_size(h, V3(320, 84, 0))
+    self.home_pause_pos = V3(DW * 0.5, DH * 0.5 - 60, 0)
     self.mult, self.state = 1, {}
     layout(self)
     msg.post(".", "acquire_input_focus")
@@ -217,27 +346,99 @@ function on_message(self, message_id, message)
         gui.animate(self.close, "color.w", 0, gui.EASING_INQUAD, 0.35, 0.5, function() gui.set_enabled(self.close, false) end)
     elseif message_id == hash("over") then
         self.over = message.on
+        layout(self)
         gui.set_enabled(self.dim, message.on)
-        gui.set_color(self.dim, vmath.vector4(0.02, 0.03, 0.08, 0.25))
+        gui.set_color(self.dim, vmath.vector4(0.015, 0.02, 0.04, 0.85))
         gui.set_enabled(self.pause, not message.on)
         for _, n in ipairs(self.caught_nodes or {}) do
             gui.set_enabled(n, message.on)
         end
         if message.on then
             local cur_d = math.floor(self.last_d or 0)
-            local dist_str = string.format("%d / 200 m", math.min(200, cur_d))
-            gui.set_text(self.caught_sub, L.t("win_distance") .. "\n" .. L.t("win_value", { distance = dist_str }))
+            local total_d = 200
+
+            -- Title and Subtitle with dedicated two-line leading
+            local title_str = L.t("go_title_l2_forest")
+            if not title_str or title_str == "go_title_l2_forest" then
+                title_str = L.t("game_over")
+            end
+            gui.set_text(self.caught_title, title_str)
             L.fit(self.caught_title, 1.15, 600)
-            L.fit(self.caught_sub, 0.62, 560)
-            gui_compat.cancel(self.caught_card, gui.PROP_SCALE)
-            gui.set_scale(self.caught_card, V3(0.96, 0.96, 1))
-            gui.animate(self.caught_card, gui.PROP_SCALE, V3(1, 1, 1), gui.EASING_OUTQUAD, 0.25)
+
+            local sub_raw = L.t("go_sub_l2_forest")
+            local l1, l2 = split_subtitle(sub_raw)
+            gui.set_text(self.caught_sub1, l1 or "")
+            gui.set_text(self.caught_sub2, l2 or "")
+            gui.set_enabled(self.caught_sub1, (l1 and l1 ~= ""))
+            gui.set_enabled(self.caught_sub2, (l2 and l2 ~= ""))
+            L.fit(self.caught_sub1, 0.58, 580)
+            L.fit(self.caught_sub2, 0.58, 580)
+
+            -- Distance Metric & Dynamic Progress Bar
+            local dist_label = L.t("go_dist_label_l2")
+            if not dist_label or dist_label == "go_dist_label_l2" then
+                dist_label = L.t("win_distance")
+            end
+            gui.set_text(self.caught_dist_label, dist_label)
+            L.fit(self.caught_dist_label, 0.60, 560)
+
+            local dist_val_str = L.t("win_value", { distance = string.format("%d / %d", math.min(total_d, cur_d), total_d) })
+            gui.set_text(self.caught_dist_val, dist_val_str)
+            L.fit(self.caught_dist_val, 1.15, 560)
+
+            local frac = math.min(1.0, math.max(0.0, cur_d / total_d))
+            gui.set_size(self.caught_pbar_fill, V3(0, 14, 0))
+            gui.animate(self.caught_pbar_fill, gui.PROP_SIZE, V3(math.floor(frac * 460), 14, 0), gui.EASING_OUTQUAD, 0.6)
+
+            -- Card entry animation
+            gui_compat.cancel(self.caught_root, gui.PROP_SCALE)
+            gui.set_scale(self.caught_root, V3(0.96, 0.96, 1))
+            gui.animate(self.caught_root, gui.PROP_SCALE, V3(1, 1, 1), gui.EASING_OUTQUAD, 0.25)
+
+            -- Idle breathing pulse on hero artwork frame
+            if self.caught_frame then
+                gui_compat.cancel(self.caught_frame, gui.PROP_SCALE)
+                gui.set_scale(self.caught_frame, V3(1, 1, 1))
+                gui.animate(self.caught_frame, gui.PROP_SCALE, V3(1.012, 1.012, 1.0), gui.EASING_INOUTSINE, 2.0, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+            end
+
+            -- Stacked Action CTA Buttons (Centered in Card)
+            local cy = self.defeat_center_y or (DH * 0.5)
+            local btn_play_again_y = cy - 349
+            local btn_menu_y = cy - 429
+
+            -- Primary: Retry (Play Again)
+            local btn_retry_text = L.t("go_btn_l2_forest")
+            if not btn_retry_text or btn_retry_text == "go_btn_l2_forest" then
+                btn_retry_text = L.t("over_again")
+            end
+            gui.set_position(self.buttons.retry.node, V3(DW * 0.5, btn_play_again_y, 0))
+            gui.set_size(self.buttons.retry.node, V3(460, 86, 0))
+            gui.set_color(self.buttons.retry.node, vmath.vector4(0.18, 0.82, 0.48, 1.0))
+            gui.set_text(self.buttons.retry.label, btn_retry_text)
+            L.fit(self.buttons.retry.label, 1.4, 420)
+            gui_compat.cancel(self.buttons.retry.node, gui.PROP_SCALE)
+            gui.set_scale(self.buttons.retry.node, V3(1, 1, 1))
+            gui.animate(self.buttons.retry.node, gui.PROP_SCALE, V3(1.018, 1.018, 1.0), gui.EASING_INOUTSINE, 1.5, 0.25, nil, gui.PLAYBACK_LOOP_PINGPONG)
+
+            -- Secondary: Home (Main Menu)
+            gui.set_position(self.buttons.home.node, V3(DW * 0.5, btn_menu_y, 0))
+            gui.set_size(self.buttons.home.node, V3(460, 74, 0))
+            gui.set_color(self.buttons.home.node, vmath.vector4(0.12, 0.16, 0.22, 0.95))
+            gui.set_text(self.buttons.home.label, L.t("over_menu"))
+            L.fit(self.buttons.home.label, 1.3, 420)
+
+            show_buttons(self, { retry = true, home = true })
+            gui.set_enabled(self.close, false)
+        else
+            gui_compat.cancel(self.buttons.retry.node, gui.PROP_SCALE)
+            if self.caught_frame then gui_compat.cancel(self.caught_frame, gui.PROP_SCALE) end
+            gui_compat.cancel(self.caught_root, gui.PROP_SCALE)
+            show_buttons(self, {})
+            gui.set_text(self.combo, "")
+            gui.set_enabled(self.cbar_bg, false)
+            self.last_balls = nil
         end
-        gui.set_position(self.buttons.home.node, self.home_over_pos)
-        gui.set_size(self.buttons.home.node, V3(320, 84, 0))
-        show_buttons(self, message.on and { retry = true, home = true } or {})
-        if message.on then gui.set_enabled(self.close, false) end
-        if not message.on then gui.set_text(self.combo, ""); gui.set_enabled(self.cbar_bg, false); self.last_balls = nil end
     elseif message_id == hash("paused") then
         self.paused = message.on
         gui.set_enabled(self.dim, message.on)
@@ -245,8 +446,22 @@ function on_message(self, message_id, message)
         for _, n in ipairs(self.caught_nodes or {}) do
             gui.set_enabled(n, false)
         end
+        gui_compat.cancel(self.buttons.retry.node, gui.PROP_SCALE)
+        if self.caught_frame then gui_compat.cancel(self.caught_frame, gui.PROP_SCALE) end
+        gui_compat.cancel(self.caught_root, gui.PROP_SCALE)
+
         gui.set_position(self.buttons.home.node, self.home_pause_pos)
         gui.set_size(self.buttons.home.node, V3(340, 84, 0))
+        gui.set_color(self.buttons.home.node, SLATE)
+        gui.set_text(self.buttons.home.label, L.t("over_menu"))
+        L.fit(self.buttons.home.label, 1.4, 300)
+
+        gui.set_position(self.buttons.resume.node, V3(DW * 0.5, DH * 0.5 + 60, 0))
+        gui.set_size(self.buttons.resume.node, V3(340, 84, 0))
+        gui.set_color(self.buttons.resume.node, GREEN)
+        gui.set_text(self.buttons.resume.label, L.t("l2_resume"))
+        L.fit(self.buttons.resume.label, 1.4, 300)
+
         show_buttons(self, message.on and { resume = true, home = true } or {})
     elseif message_id == L.MESSAGE then
         relabel(self)
