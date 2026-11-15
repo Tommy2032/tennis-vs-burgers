@@ -33,7 +33,7 @@ end
 
 function Cutscene:resume(...)
     if self.done or not self.co then return end
-    local ok, err = coroutine.resume(self.co, ...)
+    local ok, err = coroutine.resume(self.co, self, ...)
     if not ok then
         print("[CutsceneBakery ERROR]", err)
         self.done = true
