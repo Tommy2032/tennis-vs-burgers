@@ -48,6 +48,13 @@ for m in re.findall(r'image:\s*"[^"]+/([^./]+)\.png"', atlas_content):
 for a in re.findall(r'id:\s*"([^"]+)"', atlas_content):
     flipbooks_in_atlas.add(a)
 
+# Character nodes use the existing gameplay atlases selected in cutscene_bakery.gui.
+for texture_path in re.findall(r'texture:\s*"([^\"]+\.atlas)"', gui_content):
+    atlas_file = os.path.join(root, texture_path.lstrip('/'))
+    if os.path.exists(atlas_file):
+        other_atlas = open(atlas_file, "r", encoding="utf-8").read()
+        flipbooks_in_atlas.update(re.findall(r'id:\s*"([^"]+)"', other_atlas))
+
 script_path = "main/cutscenes/cutscene_bakery/cutscene_bakery.gui_script"
 script_content = open(script_path, "r", encoding="utf-8").read()
 script_fbs = set(re.findall(r'gui\.play_flipbook\([^,]+,\s*"([^"]+)"\)', script_content))

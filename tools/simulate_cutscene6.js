@@ -40,11 +40,17 @@ const phases = [
 ];
 
 const expectedAnimations = [
-    'c6_bob_run', 'c6_bob_idle', 'c6_bob_swing', 'c6_bob_relief',
-    'c6_burger_run', 'c6_burger_jump', 'c6_burger_land', 'c6_burger_telegraph',
+    'player_run_up', 'player_idle', 'tennis_serve', 'player_safe_relief',
+    'burger_run', 'burger_jump', 'burger_land', 'burger_telegraph',
+];
+const characterAtlases = [
+    fs.readFileSync('main/fat_player3d.atlas', 'utf8'),
+    fs.readFileSync('main/burger3d.atlas', 'utf8'),
 ];
 for (const anim of expectedAnimations) {
-    if (!atlas.includes(`id: "${anim}"`)) throw new Error(`Missing atlas animation ${anim}`);
+    if (!characterAtlases.some((characterAtlas) => characterAtlas.includes(`id: "${anim}"`))) {
+        throw new Error(`Missing character atlas animation ${anim}`);
+    }
     if (!script.includes(`"${anim}"`)) throw new Error(`Animation is not wired: ${anim}`);
 }
 for (const stage of ['c6_ext_bg', 'c6_int_bg', 'c6_door_0', 'c6_door_2']) {

@@ -11,6 +11,14 @@ textures {
   name: "cutscene_bakery"
   texture: "/main/cutscenes/cutscene_bakery/cutscene_bakery.atlas"
 }
+textures {
+  name: "fat_player3d"
+  texture: "/main/fat_player3d.atlas"
+}
+textures {
+  name: "burger3d"
+  texture: "/main/burger3d.atlas"
+}
 material: "/builtins/materials/gui.material"
 adjust_reference: ADJUST_REFERENCE_PARENT
 max_nodes: 512
