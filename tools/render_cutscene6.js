@@ -443,19 +443,22 @@ function buildCanonicalBobHead(expression = 'urgent') {
     let eyesSvg = '';
     let browsSvg = '';
     let mouthSvg = '';
+    let sweatSvg = '';
 
     if (expression === 'combat') {
         // Fierce combat grimace: narrowed eyes, clenched teeth
         eyesSvg = `
-          <ellipse cx="-18" cy="4" rx="10" ry="8" fill="#fff" stroke="${INK}" stroke-width="2.2"/>
+          <ellipse cx="-18" cy="4" rx="10" ry="7.5" fill="#fff" stroke="${INK}" stroke-width="2.2"/>
           <circle cx="-16" cy="4" r="3.8" fill="#3d2616"/><circle cx="-16" cy="4" r="1.8" fill="#110b06"/>
           <circle cx="-13" cy="2" r="1.5" fill="#fff"/>
           <path d="M -26 1 Q -18 -3 -10 1" stroke="${INK}" stroke-width="2.2" fill="none"/>
+          <path d="M -24 11 Q -17 14 -10 11" stroke="${SKIN_D}" stroke-width="1.8" fill="none"/>
 
-          <ellipse cx="18" cy="4" rx="10" ry="8" fill="#fff" stroke="${INK}" stroke-width="2.2"/>
+          <ellipse cx="18" cy="4" rx="10" ry="7.5" fill="#fff" stroke="${INK}" stroke-width="2.2"/>
           <circle cx="20" cy="4" r="3.8" fill="#3d2616"/><circle cx="20" cy="4" r="1.8" fill="#110b06"/>
           <circle cx="23" cy="2" r="1.5" fill="#fff"/>
           <path d="M 10 1 Q 18 -3 26 1" stroke="${INK}" stroke-width="2.2" fill="none"/>
+          <path d="M 10 11 Q 17 14 24 11" stroke="${SKIN_D}" stroke-width="1.8" fill="none"/>
         `;
         browsSvg = `
           <path d="M -30 -6 L -6 -1" stroke="${HAIR_D}" stroke-width="5" stroke-linecap="round"/>
@@ -463,7 +466,7 @@ function buildCanonicalBobHead(expression = 'urgent') {
         `;
         mouthSvg = `
           <!-- Clenched teeth grimace -->
-          <path d="M -16 22 L 16 22 Q 18 34 0 35 Q -18 34 -16 22 Z" fill="#2d1212" stroke="${INK}" stroke-width="2.4"/>
+          <path d="M -16 22 L 16 22 Q 18 34 0 35 Q -18 34 -16 22 Z" fill="#24070a" stroke="${INK}" stroke-width="2.4"/>
           <rect x="-12" y="22" width="24" height="6" fill="#ffffff" stroke="${INK}" stroke-width="1.2"/>
           <line x1="-6" y1="22" x2="-6" y2="28" stroke="${INK}" stroke-width="1.2"/>
           <line x1="0" y1="22" x2="0" y2="28" stroke="${INK}" stroke-width="1.2"/>
@@ -481,28 +484,69 @@ function buildCanonicalBobHead(expression = 'urgent') {
           <path d="M 8 -8 Q 18 -13 28 -8" stroke="${HAIR_D}" stroke-width="4.2" fill="none" stroke-linecap="round"/>
         `;
         mouthSvg = `
-          <ellipse cx="0" cy="24" rx="10" ry="12" fill="#2d1212" stroke="${INK}" stroke-width="2.2"/>
-          <ellipse cx="0" cy="29" rx="6" ry="4" fill="#e84118"/>
+          <!-- Peaceful exhale, thankful subtle smile -->
+          <path d="M -14 22 Q 0 28 14 22" fill="none" stroke="${INK}" stroke-width="2.8" stroke-linecap="round"/>
+          <path d="M -10 23 Q 0 32 10 23" fill="#24070a" stroke="${INK}" stroke-width="1.5"/>
+          <path d="M -6 23 Q 0 26 6 23" stroke="#ffffff" stroke-width="1.6" fill="none"/>
         `;
-    } else {
-        // Urgent / Sprinting / Bolting
+    } else if (expression === 'bolting') {
+        // Straining, gritted eyes & teeth
         eyesSvg = `
-          <ellipse cx="-18" cy="4" rx="11" ry="11" fill="#fff" stroke="${INK}" stroke-width="2.4"/>
-          <circle cx="-16" cy="4" r="4.2" fill="#3d2616"/><circle cx="-16" cy="4" r="1.8" fill="#110b06"/>
-          <circle cx="-13" cy="2" r="1.6" fill="#fff"/>
+          <ellipse cx="-18" cy="4" rx="9.5" ry="7" fill="#fff" stroke="${INK}" stroke-width="2.2"/>
+          <circle cx="-16" cy="4" r="3.5" fill="#3d2616"/><circle cx="-16" cy="4" r="1.6" fill="#110b06"/>
+          <path d="M -26 0 Q -18 -4 -10 0" stroke="${INK}" stroke-width="2.2" fill="none"/>
+          <path d="M -24 10 Q -17 13 -10 10" stroke="${SKIN_D}" stroke-width="1.8" fill="none"/>
 
-          <ellipse cx="18" cy="4" rx="11" ry="11" fill="#fff" stroke="${INK}" stroke-width="2.4"/>
-          <circle cx="20" cy="4" r="4.2" fill="#3d2616"/><circle cx="20" cy="4" r="1.8" fill="#110b06"/>
-          <circle cx="23" cy="2" r="1.6" fill="#fff"/>
+          <ellipse cx="18" cy="4" rx="9.5" ry="7" fill="#fff" stroke="${INK}" stroke-width="2.2"/>
+          <circle cx="20" cy="4" r="3.5" fill="#3d2616"/><circle cx="20" cy="4" r="1.6" fill="#110b06"/>
+          <path d="M 10 0 Q 18 -4 26 0" stroke="${INK}" stroke-width="2.2" fill="none"/>
+          <path d="M 10 10 Q 17 13 24 10" stroke="${SKIN_D}" stroke-width="1.8" fill="none"/>
         `;
         browsSvg = `
-          <path d="M -30 -12 Q -18 -19 -6 -12" stroke="${HAIR_D}" stroke-width="4.8" fill="none" stroke-linecap="round"/>
-          <path d="M 6 -12 Q 18 -19 30 -12" stroke="${HAIR_D}" stroke-width="4.8" fill="none" stroke-linecap="round"/>
+          <path d="M -30 -8 L -6 -2" stroke="${HAIR_D}" stroke-width="5" stroke-linecap="round"/>
+          <path d="M 6 -2 L 30 -8" stroke="${HAIR_D}" stroke-width="5" stroke-linecap="round"/>
         `;
         mouthSvg = `
-          <ellipse cx="0" cy="24" rx="13" ry="14" fill="#2d1212" stroke="${INK}" stroke-width="2.4"/>
-          <rect x="-8" y="18" width="16" height="4" fill="#ffffff"/>
-          <ellipse cx="0" cy="31" rx="8" ry="4" fill="#e84118"/>
+          <path d="M -18 20 L 18 20 Q 20 32 0 33 Q -20 32 -18 20 Z" fill="#24070a" stroke="${INK}" stroke-width="2.5"/>
+          <rect x="-14" y="21" width="28" height="6" fill="#ffffff"/>
+          <line x1="-7" y1="21" x2="-7" y2="27" stroke="${INK}" stroke-width="1.2"/>
+          <line x1="0" y1="21" x2="0" y2="27" stroke="${INK}" stroke-width="1.2"/>
+          <line x1="7" y1="21" x2="7" y2="27" stroke="${INK}" stroke-width="1.2"/>
+        `;
+        sweatSvg = `
+          <path d="M 38 -4 Q 46 2 42 6 Q 38 6 36 2 Z" fill="#74b9ff" stroke="${INK}" stroke-width="1"/>
+          <circle cx="32" cy="-8" r="2.2" fill="#74b9ff"/>
+        `;
+    } else {
+        // Urgent / Sprinting: Narrowed, focused comic eyes & panting exertion mouth
+        eyesSvg = `
+          <ellipse cx="-18" cy="4" rx="10" ry="8.5" fill="#fff" stroke="${INK}" stroke-width="2.2"/>
+          <circle cx="-16" cy="4" r="4.2" fill="#3d2616"/><circle cx="-16" cy="4" r="1.8" fill="#110b06"/>
+          <circle cx="-13" cy="2" r="1.6" fill="#fff"/>
+          <path d="M -26 1 Q -18 -3 -10 1" stroke="${INK}" stroke-width="2.2" fill="none"/>
+          <path d="M -24 12 Q -17 15 -10 12" stroke="${SKIN_D}" stroke-width="1.8" fill="none"/>
+
+          <ellipse cx="18" cy="4" rx="10" ry="8.5" fill="#fff" stroke="${INK}" stroke-width="2.2"/>
+          <circle cx="20" cy="4" r="4.2" fill="#3d2616"/><circle cx="20" cy="4" r="1.8" fill="#110b06"/>
+          <circle cx="23" cy="2" r="1.6" fill="#fff"/>
+          <path d="M 10 1 Q 18 -3 26 1" stroke="${INK}" stroke-width="2.2" fill="none"/>
+          <path d="M 10 12 Q 17 15 24 12" stroke="${SKIN_D}" stroke-width="1.8" fill="none"/>
+        `;
+        browsSvg = `
+          <path d="M -30 -10 Q -18 -17 -6 -10" stroke="${HAIR_D}" stroke-width="4.8" fill="none" stroke-linecap="round"/>
+          <path d="M 6 -10 Q 18 -17 30 -10" stroke="${HAIR_D}" stroke-width="4.8" fill="none" stroke-linecap="round"/>
+        `;
+        mouthSvg = `
+          <!-- Panting athletic breath / gritted determination -->
+          <path d="M -16 20 Q 0 16 16 20 Q 18 34 0 35 Q -18 34 -16 20 Z" fill="#24070a" stroke="${INK}" stroke-width="2.4"/>
+          <path d="M -12 21 L 12 21 L 10 26 L -10 26 Z" fill="#ffffff"/>
+          <line x1="-5" y1="21" x2="-5" y2="26" stroke="#c0b8ac" stroke-width="1.2"/>
+          <line x1="0" y1="21" x2="0" y2="26" stroke="#c0b8ac" stroke-width="1.2"/>
+          <line x1="5" y1="21" x2="5" y2="26" stroke="#c0b8ac" stroke-width="1.2"/>
+          <ellipse cx="0" cy="31" rx="9" ry="4" fill="#e84118"/>
+        `;
+        sweatSvg = `
+          <path d="M 40 -2 Q 48 4 44 8 Q 40 8 38 4 Z" fill="#74b9ff" stroke="${INK}" stroke-width="1"/>
         `;
     }
 
@@ -519,9 +563,9 @@ function buildCanonicalBobHead(expression = 'urgent') {
     <path d="M -48 6 C -56 22 -36 48 0 49 C 36 48 56 22 48 6 C 54 -18 36 -46 0 -47 C -36 -46 -54 -18 -48 6 Z" fill="url(#c6_faceGrad)" stroke="${INK}" stroke-width="2.6"/>
     <!-- Double Chin Curve -->
     <path d="M -18 42 Q 0 50 18 42" stroke="${SKIN_D}" stroke-width="2.2" fill="none"/>
-    <!-- Blush on Cheeks -->
-    <ellipse cx="-26" cy="18" rx="14" ry="8" fill="#f07c6c" opacity="0.35"/>
-    <ellipse cx="26" cy="18" rx="14" ry="8" fill="#f07c6c" opacity="0.35"/>
+    <!-- Subtle Comic Blush on Cheeks -->
+    <ellipse cx="-26" cy="18" rx="14" ry="8" fill="#f07c6c" opacity="0.32"/>
+    <ellipse cx="26" cy="18" rx="14" ry="8" fill="#f07c6c" opacity="0.32"/>
 
     <!-- Stubble on Jawline -->
     <g fill="#4d321d" opacity="0.45">
@@ -531,7 +575,9 @@ function buildCanonicalBobHead(expression = 'urgent') {
 
     <!-- Ears -->
     <ellipse cx="-48" cy="4" rx="7" ry="11" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+    <path d="M -48 1 Q -44 4 -48 8" stroke="${SKIN_D}" stroke-width="1.8" fill="none"/>
     <ellipse cx="48" cy="4" rx="7" ry="11" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+    <path d="M 48 1 Q 44 4 48 8" stroke="${SKIN_D}" stroke-width="1.8" fill="none"/>
 
     <!-- Hair -->
     <path d="M -50 -12 Q -54 -46 0 -48 Q 54 -46 50 -12 Q 42 -26 30 -26 Q 16 -38 0 -36 Q -18 -38 -30 -26 Q -44 -26 -50 -12 Z" fill="${HAIR}" stroke="${INK}" stroke-width="2.4"/>
@@ -544,11 +590,12 @@ function buildCanonicalBobHead(expression = 'urgent') {
     ${browsSvg}
     ${eyesSvg}
 
-    <!-- Chubby Nose -->
+    <!-- Chubby Nose with Shading -->
     <path d="M -1 4 Q -3 13 0 15 Q 3 16 5 14" fill="none" stroke="${SKIN_D}" stroke-width="2.6" stroke-linecap="round"/>
     <ellipse cx="0" cy="12" rx="6" ry="3.5" fill="${SKIN_D}" opacity="0.28"/>
 
     ${mouthSvg}
+    ${sweatSvg}
     `;
 }
 
@@ -576,73 +623,112 @@ function buildBobRun() {
       </radialGradient>
     </defs>
 
-    <!-- Ground Contact Shadow -->
-    <ellipse cx="170" cy="460" rx="100" ry="16" fill="url(#c6_contactShadow)"/>
+    <!-- Ground Contact Shadow on Wet Pavement -->
+    <ellipse cx="170" cy="460" rx="105" ry="16" fill="url(#c6_contactShadow)"/>
 
     <!-- ── 1. ATHLETIC LEGS IN FULL RUNNING STRIDE ── -->
-    <!-- Back Leg (Pushed back, heel raised) -->
+    <!-- Back Leg (Left: Pushed back, toe planted on ground) -->
     <g id="run_back_leg">
-      <path d="M 125 315 C 90 355 75 400 95 440 L 130 435 C 120 395 130 355 155 315 Z" fill="url(#c6_skinGrad)" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>
-      <ellipse cx="102" cy="385" rx="10" ry="7" fill="${SKIN_L}" opacity="0.6"/>
-      <!-- Running Sneaker (Toe planted) -->
-      <path d="M 88 435 L 132 430 L 128 458 C 114 464 85 460 76 442 Z" fill="#ffffff" stroke="${INK}" stroke-width="2.4"/>
-      <rect x="74" y="456" width="56" height="6" rx="2" fill="#182438"/>
-      <line x1="88" y1="442" x2="122" y2="442" stroke="${BOB_BAND}" stroke-width="2.5"/>
+      <path d="M 120 315 C 88 355 72 395 86 430 L 122 425 C 118 390 128 355 150 315 Z" fill="url(#c6_skinGrad)" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>
+      <ellipse cx="98" cy="385" rx="10" ry="7" fill="${SKIN_L}" opacity="0.6"/>
+      <path d="M 90 385 Q 98 392 106 385" stroke="${SKIN_D}" stroke-width="2" fill="none"/>
+      <!-- Athletic Sock -->
+      <rect x="76" y="420" width="36" height="16" rx="3" fill="#ffffff" stroke="${INK}" stroke-width="2"/>
+      <line x1="76" y1="426" x2="112" y2="426" stroke="${BOB_BAND}" stroke-width="2.5"/>
+      <!-- Running Sneaker (Toe planted, heel up) -->
+      <path d="M 68 430 L 118 424 L 114 454 C 98 460 74 456 64 438 Z" fill="#ffffff" stroke="${INK}" stroke-width="2.4"/>
+      <rect x="62" y="452" width="56" height="7" rx="2" fill="#182438"/>
+      <path d="M 76 434 L 94 440 L 108 433" stroke="${BOB_BAND}" stroke-width="2.6" fill="none"/>
+      <line x1="88" y1="430" x2="96" y2="442" stroke="${INK}" stroke-width="1.2"/>
     </g>
 
-    <!-- Front Leg (Kicked forward, flexed knee & ankle) -->
+    <!-- Front Leg (Right: Kicked forward, powerful knee drive) -->
     <g id="run_front_leg">
-      <path d="M 175 315 C 215 360 235 405 220 445 L 185 450 C 195 410 180 365 155 315 Z" fill="url(#c6_skinGrad)" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>
-      <ellipse cx="205" cy="385" rx="10" ry="7" fill="${SKIN_L}" opacity="0.6"/>
-      <path d="M 198 385 Q 206 391 214 385" stroke="${SKIN_D}" stroke-width="2.0" fill="none"/>
-      <!-- Running Sneaker (Heel striking) -->
-      <path d="M 180 445 L 226 442 L 236 468 C 220 475 185 472 174 456 Z" fill="#ffffff" stroke="${INK}" stroke-width="2.4"/>
-      <rect x="174" y="466" width="62" height="6" rx="2" fill="#182438"/>
-      <line x1="188" y1="452" x2="222" y2="452" stroke="${BOB_BAND}" stroke-width="2.5"/>
+      <path d="M 170 315 C 215 355 232 400 216 445 L 180 448 C 194 408 180 365 152 315 Z" fill="url(#c6_skinGrad)" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>
+      <ellipse cx="204" cy="385" rx="10" ry="7" fill="${SKIN_L}" opacity="0.6"/>
+      <path d="M 196 385 Q 204 391 212 385" stroke="${SKIN_D}" stroke-width="2.0" fill="none"/>
+      <!-- Athletic Sock -->
+      <rect x="178" y="438" width="36" height="16" rx="3" fill="#ffffff" stroke="${INK}" stroke-width="2"/>
+      <line x1="178" y1="444" x2="214" y2="444" stroke="${BOB_BAND}" stroke-width="2.5"/>
+      <!-- Sneaker (Heel striking ground) -->
+      <path d="M 176 442 L 224 438 L 234 466 C 218 474 182 470 170 454 Z" fill="#ffffff" stroke="${INK}" stroke-width="2.4"/>
+      <rect x="170" y="464" width="64" height="7" rx="2" fill="#182438"/>
+      <path d="M 184 448 L 204 454 L 220 446" stroke="${BOB_BAND}" stroke-width="2.6" fill="none"/>
+      <line x1="196" y1="444" x2="204" y2="456" stroke="${INK}" stroke-width="1.2"/>
     </g>
 
     <!-- ── 2. ATHLETIC NAVY SHORTS ── -->
-    <path d="M 112 260 Q 170 248 230 260 L 244 325 Q 170 342 98 325 Z" fill="${BOB_SHORTS}" stroke="${INK}" stroke-width="2.8"/>
-    <path d="M 104 265 L 102 322" stroke="#ffffff" stroke-width="2.5" fill="none"/>
-    <path d="M 234 265 L 238 322" stroke="#ffffff" stroke-width="2.5" fill="none"/>
+    <path d="M 106 260 Q 168 246 232 260 L 244 325 Q 168 342 96 325 Z" fill="${BOB_SHORTS}" stroke="${INK}" stroke-width="2.8"/>
+    <path d="M 168 262 L 168 335" stroke="${BOB_SHORTS_D}" stroke-width="2.5"/>
+    <path d="M 100 265 L 98 322" stroke="#ffffff" stroke-width="2.8" fill="none"/>
+    <path d="M 236 265 L 240 322" stroke="#ffffff" stroke-width="2.8" fill="none"/>
 
-    <!-- ── 3. MUSCULAR ATHLETIC TORSO LEANING FORWARD ── -->
-    <path d="M 108 268 L 120 160 L 124 185 L 86 185 Q 88 145 106 115 Q 130 102 152 98 Q 175 110 200 98 Q 220 102 238 115 Q 248 145 244 185 L 208 185 L 212 160 L 224 268 Z" fill="url(#c6_shirtGrad)" stroke="${INK}" stroke-width="2.8" stroke-linejoin="round"/>
+    <!-- ── 3. MUSCULAR SOLID NECK (Zero Gaps to Torso) ── -->
+    <path d="M 148 70 L 144 140 L 216 140 L 212 70 Z" fill="${SKIN_D}"/>
+    <line x1="148" y1="80" x2="144" y2="132" stroke="${INK}" stroke-width="2.2"/>
+    <line x1="212" y1="80" x2="216" y2="132" stroke="${INK}" stroke-width="2.2"/>
+
+    <!-- ── 4. ATHLETIC TORSO LEANING FORWARD IN SPRINT ── -->
+    <path d="M 106 268 L 118 160 L 122 185 L 84 185 Q 86 145 104 115 Q 128 102 150 98 Q 174 110 198 98 Q 218 102 236 115 Q 246 145 242 185 L 206 185 L 210 160 L 222 268 Z" fill="url(#c6_shirtGrad)" stroke="${INK}" stroke-width="2.8" stroke-linejoin="round"/>
+    <!-- Collar Trim -->
+    <path d="M 142 135 Q 175 152 208 135 Q 175 144 142 135 Z" fill="#e2ded4" stroke="${INK}" stroke-width="2"/>
     <!-- Blue Jersey Band & Number 7 -->
-    <path d="M 94 145 Q 165 132 236 145 L 234 168 Q 165 155 96 168 Z" fill="${BOB_BAND}" stroke="${INK}" stroke-width="1.8"/>
-    <text x="165" y="210" text-anchor="middle" font-family="'Segoe UI', Arial Black, Impact, sans-serif" font-weight="900" font-size="28" fill="#14161f" stroke="#ffffff" stroke-width="1.4">7</text>
+    <path d="M 92 145 Q 165 132 236 145 L 234 168 Q 165 155 94 168 Z" fill="${BOB_BAND}" stroke="${INK}" stroke-width="1.8"/>
+    <text x="165" y="212" text-anchor="middle" font-family="'Segoe UI', Arial Black, Impact, sans-serif" font-weight="900" font-size="28" fill="#14161f" stroke="#ffffff" stroke-width="1.4">7</text>
 
-    <!-- Heavy Leather Bandolier across Chest with Shotgun Shells -->
-    <path d="M 125 108 L 228 270 L 206 284 L 104 122 Z" fill="#54260a" stroke="${INK}" stroke-width="2.8"/>
+    <!-- Heavy Leather Bandolier across Chest with 3D Shotgun Shells -->
+    <path d="M 124 108 L 228 270 L 206 284 L 102 122 Z" fill="#54260a" stroke="${INK}" stroke-width="2.8"/>
     ${[
-        [126, 138], [146, 170], [166, 202], [186, 234], [206, 266]
+        [125, 138], [145, 170], [165, 202], [185, 234], [205, 266]
     ].map(([x, y]) => `
       <g transform="rotate(32, ${x}, ${y})">
         <rect x="${x - 6}" y="${y - 7}" width="12" height="16" rx="2" fill="#d63031" stroke="${INK}" stroke-width="1.4"/>
         <rect x="${x - 6}" y="${y + 5}" width="12" height="5" rx="1" fill="#f1c40f" stroke="${INK}" stroke-width="1.2"/>
+        <line x1="${x - 7}" y1="${y + 10}" x2="${x + 7}" y2="${y + 10}" stroke="${INK}" stroke-width="1.2"/>
       </g>
     `).join('')}
 
-    <!-- ── 4. DOUBLE-BARREL SHOTGUN HELD IN TACTICAL SPRINT ── -->
-    <g transform="translate(100, 160) rotate(-18)">
-      <path d="M 0 0 Q 50 -8 85 0 L 80 22 Q 40 26 0 16 Z" fill="#6d3e1a" stroke="${INK}" stroke-width="2.4"/>
-      <rect x="85" y="2" width="34" height="18" rx="2" fill="#2f3542" stroke="${INK}" stroke-width="2"/>
-      <rect x="119" y="4" width="110" height="7" fill="#57606f" stroke="${INK}" stroke-width="2"/>
-      <rect x="119" y="11" width="110" height="7" fill="#3d4451" stroke="${INK}" stroke-width="2"/>
+    <!-- ── 5. DOUBLE-BARREL SHOTGUN & CONTROLLING ARMS ── -->
+    <!-- Tactical Diagonal Weapon Carry -->
+    <g id="run_shotgun" transform="translate(90, 165) rotate(-16)">
+      <!-- Walnut Stock & Grip -->
+      <path d="M 0 4 Q 45 -6 82 2 L 78 24 Q 40 28 0 18 Z" fill="#6d3e1a" stroke="${INK}" stroke-width="2.4"/>
+      <!-- Steel Receiver & Break Action Lever -->
+      <rect x="82" y="3" width="36" height="19" rx="2" fill="#2f3542" stroke="${INK}" stroke-width="2"/>
+      <circle cx="92" cy="12" r="2.5" fill="#140c06"/>
+      <!-- Wooden Forend Ribbed Grip -->
+      <rect x="118" y="10" width="46" height="14" rx="2" fill="#8c5830" stroke="${INK}" stroke-width="1.8"/>
+      <line x1="126" y1="10" x2="126" y2="24" stroke="#4a2a16" stroke-width="1.5"/>
+      <line x1="134" y1="10" x2="134" y2="24" stroke="#4a2a16" stroke-width="1.5"/>
+      <line x1="142" y1="10" x2="142" y2="24" stroke="#4a2a16" stroke-width="1.5"/>
+      <line x1="150" y1="10" x2="150" y2="24" stroke="#4a2a16" stroke-width="1.5"/>
+      <!-- Twin Blued-Steel Barrels -->
+      <rect x="118" y="4" width="122" height="7" fill="#57606f" stroke="${INK}" stroke-width="2"/>
+      <rect x="118" y="11" width="122" height="7" fill="#3d4451" stroke="${INK}" stroke-width="2"/>
+      <line x1="118" y1="11" x2="240" y2="11" stroke="#1b2128" stroke-width="1.6"/>
+      <circle cx="238" cy="4" r="2" fill="#f1c40f"/>
     </g>
 
-    <!-- Muscular Arms Clamping Shotgun -->
-    <path d="M 100 135 C 75 165 70 205 95 225 C 110 225 130 215 140 210 L 132 190 C 114 190 106 182 110 165 Z" fill="url(#c6_skinGrad)" stroke="${INK}" stroke-width="${ARM_STROKE}" stroke-linejoin="round"/>
-    <g transform="translate(138 210)">
-      <ellipse cx="0" cy="0" rx="12" ry="9" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+    <!-- Right Arm (Trigger Arm: Tucked against stock, gripping wrist) -->
+    <path d="M 235 125 C 265 155 268 190 248 215 L 222 205 C 238 185 240 160 215 140 Z" fill="url(#c6_skinGrad)" stroke="${INK}" stroke-width="${ARM_STROKE}" stroke-linejoin="round"/>
+    <g transform="translate(228, 206)">
+      <circle cx="0" cy="0" r="12" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+      <path d="M -5 -4 Q 0 -5 5 -2 M -5 0 Q 0 -1 5 3 M -4 4 Q 0 3 5 7" stroke="${SKIN_D}" stroke-width="1.6" fill="none"/>
     </g>
 
-    <!-- Head -->
-    <g transform="translate(165, 62)">
+    <!-- Left Arm (Support Arm: Muscular bicep & hand cradling forend) -->
+    <path d="M 104 135 C 80 165 74 205 98 226 C 114 226 132 216 144 210 L 134 190 C 116 190 108 182 112 165 Z" fill="url(#c6_skinGrad)" stroke="${INK}" stroke-width="${ARM_STROKE}" stroke-linejoin="round"/>
+    <g transform="translate(142, 210)">
+      <ellipse cx="0" cy="0" rx="13" ry="10" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+      <path d="M -7 -4 Q -1 -6 4 -4 M -7 0 Q -1 -2 5 0 M -6 4 Q -1 2 4 4" stroke="${SKIN_D}" stroke-width="1.6" fill="none"/>
+    </g>
+
+    <!-- ── 6. HEAD & STREAMING RIBBONS ── -->
+    <g transform="translate(170, 62)">
       ${buildCanonicalBobHead('urgent')}
-      <!-- Streaming Headband Ribbons -->
-      <path d="M -48 -14 Q -90 -22 -110 -6 Q -85 -3 -48 -8 Z" fill="${BOB_BAND}" stroke="${INK}" stroke-width="2"/>
-      <line x1="-48" y1="-11" x2="-100" y2="-10" stroke="${BOB_BAND_L}" stroke-width="1.4" opacity="0.7"/>
+      <!-- Streaming Headband Ribbons in Sprint Slipstream -->
+      <path d="M -48 -14 Q -92 -24 -115 -8 Q -88 -4 -48 -8 Z" fill="${BOB_BAND}" stroke="${INK}" stroke-width="2"/>
+      <line x1="-48" y1="-11" x2="-105" y2="-11" stroke="${BOB_BAND_L}" stroke-width="1.4" opacity="0.7"/>
     </g>
     `;
 }
@@ -669,69 +755,114 @@ function buildBobShotgunFire() {
     </defs>
 
     <!-- Ground Contact Shadow -->
-    <ellipse cx="220" cy="460" rx="125" ry="18" fill="url(#c6_contactShadowB)"/>
+    <ellipse cx="230" cy="460" rx="130" ry="18" fill="url(#c6_contactShadowB)"/>
 
     <!-- ── 1. SOLID COMBAT POWER STANCE LEGS ── -->
-    <!-- Left Leg (Forward, braced) -->
+    <!-- Left Leg (Braced forward, knee absorbing shock) -->
     <g id="combat_l_leg">
-      <path d="M 160 315 C 135 360 130 405 140 450 L 175 450 C 180 405 185 360 195 315 Z" fill="url(#c6_skinGradB)" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M 160 315 C 135 360 130 405 140 450 L 176 450 C 180 405 186 360 196 315 Z" fill="url(#c6_skinGradB)" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>
       <ellipse cx="152" cy="390" rx="10" ry="7" fill="${SKIN_L}" opacity="0.6"/>
+      <path d="M 144 390 Q 152 396 160 390" stroke="${SKIN_D}" stroke-width="2.0" fill="none"/>
+      <!-- Sock -->
+      <rect x="134" y="440" width="36" height="16" rx="3" fill="#ffffff" stroke="${INK}" stroke-width="2"/>
+      <line x1="134" y1="446" x2="170" y2="446" stroke="${BOB_BAND}" stroke-width="2.5"/>
       <!-- Sneaker -->
-      <path d="M 130 450 L 178 448 L 182 472 C 168 478 135 476 124 458 Z" fill="#ffffff" stroke="${INK}" stroke-width="2.4"/>
-      <rect x="122" y="470" width="60" height="6" rx="2" fill="#182438"/>
-      <line x1="138" y1="456" x2="168" y2="456" stroke="${BOB_BAND}" stroke-width="2.5"/>
+      <path d="M 126 448 L 176 446 L 180 472 C 166 478 132 476 120 458 Z" fill="#ffffff" stroke="${INK}" stroke-width="2.4"/>
+      <rect x="118" y="470" width="64" height="6" rx="2" fill="#182438"/>
+      <path d="M 134 454 L 154 460 L 170 452" stroke="${BOB_BAND}" stroke-width="2.5" fill="none"/>
     </g>
 
-    <!-- Right Leg (Back, absorb recoil) -->
+    <!-- Right Leg (Back, absorbing kinetic shotgun kick) -->
     <g id="combat_r_leg">
-      <path d="M 255 315 C 275 360 290 405 295 450 L 260 450 C 255 405 245 360 225 315 Z" fill="url(#c6_skinGradB)" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>
-      <ellipse cx="270" cy="390" rx="10" ry="7" fill="${SKIN_L}" opacity="0.6"/>
-      <path d="M 252 450 L 300 448 L 304 472 C 290 478 258 476 246 458 Z" fill="#ffffff" stroke="${INK}" stroke-width="2.4"/>
-      <rect x="244" y="470" width="60" height="6" rx="2" fill="#182438"/>
-      <line x1="260" y1="456" x2="290" y2="456" stroke="${BOB_BAND}" stroke-width="2.5"/>
+      <path d="M 255 315 C 280 360 295 405 300 450 L 264 450 C 258 405 248 360 225 315 Z" fill="url(#c6_skinGradB)" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>
+      <ellipse cx="272" cy="390" rx="10" ry="7" fill="${SKIN_L}" opacity="0.6"/>
+      <path d="M 264 390 Q 272 396 280 390" stroke="${SKIN_D}" stroke-width="2.0" fill="none"/>
+      <!-- Sock -->
+      <rect x="260" y="440" width="36" height="16" rx="3" fill="#ffffff" stroke="${INK}" stroke-width="2"/>
+      <line x1="260" y1="446" x2="296" y2="446" stroke="${BOB_BAND}" stroke-width="2.5"/>
+      <!-- Sneaker -->
+      <path d="M 252 448 L 302 446 L 306 472 C 292 478 258 476 246 458 Z" fill="#ffffff" stroke="${INK}" stroke-width="2.4"/>
+      <rect x="244" y="470" width="64" height="6" rx="2" fill="#182438"/>
+      <path d="M 260 454 L 280 460 L 296 452" stroke="${BOB_BAND}" stroke-width="2.5" fill="none"/>
     </g>
 
     <!-- ── 2. SHORTS ── -->
-    <path d="M 148 260 Q 215 248 285 260 L 298 325 Q 215 342 135 325 Z" fill="${BOB_SHORTS}" stroke="${INK}" stroke-width="2.8"/>
-    <path d="M 140 265 L 138 322" stroke="#ffffff" stroke-width="2.5" fill="none"/>
-    <path d="M 288 265 L 292 322" stroke="#ffffff" stroke-width="2.5" fill="none"/>
+    <path d="M 144 260 Q 215 246 285 260 L 298 325 Q 215 342 135 325 Z" fill="${BOB_SHORTS}" stroke="${INK}" stroke-width="2.8"/>
+    <path d="M 215 262 L 215 336" stroke="${BOB_SHORTS_D}" stroke-width="2.6"/>
+    <path d="M 138 265 L 136 322" stroke="#ffffff" stroke-width="2.8" fill="none"/>
+    <path d="M 290 265 L 294 322" stroke="#ffffff" stroke-width="2.8" fill="none"/>
 
-    <!-- ── 3. MUSCULAR TORSO LEANING INTO BLAST ── -->
+    <!-- ── 3. MUSCULAR SOLID NECK ── -->
+    <path d="M 198 70 L 194 140 L 266 140 L 262 70 Z" fill="${SKIN_D}"/>
+    <line x1="198" y1="80" x2="194" y2="132" stroke="${INK}" stroke-width="2.2"/>
+    <line x1="262" y1="80" x2="266" y2="132" stroke="${INK}" stroke-width="2.2"/>
+
+    <!-- ── 4. MUSCULAR ATHLETIC TORSO LEANING INTO BLAST ── -->
     <path d="M 148 268 L 158 160 L 164 185 L 126 185 Q 128 145 146 115 Q 170 102 192 98 Q 215 110 240 98 Q 260 102 278 115 Q 288 145 284 185 L 248 185 L 252 160 L 264 268 Z" fill="url(#c6_shirtGradB)" stroke="${INK}" stroke-width="2.8" stroke-linejoin="round"/>
+    <path d="M 192 135 Q 225 152 258 135 Q 225 144 192 135 Z" fill="#e2ded4" stroke="${INK}" stroke-width="2"/>
     <path d="M 134 145 Q 205 132 276 145 L 274 168 Q 205 155 136 168 Z" fill="${BOB_BAND}" stroke="${INK}" stroke-width="1.8"/>
-    <text x="205" y="210" text-anchor="middle" font-family="'Segoe UI', Arial Black, Impact, sans-serif" font-weight="900" font-size="28" fill="#14161f" stroke="#ffffff" stroke-width="1.4">7</text>
+    <text x="205" y="212" text-anchor="middle" font-family="'Segoe UI', Arial Black, Impact, sans-serif" font-weight="900" font-size="28" fill="#14161f" stroke="#ffffff" stroke-width="1.4">7</text>
 
-    <!-- Bandolier -->
+    <!-- Bandolier with Shells -->
     <path d="M 165 108 L 268 270 L 246 284 L 144 122 Z" fill="#54260a" stroke="${INK}" stroke-width="2.8"/>
+    ${[
+        [166, 138], [186, 170], [206, 202], [226, 234], [246, 266]
+    ].map(([x, y]) => `
+      <g transform="rotate(32, ${x}, ${y})">
+        <rect x="${x - 6}" y="${y - 7}" width="12" height="16" rx="2" fill="#d63031" stroke="${INK}" stroke-width="1.4"/>
+        <rect x="${x - 6}" y="${y + 5}" width="12" height="5" rx="1" fill="#f1c40f" stroke="${INK}" stroke-width="1.2"/>
+      </g>
+    `).join('')}
 
-    <!-- ── 4. LEVELLED SHOTGUN (POINTING LEFT DIRECTLY AT BURGERS) ── -->
-    <g transform="translate(180, 160) rotate(172)">
-      <path d="M 0 0 Q 60 -10 100 0 L 95 24 Q 50 30 0 18 Z" fill="#6d3e1a" stroke="${INK}" stroke-width="2.6"/>
-      <rect x="95" y="2" width="38" height="20" rx="2" fill="#2f3542" stroke="${INK}" stroke-width="2.2"/>
-      <rect x="133" y="4" width="135" height="8" fill="#57606f" stroke="${INK}" stroke-width="2"/>
-      <rect x="133" y="12" width="135" height="8" fill="#3d4451" stroke="${INK}" stroke-width="2"/>
-      <line x1="133" y1="12" x2="268" y2="12" stroke="#111" stroke-width="1.6"/>
-      <!-- Ribbed wooden pump forend -->
-      <rect x="145" y="8" width="45" height="16" rx="2" fill="#8c5830" stroke="${INK}" stroke-width="1.6"/>
+    <!-- ── 5. DOUBLE-BARREL SHOTGUN POINTING LEFT & CONTROLLING ARMS ── -->
+    <g id="combat_shotgun" transform="translate(195, 172) rotate(176)">
+      <!-- Stock Tucked against Bob's Pec/Shoulder -->
+      <path d="M 0 4 Q 50 -6 95 2 L 90 26 Q 45 30 0 18 Z" fill="#6d3e1a" stroke="${INK}" stroke-width="2.6"/>
+      <!-- Steel Receiver & Hammer -->
+      <rect x="95" y="3" width="40" height="21" rx="2" fill="#2f3542" stroke="${INK}" stroke-width="2.2"/>
+      <circle cx="106" cy="13" r="2.8" fill="#140c06"/>
+      <!-- Ribbed Wooden Forend -->
+      <rect x="135" y="11" width="55" height="15" rx="2" fill="#8c5830" stroke="${INK}" stroke-width="1.8"/>
+      <line x1="145" y1="11" x2="145" y2="26" stroke="#4a2a16" stroke-width="1.6"/>
+      <line x1="155" y1="11" x2="155" y2="26" stroke="#4a2a16" stroke-width="1.6"/>
+      <line x1="165" y1="11" x2="165" y2="26" stroke="#4a2a16" stroke-width="1.6"/>
+      <line x1="175" y1="11" x2="175" y2="26" stroke="#4a2a16" stroke-width="1.6"/>
+      <!-- Twin Heavy Barrels -->
+      <rect x="135" y="4" width="150" height="8" fill="#57606f" stroke="${INK}" stroke-width="2"/>
+      <rect x="135" y="12" width="150" height="8" fill="#3d4451" stroke="${INK}" stroke-width="2"/>
+      <line x1="135" y1="12" x2="285" y2="12" stroke="#1b2128" stroke-width="1.6"/>
+      <circle cx="282" cy="4" r="2.2" fill="#f1c40f"/>
 
-      <!-- Muzzle Flash & Expelled Shell -->
-      <g transform="translate(275, 12)">
-        <polygon points="0,-16 48,-38 28,-10 88,0 28,10 48,38 0,16" fill="#f1c40f" stroke="#e67e22" stroke-width="2"/>
-        <circle cx="16" cy="0" r="14" fill="#ffffff"/>
-        <!-- Tumbling Spent Shotgun Shell -->
-        <g transform="translate(-130, -35) rotate(42)">
-          <rect x="0" y="0" width="15" height="8" rx="2" fill="#e74c3c" stroke="${INK}" stroke-width="1.2"/>
-          <rect x="0" y="0" width="4" height="8" fill="#f1c40f"/>
-        </g>
+      <!-- Muzzle Flash & Expanding Shockwave -->
+      <g transform="translate(290, 12)">
+        <polygon points="0,-18 55,-44 32,-12 105,0 32,12 55,44 0,18" fill="#f1c40f" stroke="#e67e22" stroke-width="2.2"/>
+        <circle cx="18" cy="0" r="16" fill="#ffffff"/>
       </g>
     </g>
 
-    <!-- Arms Braced in Heavy Recoil -->
-    <path d="M 260 145 C 280 180 270 215 240 220 L 225 195 C 240 190 250 175 240 155 Z" fill="url(#c6_skinGradB)" stroke="${INK}" stroke-width="${ARM_STROKE}" stroke-linejoin="round"/>
-    <path d="M 145 145 C 120 180 110 215 135 220 L 150 195 C 135 190 130 175 140 155 Z" fill="url(#c6_skinGradB)" stroke="${INK}" stroke-width="${ARM_STROKE}" stroke-linejoin="round"/>
+    <!-- Tumbling Spent Shotgun Shell in Mid-Air -->
+    <g transform="translate(210, 132) rotate(48)">
+      <rect x="0" y="0" width="18" height="9" rx="2" fill="#e74c3c" stroke="${INK}" stroke-width="1.4"/>
+      <rect x="0" y="0" width="5" height="9" fill="#f1c40f"/>
+      <line x1="-8" y1="15" x2="-2" y2="20" stroke="#f39c12" stroke-width="1.8" stroke-linecap="round"/>
+    </g>
 
-    <!-- Head (Combat Fierce) -->
-    <g transform="translate(205, 62)">
+    <!-- Right Arm (Trigger Arm: Tucked against stock, gripping trigger) -->
+    <path d="M 275 140 C 298 170 300 205 275 225 L 252 208 C 266 190 268 170 252 152 Z" fill="url(#c6_skinGradB)" stroke="${INK}" stroke-width="${ARM_STROKE}" stroke-linejoin="round"/>
+    <g transform="translate(258, 208)">
+      <circle cx="0" cy="0" r="13" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+      <path d="M -5 -4 Q 0 -5 5 -2 M -5 0 Q 0 -1 5 3 M -4 4 Q 0 3 5 7" stroke="${SKIN_D}" stroke-width="1.8" fill="none"/>
+    </g>
+
+    <!-- Left Arm (Support Arm: Muscular forearm reaching forward, clamped on forend) -->
+    <path d="M 152 145 C 130 180 125 210 148 220 L 164 196 C 148 190 144 175 154 158 Z" fill="url(#c6_skinGradB)" stroke="${INK}" stroke-width="${ARM_STROKE}" stroke-linejoin="round"/>
+    <g transform="translate(156, 196)">
+      <ellipse cx="0" cy="0" rx="14" ry="11" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+      <path d="M -7 -4 Q -1 -6 4 -4 M -7 0 Q -1 -2 5 0 M -6 4 Q -1 2 4 4" stroke="${SKIN_D}" stroke-width="1.8" fill="none"/>
+    </g>
+
+    <!-- ── 6. HEAD (Combat Fierce) ── -->
+    <g transform="translate(225, 62)">
       ${buildCanonicalBobHead('combat')}
       <path d="M -48 -14 Q -90 -22 -110 -6 Q -85 -3 -48 -8 Z" fill="${BOB_BAND}" stroke="${INK}" stroke-width="2"/>
     </g>
@@ -755,39 +886,73 @@ function buildBobBolting() {
       </linearGradient>
     </defs>
 
-    <ellipse cx="170" cy="460" rx="95" ry="16" fill="#0b1020" opacity="0.6"/>
+    <ellipse cx="170" cy="460" rx="100" ry="16" fill="#0b1020" opacity="0.6"/>
 
     <!-- ── 1. SOLID STANCE LEGS DRIVING FORWARD ── -->
     <g id="bolt_l_leg">
-      <path d="M 125 315 C 105 360 100 405 110 450 L 145 450 C 145 405 148 360 160 315 Z" fill="url(#c6_skinGradC)" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M 125 315 C 105 360 100 405 110 450 L 146 450 C 146 405 150 360 162 315 Z" fill="url(#c6_skinGradC)" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>
       <ellipse cx="120" cy="390" rx="10" ry="7" fill="${SKIN_L}" opacity="0.6"/>
-      <path d="M 100 450 L 148 448 L 152 472 C 138 478 105 476 94 458 Z" fill="#ffffff" stroke="${INK}" stroke-width="2.4"/>
-      <rect x="92" y="470" width="60" height="6" rx="2" fill="#182438"/>
+      <path d="M 112 390 Q 120 396 128 390" stroke="${SKIN_D}" stroke-width="2" fill="none"/>
+      <!-- Sock & Sneaker -->
+      <rect x="106" y="440" width="36" height="16" rx="3" fill="#ffffff" stroke="${INK}" stroke-width="2"/>
+      <line x1="106" y1="446" x2="142" y2="446" stroke="${BOB_BAND}" stroke-width="2.5"/>
+      <path d="M 98 448 L 148 446 L 152 472 C 138 478 105 476 94 458 Z" fill="#ffffff" stroke="${INK}" stroke-width="2.4"/>
+      <rect x="92" y="470" width="62" height="6" rx="2" fill="#182438"/>
+      <path d="M 106 454 L 126 460 L 142 452" stroke="${BOB_BAND}" stroke-width="2.5" fill="none"/>
     </g>
 
     <g id="bolt_r_leg">
-      <path d="M 185 315 C 205 360 220 405 230 450 L 195 450 C 190 405 180 360 165 315 Z" fill="url(#c6_skinGradC)" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M 185 315 C 205 360 220 405 230 450 L 194 450 C 188 405 178 360 164 315 Z" fill="url(#c6_skinGradC)" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>
       <ellipse cx="205" cy="390" rx="10" ry="7" fill="${SKIN_L}" opacity="0.6"/>
-      <path d="M 186 450 L 234 448 L 238 472 C 224 478 192 476 180 458 Z" fill="#ffffff" stroke="${INK}" stroke-width="2.4"/>
-      <rect x="178" y="470" width="60" height="6" rx="2" fill="#182438"/>
+      <path d="M 197 390 Q 205 396 213 390" stroke="${SKIN_D}" stroke-width="2" fill="none"/>
+      <!-- Sock & Sneaker -->
+      <rect x="188" y="440" width="36" height="16" rx="3" fill="#ffffff" stroke="${INK}" stroke-width="2"/>
+      <line x1="188" y1="446" x2="224" y2="446" stroke="${BOB_BAND}" stroke-width="2.5"/>
+      <path d="M 184 448 L 234 446 L 238 472 C 224 478 192 476 180 458 Z" fill="#ffffff" stroke="${INK}" stroke-width="2.4"/>
+      <rect x="178" y="470" width="62" height="6" rx="2" fill="#182438"/>
+      <path d="M 192 454 L 212 460 L 228 452" stroke="${BOB_BAND}" stroke-width="2.5" fill="none"/>
     </g>
 
     <!-- Shorts -->
-    <path d="M 115 260 Q 175 248 235 260 L 244 325 Q 175 342 105 325 Z" fill="${BOB_SHORTS}" stroke="${INK}" stroke-width="2.8"/>
+    <path d="M 115 260 Q 175 246 235 260 L 244 325 Q 175 342 105 325 Z" fill="${BOB_SHORTS}" stroke="${INK}" stroke-width="2.8"/>
+    <path d="M 175 262 L 175 336" stroke="${BOB_SHORTS_D}" stroke-width="2.6"/>
+
+    <!-- Muscular Solid Neck -->
+    <path d="M 148 70 L 144 140 L 216 140 L 212 70 Z" fill="${SKIN_D}"/>
+    <line x1="148" y1="80" x2="144" y2="132" stroke="${INK}" stroke-width="2.2"/>
+    <line x1="212" y1="80" x2="216" y2="132" stroke="${INK}" stroke-width="2.2"/>
 
     <!-- Torso pressing full weight forward against door -->
     <path d="M 115 268 L 125 160 L 130 185 L 92 185 Q 94 145 112 115 Q 136 102 158 98 Q 182 110 206 98 Q 226 102 244 115 Q 254 145 250 185 L 214 185 L 218 160 L 230 268 Z" fill="url(#c6_shirtGradC)" stroke="${INK}" stroke-width="2.8" stroke-linejoin="round"/>
+    <path d="M 142 135 Q 175 152 208 135 Q 175 144 142 135 Z" fill="#e2ded4" stroke="${INK}" stroke-width="2"/>
+    <path d="M 100 145 Q 172 132 244 145 L 242 168 Q 172 155 102 168 Z" fill="${BOB_BAND}" stroke="${INK}" stroke-width="1.8"/>
+    <text x="172" y="212" text-anchor="middle" font-family="'Segoe UI', Arial Black, Impact, sans-serif" font-weight="900" font-size="28" fill="#14161f" stroke="#ffffff" stroke-width="1.4">7</text>
 
-    <!-- Muscular Arms: Left Arm Bracing Door, Right Arm Ramming Bolt -->
-    <!-- Left Arm Flat on Door -->
-    <path d="M 115 150 C 145 175 160 195 185 180 L 175 160 C 150 165 135 155 125 140 Z" fill="url(#c6_skinGradC)" stroke="${INK}" stroke-width="${ARM_STROKE}" stroke-linejoin="round"/>
-    <!-- Right Arm Driving Bolt Handle -->
-    <path d="M 235 145 C 220 180 195 190 170 180 L 180 160 C 200 165 215 155 225 135 Z" fill="url(#c6_skinGradC)" stroke="${INK}" stroke-width="${ARM_STROKE}" stroke-linejoin="round"/>
-    <circle cx="178" cy="175" r="14" fill="${SKIN}" stroke="${INK}" stroke-width="2.2"/>
+    <!-- Heavy Forged-Iron Deadbolt Being Driven Shut -->
+    <g transform="translate(130, 160)">
+      <rect x="0" y="10" width="130" height="28" rx="3" fill="#2d3436" stroke="${INK}" stroke-width="2.5"/>
+      <rect x="25" y="14" width="95" height="20" rx="2" fill="#636e72" stroke="${INK}" stroke-width="2"/>
+      <circle cx="85" cy="24" r="8" fill="#a4b0be" stroke="${INK}" stroke-width="2"/>
+    </g>
+
+    <!-- Muscular Arms: Left Arm Bracing Door Flat, Right Arm Ramming Bolt Handle -->
+    <!-- Left Arm Flat on Door Leaf -->
+    <path d="M 115 145 C 138 170 150 185 168 180 L 158 158 C 140 162 130 152 122 138 Z" fill="url(#c6_skinGradC)" stroke="${INK}" stroke-width="${ARM_STROKE}" stroke-linejoin="round"/>
+    <g transform="translate(162, 175)">
+      <ellipse cx="0" cy="0" rx="14" ry="11" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+      <path d="M -6 -4 Q 0 -6 5 -3 M -6 0 Q 0 -2 6 1" stroke="${SKIN_D}" stroke-width="1.6" fill="none"/>
+    </g>
+
+    <!-- Right Arm Driving Bolt Handle Knob -->
+    <path d="M 235 145 C 248 180 238 210 216 200 L 222 178 C 235 182 242 165 245 145 Z" fill="url(#c6_skinGradC)" stroke="${INK}" stroke-width="${ARM_STROKE}" stroke-linejoin="round"/>
+    <g transform="translate(215, 185)">
+      <circle cx="0" cy="0" r="14" fill="${SKIN}" stroke="${INK}" stroke-width="2.2"/>
+      <path d="M -5 -4 Q 0 -5 5 -2 M -5 0 Q 0 -1 5 3 M -4 4 Q 0 3 5 7" stroke="${SKIN_D}" stroke-width="1.8" fill="none"/>
+    </g>
 
     <!-- Head with Extreme Physical Strain -->
     <g transform="translate(170, 62)">
-      ${buildCanonicalBobHead('urgent')}
+      ${buildCanonicalBobHead('bolting')}
     </g>
     `;
 }
@@ -814,7 +979,7 @@ function buildBobRelief() {
     </defs>
 
     <!-- Sitting Floor Contact Shadow -->
-    <ellipse cx="170" cy="455" rx="110" ry="18" fill="#0b1020" opacity="0.65"/>
+    <ellipse cx="170" cy="455" rx="115" ry="18" fill="#0b1020" opacity="0.65"/>
 
     <!-- Legs Splayed Out Naturally on Floorboards -->
     <!-- Left Leg Extending Forward-Left -->
@@ -834,24 +999,39 @@ function buildBobRelief() {
     <!-- Shorts Slumped on Floor -->
     <path d="M 105 310 Q 170 295 235 310 L 250 365 Q 170 380 90 365 Z" fill="${BOB_SHORTS}" stroke="${INK}" stroke-width="2.8"/>
 
+    <!-- Muscular Solid Neck -->
+    <path d="M 148 115 L 144 185 L 216 185 L 212 115 Z" fill="${SKIN_D}"/>
+
     <!-- Slumped Torso Resting against Door Behind -->
     <path d="M 115 315 L 125 210 L 130 235 L 92 235 Q 94 195 112 165 Q 136 152 158 148 Q 182 160 206 148 Q 226 152 244 165 Q 254 195 250 235 L 214 235 L 218 210 L 225 315 Z" fill="url(#c6_shirtGradD)" stroke="${INK}" stroke-width="2.8" stroke-linejoin="round"/>
+    <!-- Collar Trim -->
+    <path d="M 142 185 Q 175 198 208 185" stroke="#e2ded4" stroke-width="2.5" fill="none"/>
     <!-- Warm Hearth Rim Light Highlight on Right Side -->
     <path d="M 205 155 Q 240 210 225 315" stroke="url(#c6_hearthRim)" stroke-width="12" fill="none"/>
 
-    <!-- Resting Arms -->
+    <!-- Resting Arms with Natural Muscle Contours -->
     <!-- Left Arm Limp on Thigh -->
-    <path d="M 115 200 C 95 240 100 280 120 310" stroke="${SKIN}" stroke-width="22" stroke-linecap="round"/>
-    <path d="M 115 200 C 95 240 100 280 120 310" stroke="${INK}" stroke-width="2.4" fill="none"/>
-    <!-- Right Arm Resting on Floor beside him -->
-    <path d="M 235 200 C 255 240 250 285 240 320" stroke="${SKIN}" stroke-width="22" stroke-linecap="round"/>
-    <path d="M 235 200 C 255 240 250 285 240 320" stroke="${INK}" stroke-width="2.4" fill="none"/>
+    <path d="M 115 195 C 92 235 96 275 118 308 L 132 295 C 114 268 112 238 130 205 Z" fill="url(#c6_skinGradD)" stroke="${INK}" stroke-width="${ARM_STROKE}" stroke-linejoin="round"/>
+    <g transform="translate(122, 308)">
+      <ellipse cx="0" cy="0" rx="13" ry="10" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+      <path d="M -5 -3 Q 0 -5 5 -2 M -5 1 Q 0 -1 5 2" stroke="${SKIN_D}" stroke-width="1.6" fill="none"/>
+    </g>
 
-    <!-- Shotgun Resting on Floor Beside Bob -->
-    <g transform="translate(45, 415) rotate(14)">
-      <rect x="0" y="0" width="60" height="18" rx="2" fill="#6d3e1a" stroke="${INK}" stroke-width="2"/>
+    <!-- Right Arm Resting on Floor beside him -->
+    <path d="M 235 195 C 258 235 254 280 242 320 L 226 312 C 236 278 238 238 220 205 Z" fill="url(#c6_skinGradD)" stroke="${INK}" stroke-width="${ARM_STROKE}" stroke-linejoin="round"/>
+    <g transform="translate(240, 322)">
+      <circle cx="0" cy="0" r="13" fill="${SKIN}" stroke="${INK}" stroke-width="2"/>
+      <path d="M -5 -4 Q 0 -5 5 -2 M -5 0 Q 0 -1 5 3" stroke="${SKIN_D}" stroke-width="1.6" fill="none"/>
+    </g>
+
+    <!-- Double-Barrel Shotgun Resting on Floor Beside Bob with Smoke Curl -->
+    <g transform="translate(42, 420) rotate(12)">
+      <path d="M 0 0 Q 30 -6 60 0 L 58 18 Q 28 22 0 14 Z" fill="#6d3e1a" stroke="${INK}" stroke-width="2"/>
       <rect x="60" y="2" width="28" height="14" rx="2" fill="#2f3542" stroke="${INK}" stroke-width="1.8"/>
-      <rect x="88" y="4" width="100" height="10" fill="#57606f" stroke="${INK}" stroke-width="1.8"/>
+      <rect x="88" y="4" width="95" height="6" fill="#57606f" stroke="${INK}" stroke-width="1.8"/>
+      <rect x="88" y="10" width="95" height="6" fill="#3d4451" stroke="${INK}" stroke-width="1.8"/>
+      <!-- Faint Barrel Smoke -->
+      <path d="M 185 8 Q 195 2 200 -8 Q 195 -16 205 -22" stroke="#dfe6e9" stroke-width="2" fill="none" opacity="0.6" stroke-linecap="round"/>
     </g>
 
     <!-- Head Tilted Back in Blissful Relief -->
@@ -867,31 +1047,56 @@ sprite('c6_bob_relief', 340, 480, 1, buildBobRelief());
 // ══════════════════════════════════════════════════════════════════════════════
 
 // Helper for rendering a single high-fidelity mutant burger
-function buildSingleMutantBurger(x, y, scale = 1, flip = false) {
+function buildSingleMutantBurger(x, y, scale = 1, flip = false, legPose = 'sprint') {
     const t = `transform="translate(${x}, ${y}) scale(${flip ? -scale : scale}, ${scale})"`;
+
+    let legsSvg = '';
+    if (legPose === 'leap') {
+        // High leaping pounce: legs bent and tucked underneath
+        legsSvg = `
+          <path d="M 20 48 Q 45 68 35 95 L 48 90 Q 56 65 30 42 Z" fill="#2d3436" stroke="${INK}" stroke-width="2.5"/>
+          <path d="M 48 90 L 62 94 L 46 100 Z" fill="#1e272e" stroke="${INK}" stroke-width="2"/>
+          <path d="M -20 48 Q -45 68 -35 95 L -22 90 Q -32 65 -10 42 Z" fill="#353b48" stroke="${INK}" stroke-width="2.8"/>
+          <path d="M -22 90 L -8 94 L -24 100 Z" fill="#1e272e" stroke="${INK}" stroke-width="2"/>
+        `;
+    } else if (legPose === 'lunge') {
+        // Low aggressive stalking lunge
+        legsSvg = `
+          <path d="M 22 50 Q 55 68 75 80 L 86 72 Q 62 58 32 44 Z" fill="#2d3436" stroke="${INK}" stroke-width="2.5"/>
+          <path d="M 86 72 L 102 78 L 84 84 Z" fill="#1e272e" stroke="${INK}" stroke-width="2"/>
+          <path d="M -16 50 Q -42 78 -60 98 L -46 105 Q -28 80 8 45 Z" fill="#353b48" stroke="${INK}" stroke-width="2.8"/>
+          <path d="M -60 98 L -78 102 L -56 110 Z" fill="#1e272e" stroke="${INK}" stroke-width="2"/>
+        `;
+    } else {
+        // Full sprint
+        legsSvg = `
+          <path d="M 18 50 Q 38 78 58 92 L 74 86 Q 52 68 28 45 Z" fill="#2d3436" stroke="${INK}" stroke-width="2.5"/>
+          <path d="M 74 86 L 90 92 L 72 98 Z" fill="#1e272e" stroke="${INK}" stroke-width="2"/>
+          <path d="M -18 50 Q -34 82 -48 108 L -32 114 Q -16 85 6 45 Z" fill="#353b48" stroke="${INK}" stroke-width="2.8"/>
+          <path d="M -48 108 L -66 112 L -44 120 Z" fill="#1e272e" stroke="${INK}" stroke-width="2"/>
+        `;
+    }
+
     return `
     <g ${t}>
       <!-- Shadow -->
       <ellipse cx="0" cy="115" rx="65" ry="14" fill="#0b0e14" opacity="0.6"/>
 
-      <!-- Running Legs with Sneakers -->
+      <!-- Running Legs with High-Detail Sneakers -->
       <g id="burger_legs">
-        <path d="M 18 50 Q 38 78 58 92 L 74 86 Q 52 68 28 45 Z" fill="#2d3436" stroke="${INK}" stroke-width="2.5"/>
-        <path d="M 74 86 L 90 92 L 72 98 Z" fill="#1e272e" stroke="${INK}" stroke-width="2"/>
-        <path d="M -18 50 Q -34 82 -48 108 L -32 114 Q -16 85 6 45 Z" fill="#353b48" stroke="${INK}" stroke-width="2.8"/>
-        <path d="M -48 108 L -66 112 L -44 120 Z" fill="#1e272e" stroke="${INK}" stroke-width="2"/>
+        ${legsSvg}
       </g>
 
       <!-- Bottom Bun with Toasted Shading -->
       <path d="M -68 42 Q 0 56 68 42 Q 70 64 0 66 Q -70 64 -68 42 Z" fill="#c87a32" stroke="${INK}" stroke-width="3"/>
 
-      <!-- Charred Beef Patty with Grill Marks -->
+      <!-- Charred Beef Patty with Black Grill Marks -->
       <path d="M -74 22 Q 0 32 74 22 L 72 44 Q 0 52 -72 44 Z" fill="#4d2812" stroke="${INK}" stroke-width="3"/>
       <line x1="-45" y1="26" x2="-25" y2="38" stroke="#220e06" stroke-width="3"/>
       <line x1="-12" y1="26" x2="8" y2="38" stroke="#220e06" stroke-width="3"/>
       <line x1="22" y1="26" x2="42" y2="38" stroke="#220e06" stroke-width="3"/>
 
-      <!-- Melted Gooey Cheddar Cheese Strings -->
+      <!-- Melted Gooey Cheddar Cheese Strings Dripping -->
       <polygon points="-65,24 -52,40 -38,26 -20,44 -4,26 14,42 32,26 48,44 65,24" fill="#f39c12" stroke="${INK}" stroke-width="2"/>
 
       <!-- Wavy Crispy Emerald Lettuce -->
@@ -934,6 +1139,10 @@ function buildSingleMutantBurger(x, y, scale = 1, flip = false) {
       <polygon points="-26,26 -20,15 -14,27" fill="#ffffff" stroke="${INK}" stroke-width="1.2"/>
       <polygon points="-6,28 0,13 6,28" fill="#ffffff" stroke="${INK}" stroke-width="1.2"/>
       <polygon points="14,27 20,15 26,26" fill="#ffffff" stroke="${INK}" stroke-width="1.2"/>
+
+      <!-- Dripping Toxic Green Saliva / Venom -->
+      <path d="M -12 20 Q -10 32 -13 36 Q -15 32 -13 20" fill="#2ed573" opacity="0.85"/>
+      <path d="M 16 20 Q 18 34 15 38 Q 13 34 15 20" fill="#2ed573" opacity="0.85"/>
     </g>
     `;
 }
@@ -941,10 +1150,10 @@ function buildSingleMutantBurger(x, y, scale = 1, flip = false) {
 // 7a. Chasing Burger Horde (440 x 300)
 function buildBurgerHorde() {
     return `
-    <!-- Multi-layered Chasing Pack -->
-    ${buildSingleMutantBurger(320, 145, 0.90, false)}
-    ${buildSingleMutantBurger(240, 165, 0.95, true)}
-    ${buildSingleMutantBurger(140, 150, 1.15, false)}
+    <!-- Multi-layered Chasing Pack with Staggered Dynamic Poses -->
+    ${buildSingleMutantBurger(330, 145, 0.88, false, 'lunge')}
+    ${buildSingleMutantBurger(245, 160, 0.95, true, 'sprint')}
+    ${buildSingleMutantBurger(140, 150, 1.15, false, 'leap')}
     `;
 }
 sprite('c6_burger_horde', 440, 300, 1, buildBurgerHorde());
