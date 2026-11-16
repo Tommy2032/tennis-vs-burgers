@@ -294,19 +294,23 @@ local function update_scene(self, dt)
     end
 end
 
--- ── End Card ──────────────────────────────────────────────────────────────────
-local function show_end_card(self)
-    self.in_end_card = true
+-- ── Completion & Transition ───────────────────────────────────────────────────
+local function finish_cutscene(self)
+    if self.finished then return end
+    self.finished = true
     gui.set_visible(self.dialogue_root, false)
     gui.set_visible(self.skip_btn, false)
-    gui.set_visible(self.end_card_root, true)
-    gui.set_color(self.end_card_root, v4(0, 0, 0, 0))
-    gui.animate(self.end_card_root, "color.w", 0.95, gui.EASING_OUTQUAD, 0.5)
 
     -- Correct progression checkpoint update
     pcall(function()
         progression.set_cutscene6_done()
         progression.save()
+    end)
+
+    gui.set_visible(self.fade_overlay, true)
+    gui.animate(self.fade_overlay, "color.w", 1, gui.EASING_INOUTSINE, 1.2, 0, function()
+        stop_all_sounds()
+        msg.post(LOADER, "show_menu")
     end)
 end
 
@@ -392,8 +396,8 @@ local function director(cs, self)
     type_dialogue(self, cs, get_localized_line("line5"), T.line5_type_speed, T.line5_auto_wait)
     cs:wait(0.4)
 
-    -- Phase 5: End Card
-    show_end_card(self)
+    -- Phase 5: Fade to black and complete
+    finish_cutscene(self)
 end
 
 -- ── GUI Initialization ────────────────────────────────────────────────────────
@@ -406,7 +410,7 @@ function init(self)
     self.shake_t = 0
     self.shake_d = 0
     self.shake_a = 0
-    self.in_end_card = false
+    self.finished = false
     self.waiting_qte = false
     self.qte_tapped = false
     self.waiting_advance = false
@@ -517,40 +521,7 @@ function init(self)
     gui.set_scale(self.skip_text, v3(0.55, 0.55, 1))
     gui.set_color(self.skip_text, v4(0.85, 0.88, 0.95, 0.85))
 
-    -- 11. End Card
-    self.end_card_root = make_box(self, self.root, { 0, 0 }, { 720, 1280 }, nil, nil, 120)
-    gui.set_color(self.end_card_root, v4(0, 0, 0, 0.94))
-    gui.set_visible(self.end_card_root, false)
-
-    self.end_title = gui.new_text_node(v3(0, 160, 0), get_localized_line("title_complete"))
-    gui.set_parent(self.end_title, self.end_card_root, false)
-    gui.set_font(self.end_title, "bold")
-    gui.set_color(self.end_title, COL.gold)
-    gui.set_scale(self.end_title, v3(1.15, 1.15, 1))
-
-    self.end_sub = gui.new_text_node(v3(0, 100, 0), get_localized_line("sub_complete"))
-    gui.set_parent(self.end_sub, self.end_card_root, false)
-    gui.set_font(self.end_sub, "ui")
-    gui.set_color(self.end_sub, COL.text_sub)
-    gui.set_scale(self.end_sub, v3(0.65, 0.65, 1))
-
-    self.btn_next = make_box(self, self.end_card_root, { 0, -30 }, { 380, 68 }, nil, nil, 2)
-    gui.set_color(self.btn_next, v4(0.18, 0.58, 0.28, 1))
-    self.btn_next_text = gui.new_text_node(v3(0, 0, 0), get_localized_line("btn_next"))
-    gui.set_parent(self.btn_next_text, self.btn_next, false)
-    gui.set_font(self.btn_next_text, "bold")
-    gui.set_color(self.btn_next_text, v4(1, 1, 1, 1))
-    gui.set_scale(self.btn_next_text, v3(0.85, 0.85, 1))
-
-    self.btn_menu = make_box(self, self.end_card_root, { 0, -120 }, { 380, 60 }, nil, nil, 2)
-    gui.set_color(self.btn_menu, v4(0.12, 0.14, 0.18, 0.95))
-    self.btn_menu_text = gui.new_text_node(v3(0, 0, 0), get_localized_line("btn_menu"))
-    gui.set_parent(self.btn_menu_text, self.btn_menu, false)
-    gui.set_font(self.btn_menu_text, "bold")
-    gui.set_color(self.btn_menu_text, v4(0.75, 0.78, 0.85, 1))
-    gui.set_scale(self.btn_menu_text, v3(0.72, 0.72, 1))
-
-    -- 12. Black Screen Fade Overlay
+    -- 11. Black Screen Fade Overlay
     self.fade_overlay = make_box(self, self.root, { 0, 0 }, { 720, 1280 }, nil, nil, 130)
     gui.set_color(self.fade_overlay, v4(0, 0, 0, 1))
 
@@ -558,13 +529,14 @@ function init(self)
     self.cs = Cutscene.new(function(cs) director(cs, self) end)
     self.cs:on_skip(function()
         stop_all_sounds()
-        set_phase(self, "int_relief")
         gui.set_visible(self.dialogue_root, false)
         gui.set_visible(self.qte_prompt, false)
-        for _, mote in ipairs(self.motes) do gui.set_visible(mote.node, true) end
-        gui.set_color(self.fade_overlay, v4(0, 0, 0, 0))
-        gui.set_visible(self.fade_overlay, false)
-        show_end_card(self)
+        gui.set_visible(self.skip_btn, false)
+        pcall(function()
+            progression.set_cutscene6_done()
+            progression.save()
+        end)
+        msg.post(LOADER, "show_menu")
     end)
     self.cs:play()
 end
@@ -595,14 +567,11 @@ end
 function on_input(self, action_id, action)
     if not self.active or action_id ~= hash("touch") or not action.pressed then return false end
 
-    -- End Card Buttons
-    if self.in_end_card then
-        if gui.pick_node(self.btn_next, action.x, action.y) or gui.pick_node(self.btn_menu, action.x, action.y) then
-            stop_all_sounds()
-            msg.post(LOADER, "show_menu")
-            return true
-        end
-        return false
+    -- Fast transition if cutscene is finished / fading out
+    if self.finished then
+        stop_all_sounds()
+        msg.post(LOADER, "show_menu")
+        return true
     end
 
     -- Skip Button
