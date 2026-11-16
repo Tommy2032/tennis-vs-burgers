@@ -33,31 +33,26 @@ function typewriterDuration(text, speed, autoWait) {
 const dialogue = (n) => typewriterDuration(lines[n], number(`line${n}_type_speed`), number(`line${n}_auto_wait`));
 const phases = [
     { name: 'ext_run', duration: number('fade_in') + dialogue(1) },
-    { name: 'ext_blast', duration: 0.08 + number('blast_transition') + dialogue(2) },
-    { name: 'ext_enter', duration: number('slam_transition') },
-    { name: 'int_bolt', duration: number('bolt_delay') + dialogue(3) },
-    { name: 'int_relief', duration: dialogue(4) + dialogue(5) + 0.35 },
+    { name: 'ext_standoff', duration: number('door_creak_pause') + number('qte_fire_timeout') },
+    { name: 'ext_blast', duration: number('blast_flash_dur') + dialogue(2) },
+    { name: 'int_bolt', duration: number('door_slam_delay') + number('qte_bolt_timeout') + number('bolt_delay') + number('thumps_delay') + dialogue(3) },
+    { name: 'int_relief', duration: dialogue(4) + dialogue(5) + 0.40 },
 ];
 
-const expectedAnimations = [
-    'player_run_up', 'player_idle', 'tennis_serve', 'player_safe_relief',
-    'burger_run', 'burger_jump', 'burger_land', 'burger_telegraph',
+const expectedFlipbooks = [
+    'c6_bob_run', 'c6_bob_shotgun', 'c6_bob_bolting', 'c6_bob_relief',
+    'c6_burger_horde', 'c6_burger_blast', 'c6_burger_window',
+    'c6_door_closed', 'c6_door_open', 'c6_bolt_unlocked', 'c6_bolt_locked',
+    'c6_muzzle_flash', 'c6_qte_fire', 'c6_qte_bolt', 'c6_ext_bg', 'c6_int_bg'
 ];
-const characterAtlases = [
-    fs.readFileSync('main/fat_player3d.atlas', 'utf8'),
-    fs.readFileSync('main/burger3d.atlas', 'utf8'),
-];
-for (const anim of expectedAnimations) {
-    if (!characterAtlases.some((characterAtlas) => characterAtlas.includes(`id: "${anim}"`))) {
-        throw new Error(`Missing character atlas animation ${anim}`);
+
+for (const fb of expectedFlipbooks) {
+    if (!atlas.includes(`image: "/assets/cutscenes/cutscene_bakery/${fb}.png"`)) {
+        throw new Error(`Missing atlas entry for ${fb}`);
     }
-    if (!script.includes(`"${anim}"`)) throw new Error(`Animation is not wired: ${anim}`);
-}
-for (const stage of ['c6_ext_bg', 'c6_int_bg', 'c6_door_0', 'c6_door_2']) {
-    if (!atlas.includes(`image: "/assets/cutscenes/cutscene_bakery/${stage}.png"`)) throw new Error(`Missing stage layer ${stage}`);
-}
-if (script.includes('c6_frame1_') || script.includes('c6_frame2_') || script.includes('c6_frame3_') || script.includes('c6_frame4_')) {
-    throw new Error('Legacy full-screen frame plates are still wired into the director');
+    if (!script.includes(`"${fb}"`)) {
+        throw new Error(`Flipbook is not referenced in script: ${fb}`);
+    }
 }
 
 const dt = 1 / 60;
@@ -68,7 +63,7 @@ for (const phase of phases) {
     now += phase.duration;
 }
 
-// Quantize the state machine to the same 60 fps cadence used by Defold.
+// Quantize the state machine to 60 fps cadence
 let cursor = 0;
 let last = -1;
 for (let frame = 0; frame <= Math.ceil(now / dt); frame += 1) {
@@ -77,6 +72,6 @@ for (let frame = 0; frame <= Math.ceil(now / dt); frame += 1) {
     if (cursor !== last) last = cursor;
 }
 
-console.log('Simulated layered Cutscene 6 timeline at 60 fps:');
+console.log('Simulated high-fidelity Cutscene 6 timeline at 60 fps:');
 for (const event of events) console.log(`  t = ${event.time.toFixed(2)}s -> ${event.name}`);
-console.log(`\nSimulation test passed! ${now.toFixed(2)}s layered timeline verified.`);
+console.log(`\nSimulation test passed! ${now.toFixed(2)}s cinematic timeline verified.`);

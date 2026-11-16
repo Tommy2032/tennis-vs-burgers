@@ -1,6 +1,8 @@
--- Cutscene 6: The Bakery Sanctuary.
--- This director uses the same layered, state-driven approach as Cutscene 3:
--- background, door, characters and effects are independent GUI nodes.
+-- main/cutscenes/cutscene_bakery/cutscene_bakery.gui_script
+-- Cutscene 6: "The Bakery Sanctuary"
+-- Fully redesigned to match the canonical vector cartoon standard (docs/art_style.md),
+-- featuring comic actor art, dynamic shotgun blast, interactive QTE tap moments,
+-- iron deadbolt locking, atmospheric dust motes, and film flashback aesthetic.
 
 local cfg = require "main.cutscenes.cutscene_bakery.cutscene_bakery_config"
 local L = require "main.localization"
@@ -13,15 +15,18 @@ local LOADER = "controller:/loader#loader"
 local function v3(x, y, z) return vmath.vector3(x, y, z) end
 local function v4(x, y, z, w) return vmath.vector4(x, y, z, w) end
 
+-- ── Coroutine Cutscene Helper ──────────────────────────────────────────────────
 local Cutscene = {}
 Cutscene.__index = Cutscene
 
 function Cutscene.new(fn)
-    return setmetatable({ fn = fn, co = nil, wait_t = nil, done = false, skip_fn = nil }, Cutscene)
+    local o = { co = nil, wait_t = 0, fn = fn, done = false, skip_fn = nil }
+    return setmetatable(o, Cutscene)
 end
 
 function Cutscene:play()
-    if self.co then return end
+    self.done = false
+    self.wait_t = 0
     self.co = coroutine.create(self.fn)
     self:resume()
 end
@@ -32,34 +37,40 @@ function Cutscene:wait(seconds)
 end
 
 function Cutscene:resume(...)
-    if self.done or not self.co then return end
+    if not self.co or coroutine.status(self.co) == "dead" then
+        self.done = true
+        return
+    end
     local ok, err = coroutine.resume(self.co, self, ...)
     if not ok then
         print("[CutsceneBakery ERROR]", err)
-        self.done = true
-    elseif coroutine.status(self.co) == "dead" then
         self.done = true
     end
 end
 
 function Cutscene:update(dt)
-    if self.done then return end
-    if self.wait_t then
+    if self.done or not self.co then return end
+    if self.wait_t > 0 then
         self.wait_t = self.wait_t - dt
-        if self.wait_t > 0 then return end
-        self.wait_t = nil
+        if self.wait_t <= 0 then
+            self.wait_t = 0
+            self:resume()
+        end
     end
-    self:resume()
 end
 
-function Cutscene:on_skip(fn) self.skip_fn = fn end
+function Cutscene:on_skip(fn)
+    self.skip_fn = fn
+end
 
 function Cutscene:skip()
     if self.done then return end
     self.done = true
+    self.co = nil
     if self.skip_fn then self.skip_fn(self) end
 end
 
+-- ── Audio Helpers ─────────────────────────────────────────────────────────────
 local function play_sound(name, gain)
     pcall(sound.play, "sfx#snd_" .. name, { gain = gain or 1.0 })
 end
@@ -70,6 +81,7 @@ local function stop_all_sounds()
     end
 end
 
+-- ── UTF-8 Typewriter Helpers ──────────────────────────────────────────────────
 local function utf8_take(s, n)
     if not s or n <= 0 then return "" end
     local i, count = 1, 0
@@ -106,17 +118,36 @@ local function utf8_len(s)
     return count
 end
 
-local function line(key)
+local function get_localized_line(key)
     local lang = (L.get_language and L.get_language()) or "ru"
     return (cfg.LINES[lang] and cfg.LINES[lang][key]) or cfg.LINES.ru[key] or ""
 end
 
+-- ── Safe GUI Node Factory ─────────────────────────────────────────────────────
+-- Automatically sets color to transparent alpha for container nodes (texture=nil),
+-- preventing Defold from rendering an opaque white quad.
+local function make_box(self, parent, pos, size, texture, flipbook, z)
+    local node = gui.new_box_node(v3(pos[1], pos[2], 0), v3(size[1], size[2], 0))
+    gui.set_parent(node, parent, false)
+    if texture then
+        gui.set_texture(node, texture)
+        gui.set_color(node, v4(1, 1, 1, 1))
+        if flipbook then
+            gui.play_flipbook(node, flipbook)
+        end
+    else
+        gui.set_color(node, v4(0, 0, 0, 0))
+    end
+    return node
+end
+
+-- ── Typewriter with Instant Tap-to-Complete ───────────────────────────────────
 local function type_dialogue(self, cs, text, speed, auto_wait)
     self.is_typing = true
     self.skip_typing = false
     self.waiting_advance = false
+    gui.set_enabled(self.dialogue_root, true)
     gui.set_visible(self.dialogue_root, true)
-    gui.set_color(self.dialogue_root, v4(1, 1, 1, 1))
     gui.set_text(self.dialogue_text, "")
     gui.set_visible(self.arrow, false)
 
@@ -142,6 +173,7 @@ local function type_dialogue(self, cs, text, speed, auto_wait)
     self.skip_typing = false
     self.waiting_advance = true
     gui.set_visible(self.arrow, true)
+
     local rest = auto_wait or 2.5
     while rest > 0 and not self.advanced do
         cs:wait(0.05)
@@ -158,221 +190,312 @@ local function trigger_shake(self, duration, amount)
     self.shake_a = amount or 8
 end
 
-local function make_box(self, parent, pos, size, texture, animation, z)
-    local node = gui.new_box_node(v3(pos[1], pos[2], z or 0), v3(size[1], size[2], 0))
-    gui.set_parent(node, parent, false)
-    if texture then gui.set_texture(node, texture) end
-    if animation then gui.play_flipbook(node, animation) end
-    return node
+-- ── QTE Prompt Helper ─────────────────────────────────────────────────────────
+local function wait_qte(self, cs, qte_flipbook, timeout)
+    self.waiting_qte = true
+    self.qte_tapped = false
+    gui.play_flipbook(self.qte_prompt, qte_flipbook)
+    gui.set_enabled(self.qte_prompt, true)
+    gui.set_visible(self.qte_prompt, true)
+    gui.set_scale(self.qte_prompt, v3(1, 1, 1))
+
+    -- Pulsating prompt animation
+    gui.animate(self.qte_prompt, "scale", v3(1.08, 1.08, 1), gui.EASING_INOUTSINE, 0.45, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+
+    local rest = timeout or 2.5
+    while rest > 0 and not self.qte_tapped do
+        cs:wait(0.05)
+        rest = rest - 0.05
+    end
+
+    pcall(gui.cancel_animation, self.qte_prompt, "scale")
+    gui.set_enabled(self.qte_prompt, false)
+    gui.set_visible(self.qte_prompt, false)
+    self.waiting_qte = false
+    self.qte_tapped = false
 end
 
-local function play_anim(self, slot, node, animation)
-    if self.anim[slot] == animation then return end
-    self.anim[slot] = animation
-    gui.play_flipbook(node, animation)
-end
-
+-- ── Phase Switching ───────────────────────────────────────────────────────────
 local function set_phase(self, phase)
     self.phase = phase
     self.phase_t = 0
-    local outside = phase == "ext_run" or phase == "ext_blast" or phase == "ext_enter"
-    gui.set_visible(self.ext_bg, outside)
-    gui.set_visible(self.int_bg, not outside)
-    gui.set_visible(self.door, outside and phase ~= "ext_enter_done")
-    gui.set_visible(self.bob, true)
-    gui.set_visible(self.burger_a, outside or phase == "int_bolt" or phase == "int_relief")
-    gui.set_visible(self.burger_b, outside or phase == "int_bolt" or phase == "int_relief")
-    for _, mote in ipairs(self.motes or {}) do gui.set_visible(mote.node, not outside) end
+    local is_ext = (phase == "ext_run" or phase == "ext_standoff" or phase == "ext_blast" or phase == "ext_enter")
+    gui.set_visible(self.ext_bg, is_ext)
+    gui.set_visible(self.int_bg, not is_ext)
+
+    gui.set_visible(self.door_ext, is_ext)
+    gui.set_visible(self.burger_horde, is_ext)
+    gui.set_visible(self.window_burgers, not is_ext)
+    gui.set_visible(self.bolt, not is_ext)
+
+    for _, mote in ipairs(self.motes or {}) do
+        gui.set_visible(mote.node, not is_ext)
+    end
+
     if phase == "ext_run" then
-        gui.play_flipbook(self.door, "c6_door_0")
+        gui.play_flipbook(self.door_ext, "c6_door_closed")
+        gui.play_flipbook(self.bob, "c6_bob_run")
+        gui.play_flipbook(self.burger_horde, "c6_burger_horde")
+        gui.set_size(self.bob, v3(340, 480, 0))
+        gui.set_size(self.burger_horde, v3(440, 300, 0))
+    elseif phase == "ext_standoff" then
+        gui.play_flipbook(self.door_ext, "c6_door_open")
+        gui.play_flipbook(self.bob, "c6_bob_shotgun")
+        gui.play_flipbook(self.burger_horde, "c6_burger_horde")
+        gui.set_size(self.bob, v3(420, 480, 0))
     elseif phase == "ext_blast" then
-        gui.play_flipbook(self.door, "c6_door_3")
-    elseif phase == "ext_enter" then
-        gui.play_flipbook(self.door, "c6_door_2")
-    elseif phase == "int_bolt" or phase == "int_relief" then
-        gui.set_visible(self.door, false)
+        gui.play_flipbook(self.bob, "c6_bob_shotgun")
+        gui.play_flipbook(self.burger_horde, "c6_burger_blast")
+        gui.set_size(self.burger_horde, v3(460, 340, 0))
+    elseif phase == "int_bolt" then
+        gui.play_flipbook(self.bob, "c6_bob_bolting")
+        gui.play_flipbook(self.bolt, "c6_bolt_unlocked")
+        gui.set_size(self.bob, v3(340, 480, 0))
+    elseif phase == "int_relief" then
+        gui.play_flipbook(self.bob, "c6_bob_relief")
+        gui.play_flipbook(self.bolt, "c6_bolt_locked")
+        gui.set_size(self.bob, v3(340, 480, 0))
     end
 end
 
+-- ── Scene Updates per Frame ───────────────────────────────────────────────────
 local function update_scene(self, dt)
     self.phase_t = self.phase_t + dt
     local t = self.phase_t
 
     if self.phase == "ext_run" then
-        play_anim(self, "bob", self.bob, "player_run_up")
-        play_anim(self, "burger_a", self.burger_a, "burger_run")
-        play_anim(self, "burger_b", self.burger_b, "burger_run")
-        local u = math.min(1, t / 3.2)
-        gui.set_position(self.bob, v3(-120, -420 + 360 * u, 12))
-        gui.set_position(self.burger_a, v3(-210, -510 + 345 * math.min(1, t / 3.8), 10))
-        gui.set_position(self.burger_b, v3(160, -550 + 370 * math.min(1, t / 4.0), 10))
+        local u = math.min(1, t / 3.0)
+        -- Bob runs from left-bottom towards bakery door
+        gui.set_position(self.bob, v3(-30 + 170 * u, -260 + 200 * u, 0))
+        -- Horde pursues closely behind
+        gui.set_position(self.burger_horde, v3(-160 + 110 * math.min(1, t / 3.4), -320 + 180 * math.min(1, t / 3.4), 0))
+    elseif self.phase == "ext_standoff" then
+        gui.set_position(self.bob, v3(140, -60, 0))
+        gui.set_position(self.burger_horde, v3(-60 + 8 * math.sin(t * 12), -150, 0))
     elseif self.phase == "ext_blast" then
-        play_anim(self, "bob", self.bob, "tennis_serve")
-        play_anim(self, "burger_a", self.burger_a, "burger_jump")
-        play_anim(self, "burger_b", self.burger_b, "burger_jump")
-        gui.set_position(self.bob, v3(-20, -55 + 15 * math.sin(t * 11), 12))
-        local hop = math.sin(math.min(1, t / 0.8) * math.pi) * 75
-        gui.set_position(self.burger_a, v3(-180, -120 + hop, 10))
-        gui.set_position(self.burger_b, v3(150, -130 + hop * 0.8, 10))
-    elseif self.phase == "ext_enter" then
-        play_anim(self, "bob", self.bob, "player_run_up")
-        play_anim(self, "burger_a", self.burger_a, "burger_land")
-        play_anim(self, "burger_b", self.burger_b, "burger_land")
-        local u = math.min(1, t / 1.4)
-        gui.set_position(self.bob, v3(-10, -55 + 110 * u, 12))
-        gui.set_position(self.burger_a, v3(-185, -55 + 25 * u, 10))
-        gui.set_position(self.burger_b, v3(150, -55 + 22 * u, 10))
+        gui.set_position(self.bob, v3(140 + 5 * math.sin(t * 18), -60, 0))
+        -- Blasted horde knocked backwards
+        gui.set_position(self.burger_horde, v3(-140 - 40 * math.min(1, t / 0.5), -140 + 20 * math.sin(t * 8), 0))
     elseif self.phase == "int_bolt" then
-        play_anim(self, "bob", self.bob, "player_idle")
-        play_anim(self, "burger_a", self.burger_a, "burger_telegraph")
-        play_anim(self, "burger_b", self.burger_b, "burger_telegraph")
-        gui.set_position(self.bob, v3(92, -220 + 4 * math.sin(t * 4), 12))
-        gui.set_position(self.burger_a, v3(-242, 190, 8))
-        gui.set_position(self.burger_b, v3(-132, 175, 8))
+        gui.set_position(self.bob, v3(130, -110 + 4 * math.sin(t * 5), 0))
+        gui.set_position(self.bolt, v3(160, 10, 0))
     elseif self.phase == "int_relief" then
-        play_anim(self, "bob", self.bob, "player_safe_relief")
-        play_anim(self, "burger_a", self.burger_a, "burger_telegraph")
-        play_anim(self, "burger_b", self.burger_b, "burger_telegraph")
-        gui.set_position(self.bob, v3(92, -220 + 3 * math.sin(t * 2.4), 12))
-        gui.set_position(self.burger_a, v3(-242 + 5 * math.sin(t * 8), 190, 8))
-        gui.set_position(self.burger_b, v3(-132 + 5 * math.sin(t * 8 + 1), 175, 8))
-    end
+        -- Calm breathing idle motion
+        gui.set_position(self.bob, v3(130, -110 + 3 * math.sin(t * 2.2), 0))
+        gui.set_position(self.bolt, v3(160, 10, 0))
+        gui.set_position(self.window_burgers, v3(-215 + 4 * math.sin(t * 6), 260, 0))
 
-    if self.phase == "int_bolt" or self.phase == "int_relief" then
+        -- Floating warm flour motes in bakery hearth light
         for i, mote in ipairs(self.motes) do
-            local x = mote.x + math.sin(self.time * mote.speed + i) * 12
-            local y = mote.y + math.cos(self.time * (mote.speed * 0.7) + i) * 8
-            gui.set_position(mote.node, v3(x, y, 14))
+            local mx = mote.x + math.sin(self.time * mote.speed + i) * 16
+            local my = mote.y + math.cos(self.time * (mote.speed * 0.75) + i) * 10
+            gui.set_position(mote.node, v3(mx, my, 0))
         end
     end
 end
 
+-- ── End Card ──────────────────────────────────────────────────────────────────
 local function show_end_card(self)
     self.in_end_card = true
     gui.set_visible(self.dialogue_root, false)
     gui.set_visible(self.skip_btn, false)
     gui.set_visible(self.end_card_root, true)
     gui.set_color(self.end_card_root, v4(0, 0, 0, 0))
-    gui.animate(self.end_card_root, "color.w", 1.0, gui.EASING_OUTQUAD, 0.5)
+    gui.animate(self.end_card_root, "color.w", 0.95, gui.EASING_OUTQUAD, 0.5)
+
+    -- Correct progression checkpoint update
     pcall(function()
         progression.set_cutscene6_done()
-        progression.advance_story_checkpoint("cutscene_bakery")
         progression.save()
     end)
 end
 
+-- ── Cinematic Director ────────────────────────────────────────────────────────
 local function director(cs, self)
+    -- Initial Fade-in from Black with vintage projector hum
     gui.set_color(self.fade_overlay, v4(0, 0, 0, 1))
     gui.set_visible(self.fade_overlay, true)
-    play_sound("projector", 0.25)
+    play_sound("projector", 0.28)
 
+    -- Phase 1: Desperate Sprint towards the Bakery
     set_phase(self, "ext_run")
-    gui.animate(self.fade_overlay, "color.w", 0, gui.EASING_OUTQUAD, T.fade_in)
+    gui.animate(self.fade_overlay, "color.w", 0, gui.EASING_OUTQUAD, T.fade_in, 0, function()
+        gui.set_visible(self.fade_overlay, false)
+    end)
     cs:wait(T.fade_in)
-    type_dialogue(self, cs, line("line1"), T.line1_type_speed, T.line1_auto_wait)
+    type_dialogue(self, cs, get_localized_line("line1"), T.line1_type_speed, T.line1_auto_wait)
 
+    -- Phase 2: Standoff, Door Opens, QTE Fire & Shotgun Blast
     gui.set_visible(self.dialogue_root, false)
+    set_phase(self, "ext_standoff")
+    play_sound("bell", 0.85)
+    cs:wait(T.door_creak_pause)
+
+    -- QTE: Tap to Fire Shotgun!
+    wait_qte(self, cs, "c6_qte_fire", T.qte_fire_timeout)
+
+    -- Blast Execution!
     set_phase(self, "ext_blast")
-    play_sound("bell", 0.8)
-    cs:wait(0.08)
     play_sound("shotgun", 1.0)
-    play_sound("burger_hit", 0.8)
+    play_sound("burger_hit", 0.95)
+
+    -- Muzzle flash & violent physical camera shake
     gui.set_visible(self.flash_overlay, true)
     gui.set_color(self.flash_overlay, COL.muzzle_flash)
-    gui.animate(self.flash_overlay, "color.w", 0, gui.EASING_OUTQUAD, T.blast_transition, 0, function()
+    gui.set_position(self.muzzle_flash, v3(-20, 30, 0))
+    gui.set_visible(self.muzzle_flash, true)
+    gui.animate(self.flash_overlay, "color.w", 0, gui.EASING_OUTQUAD, T.blast_flash_dur, 0, function()
         gui.set_visible(self.flash_overlay, false)
+        gui.set_visible(self.muzzle_flash, false)
     end)
-    trigger_shake(self, 0.42, 14)
-    cs:wait(T.blast_transition)
-    type_dialogue(self, cs, line("line2"), T.line2_type_speed, T.line2_auto_wait)
+    trigger_shake(self, 0.48, 16)
+    cs:wait(T.blast_flash_dur)
 
+    -- Line 2: "Назад, куски горелого фарша!"
+    type_dialogue(self, cs, get_localized_line("line2"), T.line2_type_speed, T.line2_auto_wait)
+
+    -- Phase 3: Slam Inside & QTE Bolt
     gui.set_visible(self.dialogue_root, false)
-    set_phase(self, "ext_enter")
-    play_sound("door_slam", 0.7)
-    cs:wait(T.slam_transition)
     set_phase(self, "int_bolt")
-    play_sound("bolt_clack", 0.95)
-    trigger_shake(self, 0.24, 7)
-    cs:wait(T.bolt_delay)
-    play_sound("door_thumps", 0.85)
-    trigger_shake(self, 0.28, 6)
-    type_dialogue(self, cs, line("line3"), T.line3_type_speed, T.line3_auto_wait)
+    play_sound("door_slam", 1.0)
+    trigger_shake(self, 0.35, 10)
+    cs:wait(T.door_slam_delay)
 
+    -- QTE: Tap to Slide Bolt!
+    wait_qte(self, cs, "c6_qte_bolt", T.qte_bolt_timeout)
+
+    -- Bolt snaps home!
+    gui.play_flipbook(self.bolt, "c6_bolt_locked")
+    play_sound("bolt_clack", 1.0)
+    trigger_shake(self, 0.22, 6)
+    cs:wait(T.bolt_delay)
+
+    -- Monsters thump fruitlessly on the outside of the door!
+    play_sound("door_thumps", 0.95)
+    trigger_shake(self, 0.32, 7)
+    cs:wait(0.2)
+
+    -- Line 3: "Успел... Толстые дубовые двери и кованый засов..."
+    type_dialogue(self, cs, get_localized_line("line3"), T.line3_type_speed, T.line3_auto_wait)
+
+    -- Phase 4: Sanctuary & Lore Monologue (Bread & Pure Yeast)
     gui.set_visible(self.dialogue_root, false)
     set_phase(self, "int_relief")
-    play_sound("ambient", 0.45)
-    play_sound("breath", 0.60)
-    type_dialogue(self, cs, line("line4"), T.line4_type_speed, T.line4_auto_wait)
-    type_dialogue(self, cs, line("line5"), T.line5_type_speed, T.line5_auto_wait)
-    cs:wait(0.35)
+    play_sound("ambient", 0.50)
+    play_sound("breath", 0.65)
+
+    -- Slow, graceful Ken Burns zoom into Bob & hearth
+    gui.animate(self.cam, "scale", v3(T.cam_zoom_focus, T.cam_zoom_focus, 1), gui.EASING_OUTSINE, 10.0)
+
+    -- Line 4 & 5
+    type_dialogue(self, cs, get_localized_line("line4"), T.line4_type_speed, T.line4_auto_wait)
+    type_dialogue(self, cs, get_localized_line("line5"), T.line5_type_speed, T.line5_auto_wait)
+    cs:wait(0.4)
+
+    -- Phase 5: End Card
     show_end_card(self)
 end
 
+-- ── GUI Initialization ────────────────────────────────────────────────────────
 function init(self)
     msg.post(".", "acquire_input_focus")
     self.active = true
     self.time = 0
     self.phase_t = 0
     self.phase = "ext_run"
-    self.anim = {}
     self.shake_t = 0
     self.shake_d = 0
     self.shake_a = 0
     self.in_end_card = false
+    self.waiting_qte = false
+    self.qte_tapped = false
+    self.waiting_advance = false
+    self.advanced = false
+    self.is_typing = false
+    self.skip_typing = false
 
+    -- 1. Screen Root Container (Centered 720 x 1280)
     self.root = gui.new_box_node(v3(360, 640, 0), v3(720, 1280, 0))
     gui.set_adjust_mode(self.root, gui.ADJUST_FIT)
-    gui.set_color(self.root, v4(1, 1, 1, 0))
+    gui.set_color(self.root, v4(0, 0, 0, 0))
     gui.set_visible(self.root, true)
-    self.bg_filler = make_box(self, self.root, { 0, 0 }, { 1800, 2200 }, nil, nil, -20)
-    gui.set_color(self.bg_filler, v4(0.02, 0.03, 0.05, 1))
+
+    -- Dark screen background filler for wider/taller viewports
+    self.bg_filler = make_box(self, self.root, { 0, 0 }, { 2400, 2400 }, nil, nil, -20)
+    gui.set_color(self.bg_filler, v4(0.04, 0.05, 0.08, 1))
+
+    -- Dynamic Camera Node (supports zoom, pan and trauma shake)
     self.cam = make_box(self, self.root, { 0, 0 }, { 720, 1280 }, nil, nil, 0)
+    gui.set_color(self.cam, v4(0, 0, 0, 0))
 
-    self.ext_bg = make_box(self, self.cam, { 0, 0 }, { 720, 1280 }, "cutscene_bakery", "c6_ext_bg", 0)
-    self.int_bg = make_box(self, self.cam, { 0, 0 }, { 720, 1280 }, "cutscene_bakery", "c6_int_bg", 0)
-    gui.set_enabled(self.ext_bg, true)
-    gui.set_enabled(self.int_bg, true)
+    -- 2. Stage Backgrounds
+    self.ext_bg = make_box(self, self.cam, { 0, 0 }, { 720, 1280 }, "cutscene_bakery", "c6_ext_bg", 2)
+    self.int_bg = make_box(self, self.cam, { 0, 0 }, { 720, 1280 }, "cutscene_bakery", "c6_int_bg", 2)
     gui.set_visible(self.int_bg, false)
-    self.door = make_box(self, self.cam, { 30, 72 }, { 250, 520 }, "cutscene_bakery", "c6_door_0", 15)
 
-    self.bob = make_box(self, self.cam, { -120, -420 }, { 220, 220 }, "fat_player3d", "player_run_up", 20)
-    self.burger_a = make_box(self, self.cam, { -210, -510 }, { 155, 155 }, "burger3d", "burger_run", 19)
-    self.burger_b = make_box(self, self.cam, { 160, -550 }, { 155, 155 }, "burger3d", "burger_run", 19)
-    gui.set_enabled(self.door, true)
-    gui.set_enabled(self.bob, true)
-    gui.set_enabled(self.burger_a, true)
-    gui.set_enabled(self.burger_b, true)
-    gui.set_color(self.bob, v4(1, 1, 1, 1))
-    gui.set_color(self.burger_a, v4(1, 1, 1, 1))
-    gui.set_color(self.burger_b, v4(1, 1, 1, 1))
+    -- 3. Stage Props & Overlays
+    self.door_ext = make_box(self, self.cam, { 180, 20 }, { 260, 540 }, "cutscene_bakery", "c6_door_closed", 8)
+    self.bolt = make_box(self, self.cam, { 160, 10 }, { 200, 60 }, "cutscene_bakery", "c6_bolt_unlocked", 16)
+    gui.set_visible(self.bolt, false)
 
+    self.window_burgers = make_box(self, self.cam, { -215, 260 }, { 300, 360 }, "cutscene_bakery", "c6_burger_window", 10)
+    gui.set_visible(self.window_burgers, false)
+
+    -- 4. Characters
+    self.burger_horde = make_box(self, self.cam, { -140, -260 }, { 440, 300 }, "cutscene_bakery", "c6_burger_horde", 18)
+    self.bob = make_box(self, self.cam, { -30, -260 }, { 340, 480 }, "cutscene_bakery", "c6_bob_run", 20)
+
+    -- 5. Floating Flour Dust Motes in Bakery Sanctuary
     self.motes = {}
-    for i = 1, 12 do
-        local mote = make_box(self, self.cam, { (i * 61) % 560 - 280, (i * 89) % 430 - 140 }, { 5, 5 }, nil, nil, 14)
-        gui.set_color(mote, v4(1.0, 0.78, 0.42, 0.35 + (i % 3) * 0.14))
-        self.motes[i] = { node = mote, x = (i * 61) % 560 - 280, y = (i * 89) % 430 - 140, speed = 0.7 + (i % 4) * 0.16 }
+    for i = 1, 16 do
+        local mx = (i * 59) % 580 - 290
+        local my = (i * 83) % 460 - 150
+        local mote = make_box(self, self.cam, { mx, my }, { 6, 6 }, nil, nil, 25)
+        gui.set_color(mote, v4(1.0, 0.85, 0.50, 0.40 + (i % 4) * 0.12))
+        self.motes[i] = { node = mote, x = mx, y = my, speed = 0.65 + (i % 5) * 0.15 }
         gui.set_visible(mote, false)
     end
 
-    self.vignette = make_box(self, self.root, { 0, 0 }, { 720, 1280 }, "cutscene_bakery", "film_vignette", 80)
-    gui.set_color(self.vignette, v4(0, 0, 0, 0.38))
-    self.flash_overlay = make_box(self, self.root, { 0, 0 }, { 720, 1280 }, nil, nil, 90)
+    -- 6. FX Overlays
+    self.muzzle_flash = make_box(self, self.cam, { -20, 30 }, { 600, 600 }, "cutscene_bakery", "c6_muzzle_flash", 90)
+    gui.set_visible(self.muzzle_flash, false)
+
+    self.flash_overlay = make_box(self, self.root, { 0, 0 }, { 720, 1280 }, nil, nil, 92)
     gui.set_color(self.flash_overlay, v4(1, 1, 1, 0))
     gui.set_visible(self.flash_overlay, false)
 
-    self.dialogue_root = make_box(self, self.root, { 0, -470 }, { 660, 150 }, nil, nil, 100)
+    -- 7. Film Flashback Aesthetic Overlays
+    self.film_vignette = make_box(self, self.root, { 0, 0 }, { 720, 1280 }, "cutscene_bakery", "film_vignette", 80)
+    gui.set_color(self.film_vignette, v4(1, 1, 1, 0.55))
+
+    self.film_grain = make_box(self, self.root, { 0, 0 }, { 720, 1280 }, "cutscene_bakery", "film_grain", 81)
+    gui.set_color(self.film_grain, v4(1, 1, 1, 0.12))
+
+    self.film_scratches = make_box(self, self.root, { 0, 0 }, { 720, 1280 }, "cutscene_bakery", "film_scratches", 82)
+    gui.set_color(self.film_scratches, v4(1, 1, 1, 0.28))
+
+    -- 8. Interactive QTE Button
+    self.qte_prompt = make_box(self, self.root, { 0, -230 }, { 360, 100 }, "cutscene_bakery", "c6_qte_fire", 105)
+    gui.set_visible(self.qte_prompt, false)
+
+    -- 9. Dialogue Subtitles Panel
+    self.dialogue_root = make_box(self, self.root, { 0, -470 }, { 660, 150 }, nil, nil, 110)
     gui.set_color(self.dialogue_root, v4(0, 0, 0, 0))
     gui.set_visible(self.dialogue_root, false)
-    self.dialogue_bg = make_box(self, self.dialogue_root, { 0, 0 }, { 660, 150 }, "cutscene_bakery", "c5_panel", -1)
+
+    self.dialogue_bg = make_box(self, self.dialogue_root, { 0, 0 }, { 660, 150 }, "cutscene_bakery", "c6_panel", -1)
     gui.set_color(self.dialogue_bg, COL.panel_bob)
+
     self.badge_box = make_box(self, self.dialogue_root, { -250, 68 }, { 110, 32 }, nil, nil, 2)
     gui.set_color(self.badge_box, COL.badge_bob)
-    self.badge_text = gui.new_text_node(v3(0, 0, 0), line("name_bob"))
+
+    self.badge_text = gui.new_text_node(v3(0, 0, 0), get_localized_line("name_bob"))
     gui.set_parent(self.badge_text, self.badge_box, false)
     gui.set_font(self.badge_text, "bold")
     gui.set_scale(self.badge_text, v3(0.72, 0.72, 1))
     gui.set_color(self.badge_text, COL.badge_bob_text)
-    self.dialogue_text = gui.new_text_node(v3(-305, 30, 2), "")
+
+    self.dialogue_text = gui.new_text_node(v3(-305, 30, 0), "")
     gui.set_parent(self.dialogue_text, self.dialogue_root, false)
     gui.set_font(self.dialogue_text, "ui")
     gui.set_scale(self.dialogue_text, v3(0.68, 0.68, 1))
@@ -380,11 +503,13 @@ function init(self)
     gui.set_pivot(self.dialogue_text, gui.PIVOT_NW)
     gui.set_size(self.dialogue_text, v3(880, 120, 0))
     gui.set_line_break(self.dialogue_text, true)
-    self.arrow = make_box(self, self.dialogue_root, { 305, -50 }, { 24, 24 }, "cutscene_bakery", "c5_arrow", 3)
+
+    self.arrow = make_box(self, self.dialogue_root, { 305, -50 }, { 48, 36 }, "cutscene_bakery", "c6_arrow", 3)
     gui.set_color(self.arrow, COL.arrow)
     gui.set_visible(self.arrow, false)
 
-    self.skip_btn = make_box(self, self.root, { 275, 580 }, { 130, 44 }, nil, nil, 110)
+    -- 10. Skip Button (Top Right)
+    self.skip_btn = make_box(self, self.root, { 275, 580 }, { 130, 44 }, nil, nil, 115)
     gui.set_color(self.skip_btn, v4(0, 0, 0, 0.65))
     self.skip_text = gui.new_text_node(v3(0, 0, 0), L.t("l2cabin_skip") or "SKIP")
     gui.set_parent(self.skip_text, self.skip_btn, false)
@@ -392,54 +517,65 @@ function init(self)
     gui.set_scale(self.skip_text, v3(0.55, 0.55, 1))
     gui.set_color(self.skip_text, v4(0.85, 0.88, 0.95, 0.85))
 
+    -- 11. End Card
     self.end_card_root = make_box(self, self.root, { 0, 0 }, { 720, 1280 }, nil, nil, 120)
-    gui.set_color(self.end_card_root, v4(0, 0, 0, 0.92))
+    gui.set_color(self.end_card_root, v4(0, 0, 0, 0.94))
     gui.set_visible(self.end_card_root, false)
-    self.end_title = gui.new_text_node(v3(0, 160, 0), line("title_complete"))
+
+    self.end_title = gui.new_text_node(v3(0, 160, 0), get_localized_line("title_complete"))
     gui.set_parent(self.end_title, self.end_card_root, false)
     gui.set_font(self.end_title, "bold")
     gui.set_color(self.end_title, COL.gold)
     gui.set_scale(self.end_title, v3(1.15, 1.15, 1))
-    self.end_sub = gui.new_text_node(v3(0, 100, 0), line("sub_complete"))
+
+    self.end_sub = gui.new_text_node(v3(0, 100, 0), get_localized_line("sub_complete"))
     gui.set_parent(self.end_sub, self.end_card_root, false)
     gui.set_font(self.end_sub, "ui")
     gui.set_color(self.end_sub, COL.text_sub)
     gui.set_scale(self.end_sub, v3(0.65, 0.65, 1))
+
     self.btn_next = make_box(self, self.end_card_root, { 0, -30 }, { 380, 68 }, nil, nil, 2)
     gui.set_color(self.btn_next, v4(0.18, 0.58, 0.28, 1))
-    self.btn_next_text = gui.new_text_node(v3(0, 0, 0), line("btn_next"))
+    self.btn_next_text = gui.new_text_node(v3(0, 0, 0), get_localized_line("btn_next"))
     gui.set_parent(self.btn_next_text, self.btn_next, false)
     gui.set_font(self.btn_next_text, "bold")
     gui.set_color(self.btn_next_text, v4(1, 1, 1, 1))
     gui.set_scale(self.btn_next_text, v3(0.85, 0.85, 1))
+
     self.btn_menu = make_box(self, self.end_card_root, { 0, -120 }, { 380, 60 }, nil, nil, 2)
     gui.set_color(self.btn_menu, v4(0.12, 0.14, 0.18, 0.95))
-    self.btn_menu_text = gui.new_text_node(v3(0, 0, 0), line("btn_menu"))
+    self.btn_menu_text = gui.new_text_node(v3(0, 0, 0), get_localized_line("btn_menu"))
     gui.set_parent(self.btn_menu_text, self.btn_menu, false)
     gui.set_font(self.btn_menu_text, "bold")
     gui.set_color(self.btn_menu_text, v4(0.75, 0.78, 0.85, 1))
     gui.set_scale(self.btn_menu_text, v3(0.72, 0.72, 1))
 
+    -- 12. Black Screen Fade Overlay
     self.fade_overlay = make_box(self, self.root, { 0, 0 }, { 720, 1280 }, nil, nil, 130)
     gui.set_color(self.fade_overlay, v4(0, 0, 0, 1))
 
+    -- Start Cutscene Director
     self.cs = Cutscene.new(function(cs) director(cs, self) end)
     self.cs:on_skip(function()
         stop_all_sounds()
         set_phase(self, "int_relief")
         gui.set_visible(self.dialogue_root, false)
+        gui.set_visible(self.qte_prompt, false)
         for _, mote in ipairs(self.motes) do gui.set_visible(mote.node, true) end
         gui.set_color(self.fade_overlay, v4(0, 0, 0, 0))
+        gui.set_visible(self.fade_overlay, false)
         show_end_card(self)
     end)
     self.cs:play()
 end
 
+-- ── Frame Update ──────────────────────────────────────────────────────────────
 function update(self, dt)
     self.time = self.time + dt
     if self.cs then self.cs:update(dt) end
     update_scene(self, dt)
 
+    -- Dynamic Trauma Shake
     local sx, sy = 0, 0
     if self.shake_t > 0 then
         self.shake_t = self.shake_t - dt
@@ -448,11 +584,18 @@ function update(self, dt)
         sy = (math.random() * 2 - 1) * self.shake_a * p
     end
     gui.set_position(self.cam, v3(sx, sy, 0))
-    if self.arrow then gui.set_position(self.arrow, v3(305, -50 + math.sin(self.time * 8) * 4, 3)) end
+
+    -- Continuation Arrow Bounce (checked via boolean state, not nonexistent gui.is_visible)
+    if self.arrow and self.waiting_advance then
+        gui.set_position(self.arrow, v3(305, -50 + math.sin(self.time * 8) * 4, 0))
+    end
 end
 
+-- ── Touch & Click Input ───────────────────────────────────────────────────────
 function on_input(self, action_id, action)
     if not self.active or action_id ~= hash("touch") or not action.pressed then return false end
+
+    -- End Card Buttons
     if self.in_end_card then
         if gui.pick_node(self.btn_next, action.x, action.y) or gui.pick_node(self.btn_menu, action.x, action.y) then
             stop_all_sounds()
@@ -461,15 +604,30 @@ function on_input(self, action_id, action)
         end
         return false
     end
+
+    -- Skip Button
     if gui.pick_node(self.skip_btn, action.x, action.y) or action.y > 1180 then
-        if self.cs and not self.cs.done then self.cs:skip(); return true end
-    elseif self.is_typing then
+        if self.cs and not self.cs.done then
+            self.cs:skip()
+            return true
+        end
+    end
+
+    -- Interactive QTE Prompt Tap
+    if self.waiting_qte then
+        self.qte_tapped = true
+        return true
+    end
+
+    -- Subtitles Typewriter Fast-Forward or Advance
+    if self.is_typing then
         self.skip_typing = true
         return true
     elseif self.waiting_advance then
         self.advanced = true
         return true
     end
+
     return false
 end
 

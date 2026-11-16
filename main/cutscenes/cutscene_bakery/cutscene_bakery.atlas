@@ -7,287 +7,80 @@ images {
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {
-  image: "/assets/cutscenes/cutscene_bakery/c6_door_0.png"
+  image: "/assets/cutscenes/cutscene_bakery/c6_door_closed.png"
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {
-  image: "/assets/cutscenes/cutscene_bakery/c6_door_1.png"
+  image: "/assets/cutscenes/cutscene_bakery/c6_door_open.png"
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {
-  image: "/assets/cutscenes/cutscene_bakery/c6_door_2.png"
+  image: "/assets/cutscenes/cutscene_bakery/c6_bolt_unlocked.png"
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {
-  image: "/assets/cutscenes/cutscene_bakery/c6_door_3.png"
+  image: "/assets/cutscenes/cutscene_bakery/c6_bolt_locked.png"
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {
-  image: "/assets/cutscenes/cutscene5/c5_panel.png"
+  image: "/assets/cutscenes/cutscene_bakery/c6_bob_run.png"
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {
-  image: "/assets/cutscenes/cutscene5/c5_arrow.png"
+  image: "/assets/cutscenes/cutscene_bakery/c6_bob_shotgun.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_bob_bolting.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_bob_relief.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_burger_horde.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_burger_blast.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_burger_window.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_muzzle_flash.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_qte_fire.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_qte_bolt.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_panel.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_arrow.png"
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {
   image: "/assets/cutscenes/film_fx/film_vignette.png"
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
-animations {
-  id: "c6_bob_run"
-  images {
-    image: "/assets/sprites3d/bob_shooter/run_up_00.png"
-  }
-  images {
-    image: "/assets/sprites3d/bob_shooter/run_up_01.png"
-  }
-  images {
-    image: "/assets/sprites3d/bob_shooter/run_up_02.png"
-  }
-  images {
-    image: "/assets/sprites3d/bob_shooter/run_up_03.png"
-  }
-  images {
-    image: "/assets/sprites3d/bob_shooter/run_up_04.png"
-  }
-  images {
-    image: "/assets/sprites3d/bob_shooter/run_up_05.png"
-  }
-  images {
-    image: "/assets/sprites3d/bob_shooter/run_up_06.png"
-  }
-  images {
-    image: "/assets/sprites3d/bob_shooter/run_up_07.png"
-  }
-  playback: PLAYBACK_LOOP_FORWARD
-  fps: 14
-  flip_horizontal: 0
-  flip_vertical: 0
+images {
+  image: "/assets/cutscenes/film_fx/film_grain.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
-animations {
-  id: "c6_bob_idle"
-  images {
-    image: "/assets/sprites3d/bob_shooter/idle_00.png"
-  }
-  images {
-    image: "/assets/sprites3d/bob_shooter/idle_01.png"
-  }
-  images {
-    image: "/assets/sprites3d/bob_shooter/idle_02.png"
-  }
-  images {
-    image: "/assets/sprites3d/bob_shooter/idle_03.png"
-  }
-  images {
-    image: "/assets/sprites3d/bob_shooter/idle_04.png"
-  }
-  images {
-    image: "/assets/sprites3d/bob_shooter/idle_05.png"
-  }
-  playback: PLAYBACK_LOOP_FORWARD
-  fps: 8
-  flip_horizontal: 0
-  flip_vertical: 0
-}
-animations {
-  id: "c6_bob_swing"
-  images {
-    image: "/assets/sprites3d/bob_shooter/swing_00.png"
-  }
-  images {
-    image: "/assets/sprites3d/bob_shooter/swing_01.png"
-  }
-  images {
-    image: "/assets/sprites3d/bob_shooter/swing_02.png"
-  }
-  images {
-    image: "/assets/sprites3d/bob_shooter/swing_03.png"
-  }
-  images {
-    image: "/assets/sprites3d/bob_shooter/swing_04.png"
-  }
-  images {
-    image: "/assets/sprites3d/bob_shooter/swing_05.png"
-  }
-  images {
-    image: "/assets/sprites3d/bob_shooter/swing_06.png"
-  }
-  images {
-    image: "/assets/sprites3d/bob_shooter/swing_07.png"
-  }
-  playback: PLAYBACK_LOOP_FORWARD
-  fps: 24
-  flip_horizontal: 0
-  flip_vertical: 0
-}
-animations {
-  id: "c6_bob_hit"
-  images {
-    image: "/assets/sprites3d/bob_shooter/hit_react_00.png"
-  }
-  images {
-    image: "/assets/sprites3d/bob_shooter/hit_react_01.png"
-  }
-  images {
-    image: "/assets/sprites3d/bob_shooter/hit_react_02.png"
-  }
-  images {
-    image: "/assets/sprites3d/bob_shooter/hit_react_03.png"
-  }
-  images {
-    image: "/assets/sprites3d/bob_shooter/hit_react_04.png"
-  }
-  images {
-    image: "/assets/sprites3d/bob_shooter/hit_react_05.png"
-  }
-  playback: PLAYBACK_LOOP_FORWARD
-  fps: 20
-  flip_horizontal: 0
-  flip_vertical: 0
-}
-animations {
-  id: "c6_bob_relief"
-  images {
-    image: "/assets/sprites3d/bob_shooter/safe_relief_00.png"
-  }
-  images {
-    image: "/assets/sprites3d/bob_shooter/safe_relief_01.png"
-  }
-  images {
-    image: "/assets/sprites3d/bob_shooter/safe_relief_02.png"
-  }
-  images {
-    image: "/assets/sprites3d/bob_shooter/safe_relief_03.png"
-  }
-  images {
-    image: "/assets/sprites3d/bob_shooter/safe_relief_04.png"
-  }
-  images {
-    image: "/assets/sprites3d/bob_shooter/safe_relief_05.png"
-  }
-  playback: PLAYBACK_LOOP_FORWARD
-  fps: 12
-  flip_horizontal: 0
-  flip_vertical: 0
-}
-animations {
-  id: "c6_burger_run"
-  images {
-    image: "/assets/sprites3d/burger/walk_00.png"
-  }
-  images {
-    image: "/assets/sprites3d/burger/walk_01.png"
-  }
-  images {
-    image: "/assets/sprites3d/burger/walk_02.png"
-  }
-  images {
-    image: "/assets/sprites3d/burger/walk_03.png"
-  }
-  images {
-    image: "/assets/sprites3d/burger/walk_04.png"
-  }
-  images {
-    image: "/assets/sprites3d/burger/walk_05.png"
-  }
-  images {
-    image: "/assets/sprites3d/burger/walk_06.png"
-  }
-  images {
-    image: "/assets/sprites3d/burger/walk_07.png"
-  }
-  playback: PLAYBACK_LOOP_FORWARD
-  fps: 14
-  flip_horizontal: 0
-  flip_vertical: 0
-}
-animations {
-  id: "c6_burger_jump"
-  images {
-    image: "/assets/sprites3d/burger/jump_00.png"
-  }
-  images {
-    image: "/assets/sprites3d/burger/jump_01.png"
-  }
-  images {
-    image: "/assets/sprites3d/burger/jump_02.png"
-  }
-  images {
-    image: "/assets/sprites3d/burger/jump_03.png"
-  }
-  images {
-    image: "/assets/sprites3d/burger/jump_04.png"
-  }
-  images {
-    image: "/assets/sprites3d/burger/jump_05.png"
-  }
-  images {
-    image: "/assets/sprites3d/burger/jump_06.png"
-  }
-  images {
-    image: "/assets/sprites3d/burger/jump_07.png"
-  }
-  playback: PLAYBACK_LOOP_FORWARD
-  fps: 18
-  flip_horizontal: 0
-  flip_vertical: 0
-}
-animations {
-  id: "c6_burger_land"
-  images {
-    image: "/assets/sprites3d/burger/land_recover_00.png"
-  }
-  images {
-    image: "/assets/sprites3d/burger/land_recover_01.png"
-  }
-  images {
-    image: "/assets/sprites3d/burger/land_recover_02.png"
-  }
-  images {
-    image: "/assets/sprites3d/burger/land_recover_03.png"
-  }
-  images {
-    image: "/assets/sprites3d/burger/land_recover_04.png"
-  }
-  images {
-    image: "/assets/sprites3d/burger/land_recover_05.png"
-  }
-  images {
-    image: "/assets/sprites3d/burger/land_recover_06.png"
-  }
-  images {
-    image: "/assets/sprites3d/burger/land_recover_07.png"
-  }
-  playback: PLAYBACK_LOOP_FORWARD
-  fps: 18
-  flip_horizontal: 0
-  flip_vertical: 0
-}
-animations {
-  id: "c6_burger_telegraph"
-  images {
-    image: "/assets/sprites3d/burger/telegraph_00.png"
-  }
-  images {
-    image: "/assets/sprites3d/burger/telegraph_01.png"
-  }
-  images {
-    image: "/assets/sprites3d/burger/telegraph_02.png"
-  }
-  images {
-    image: "/assets/sprites3d/burger/telegraph_03.png"
-  }
-  images {
-    image: "/assets/sprites3d/burger/telegraph_04.png"
-  }
-  images {
-    image: "/assets/sprites3d/burger/telegraph_05.png"
-  }
-  playback: PLAYBACK_LOOP_FORWARD
-  fps: 12
-  flip_horizontal: 0
-  flip_vertical: 0
+images {
+  image: "/assets/cutscenes/film_fx/film_scratches.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 margin: 2
 extrude_borders: 2

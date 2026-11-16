@@ -1,6 +1,6 @@
 -- main/cutscenes/cutscene_bakery/cutscene_bakery_config.lua
 -- Timing, framing, and styling constants for Cutscene 6 ("The Bakery Sanctuary")
--- Matches the benchmark quality, typographic hierarchy, and UI standards of Cutscene 4 & 5.
+-- Conforms directly to the canonical Cutscene 4/5 art standard (docs/art_style.md).
 
 local M = {}
 
@@ -14,9 +14,9 @@ M.COLORS = {
     amber_glow       = v4(1.0, 0.72, 0.28, 0.90),
 
     -- UI dialog colors: Distinct Blue Scheme for Bob (#3898EC / #D6EEFF)
-    panel_base       = v4(0.059, 0.059, 0.086, 0.92),
-    panel_bob        = v4(0.045, 0.065, 0.105, 0.94),
-    panel_bob_border = v4(0.22, 0.60, 0.93, 0.50),       -- light blue accent border #3898EC
+    panel_base       = v4(0.059, 0.059, 0.086, 0.94),
+    panel_bob        = v4(0.045, 0.065, 0.105, 0.95),
+    panel_bob_border = v4(0.22, 0.60, 0.93, 0.60),       -- vivid cyan/blue accent border #3898EC
     panel_grad       = v4(0, 0, 0, 0.85),
 
     badge_bob        = v4(0.22, 0.60, 0.93, 1.0),        -- vivid cyan/blue badge for Bob (#3898EC)
@@ -27,32 +27,34 @@ M.COLORS = {
     text_shadow      = v4(0, 0, 0, 0.85),
     text_sub         = v4(0.72, 0.76, 0.84, 1),
     arrow            = v4(1, 1, 1, 0.95),
-    vignette         = v4(0, 0, 0, 0.65),
+    vignette         = v4(0, 0, 0, 0.55),
 
-    muzzle_flash     = v4(1.0, 0.92, 0.60, 0.95),
+    muzzle_flash     = v4(1.0, 0.95, 0.75, 0.98),
 }
 
 M.TIMINGS = {
-    -- Phase 1: Threshold Standoff
+    -- Phase 1: Exterior Desperate Sprint
     fade_in           = 1.00,
     line1_type_speed  = 0.035,
     line1_auto_wait   = 2.80,
 
-    -- Phase 2: Breach & Shotgun Blast
-    blast_transition  = 0.35,
-    shotgun_pause     = 0.30,
+    -- Phase 2: QTE Fire & Shotgun Blast
+    door_creak_pause  = 0.35,
+    qte_fire_timeout  = 2.40,
+    blast_flash_dur   = 0.30,
     line2_type_speed  = 0.035,
-    line2_auto_wait   = 2.50,
+    line2_auto_wait   = 2.40,
 
-    -- Phase 3: Slam & Iron Bolt
-    slam_transition   = 0.40,
+    -- Phase 3: Slam Inside & QTE Bolt
+    slam_transition   = 0.35,
     door_slam_delay   = 0.20,
-    bolt_delay        = 0.45,
-    thumps_delay      = 0.75,
+    qte_bolt_timeout  = 2.20,
+    bolt_delay        = 0.25,
+    thumps_delay      = 0.55,
     line3_type_speed  = 0.035,
-    line3_auto_wait   = 3.00,
+    line3_auto_wait   = 2.80,
 
-    -- Phase 4: Sanctuary & Monologue
+    -- Phase 4: Sanctuary & Lore Monologue
     sanctuary_fade    = 0.70,
     line4_type_speed  = 0.035,
     line4_auto_wait   = 3.20,
@@ -61,7 +63,7 @@ M.TIMINGS = {
 
     -- Camera Zoom & Pan constants (Ken Burns motion)
     cam_zoom_default  = 1.00,
-    cam_zoom_focus    = 1.12,
+    cam_zoom_focus    = 1.10,
 }
 
 -- Dialogue lines (RU & EN fallback)
@@ -77,6 +79,8 @@ M.LINES = {
         btn_menu = "В МЕНЮ",
         title_complete = "ВОСПОМИНАНИЕ ПЕРЕЖИТО",
         sub_complete = "Боб прорвался сквозь осаду и укрылся в старой пекарне",
+        qte_fire = "ТАП: ВЫСТРЕЛ!",
+        qte_bolt = "ТАП: ЗАСОВ!",
     },
     en = {
         name_bob = "BOB",
@@ -89,6 +93,8 @@ M.LINES = {
         btn_menu = "MAIN MENU",
         title_complete = "MEMORY SURVIVED",
         sub_complete = "Bob broke through the horde and reached the bakery sanctuary",
+        qte_fire = "TAP: FIRE!",
+        qte_bolt = "TAP: SLIDE BOLT!",
     }
 }
 

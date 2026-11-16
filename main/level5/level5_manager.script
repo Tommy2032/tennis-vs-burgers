@@ -86,12 +86,10 @@ local function trigger_level_complete(self)
     pcall(function() sound.stop("#sound_rock_metal") end)
     pcall(function() sound.stop("#sound_rain") end)
 
-    -- Cinematic transition to Cutscene: Bob reaches and enters the bakery
-    timer.delay(1.2, false, function()
-        pcall(function()
-            msg.post("controller:/loader#loader", "show_cutscene_bakery")
-        end)
-    end)
+    -- Story flow: Level 4 ends at the bakery chase, so hand control to the
+    -- dedicated Cutscene 6 proxy instead of leaving the player on a frozen HUD.
+    pcall(function() msg.post("controller:/loader#loader", "show_cutscene6") end)
+
 end
 
 function update(self, dt)
