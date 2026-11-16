@@ -1,33 +1,73 @@
 images {
-  image: "/assets/cutscenes/cutscene_bakery/c6_frame1_threshold.png"
+  image: "/assets/cutscenes/cutscene_bakery/c6_ext_bg.png"
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {
-  image: "/assets/cutscenes/cutscene_bakery/c6_frame2_blast.png"
+  image: "/assets/cutscenes/cutscene_bakery/c6_int_bg.png"
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {
-  image: "/assets/cutscenes/cutscene_bakery/c6_frame3_bolted.png"
+  image: "/assets/cutscenes/cutscene_bakery/c6_door_closed.png"
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {
-  image: "/assets/cutscenes/cutscene_bakery/c6_frame4_sanctuary.png"
+  image: "/assets/cutscenes/cutscene_bakery/c6_door_open.png"
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {
-  image: "/assets/cutscenes/cutscene5/c5_panel.png"
+  image: "/assets/cutscenes/cutscene_bakery/c6_bolt_unlocked.png"
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {
-  image: "/assets/cutscenes/cutscene5/c5_grad.png"
+  image: "/assets/cutscenes/cutscene_bakery/c6_bolt_locked.png"
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {
-  image: "/assets/cutscenes/cutscene5/c5_arrow.png"
+  image: "/assets/cutscenes/cutscene_bakery/c6_bob_run.png"
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {
-  image: "/assets/cutscenes/cutscene5/c5_vignette.png"
+  image: "/assets/cutscenes/cutscene_bakery/c6_bob_shotgun.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_bob_bolting.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_bob_relief.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_burger_horde.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_burger_blast.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_burger_window.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_muzzle_flash.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_qte_fire.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_qte_bolt.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_panel.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_arrow.png"
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {

@@ -60,6 +60,11 @@ function M.set_cutscene5_done()
     set_field("cutscene5_done", true)
     M.advance_story_checkpoint("level4_flashback")
 end
+function M.is_cutscene6_done() return get_field("cutscene6_done") end
+function M.set_cutscene6_done()
+    set_field("cutscene6_done", true)
+    M.advance_story_checkpoint("completed")
+end
 function M.is_level4_done() return get_field("level4_done") or get_field("level5_done") end
 function M.set_level4_done()
     set_field("level4_done", true)
@@ -77,6 +82,7 @@ local CHECKPOINT_RANKS = {
     ["cutscene4"]        = 5,
     ["cutscene5"]        = 6,
     ["level4_flashback"] = 7,
+    ["cutscene6"]        = 8,
     ["completed"]        = 8,
 }
 

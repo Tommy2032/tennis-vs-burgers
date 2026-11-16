@@ -135,8 +135,8 @@ function init(self)
     elseif q:find("c5") or q:find("cutscene5") then
         msg.post("#", "show_cutscene5")
         return
-    elseif q:find("bakery") or q:find("c6") or q:find("cutscene6") then
-        msg.post("#", "show_cutscene_bakery")
+    elseif q:find("c6") or q:find("cutscene6") or q:find("bakery") then
+        msg.post("#", "show_cutscene6")
         return
     elseif q:find("l4") or q:find("level4") or q:find("l5") or q:find("level5") then
         require("main.game_mode").set("level4", 4)
@@ -212,10 +212,10 @@ function on_message(self, message_id, message, sender)
         unload_proxy(self)
         msg.post("#cutscene5_proxy", "load")
         self.current_proxy = "#cutscene5_proxy"
-    elseif message_id == hash("show_cutscene_bakery") or message_id == hash("show_cutscene6") then
+    elseif message_id == hash("show_cutscene6") or message_id == hash("show_cutscene_bakery") then
         unload_proxy(self)
-        msg.post("#cutscene_bakery_proxy", "load")
-        self.current_proxy = "#cutscene_bakery_proxy"
+        msg.post("#cutscene6_proxy", "load")
+        self.current_proxy = "#cutscene6_proxy"
     elseif message_id == hash("show_level4") or message_id == hash("show_level5") then
         unload_proxy(self)
         game_mode.set("level4", 4)
@@ -295,12 +295,12 @@ function on_message(self, message_id, message, sender)
             self.current_proxy = "#cutscene5_proxy"
             return
         end
-        if sender == msg.url("#cutscene_bakery_proxy") then
-            msg.post("#cutscene_bakery_proxy", "set_time_step", { factor = 1, mode = 0 })
-            msg.post("#cutscene_bakery_proxy", "init")
-            msg.post("#cutscene_bakery_proxy", "enable")
-            msg.post("#cutscene_bakery_proxy", "acquire_input_focus")
-            self.current_proxy = "#cutscene_bakery_proxy"
+        if sender == msg.url("#cutscene6_proxy") then
+            msg.post("#cutscene6_proxy", "set_time_step", { factor = 1, mode = 0 })
+            msg.post("#cutscene6_proxy", "init")
+            msg.post("#cutscene6_proxy", "enable")
+            msg.post("#cutscene6_proxy", "acquire_input_focus")
+            self.current_proxy = "#cutscene6_proxy"
             return
         end
         if sender == msg.url("#level5_proxy") then
