@@ -3,6 +3,10 @@ images {
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_ext_facade.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
   image: "/assets/cutscenes/cutscene_bakery/c6_int_bg.png"
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
@@ -15,6 +19,30 @@ images {
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_window_interior_view.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_window_intact.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_window_shattered.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_glass_burst_fx.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_highlight_door.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_highlight_window.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
   image: "/assets/cutscenes/cutscene_bakery/c6_bolt_unlocked.png"
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
@@ -24,6 +52,18 @@ images {
 }
 images {
   image: "/assets/cutscenes/cutscene_bakery/c6_bob_run.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_bob_door_rattle.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_bob_smash.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_bob_dive.png"
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {

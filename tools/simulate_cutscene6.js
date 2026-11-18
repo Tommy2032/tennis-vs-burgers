@@ -1,6 +1,5 @@
-// Simulate the layered Cutscene 6 director at 60 fps.
-// Timing is derived from cutscene_bakery_config.lua, including the
-// typewriter punctuation pauses used by cutscene_bakery.gui_script.
+// Simulate the layered Cutscene 6 "Window Dive" director at 60 fps.
+// Pure cinematic action edition: environmental visual storytelling, no text subtitles.
 
 const fs = require('fs');
 
@@ -14,36 +13,21 @@ function number(name) {
     return Number(match[1]);
 }
 
-const ru = cfg.split('en = {')[0];
-const lines = {};
-for (const match of ru.matchAll(/line([1-5])\s*=\s*"([^"]*)"/g)) lines[Number(match[1])] = match[2];
-
-function typewriterDuration(text, speed, autoWait) {
-    let duration = autoWait;
-    for (const ch of Array.from(text)) {
-        let delay = speed;
-        if (ch === ',' || ch === ';' || ch === ':') delay += 0.10;
-        if (ch === '.' || ch === '!' || ch === '?') delay += 0.18;
-        if (ch === ' ') delay *= 0.5;
-        duration += delay;
-    }
-    return duration;
-}
-
-const dialogue = (n) => typewriterDuration(lines[n], number(`line${n}_type_speed`), number(`line${n}_auto_wait`));
 const phases = [
-    { name: 'ext_run', duration: number('fade_in') + dialogue(1) },
-    { name: 'ext_standoff', duration: number('door_creak_pause') + number('qte_fire_timeout') },
-    { name: 'ext_blast', duration: number('blast_flash_dur') + dialogue(2) },
-    { name: 'int_bolt', duration: number('door_slam_delay') + number('qte_bolt_timeout') + number('bolt_delay') + number('thumps_delay') + dialogue(3) },
-    { name: 'int_relief', duration: dialogue(4) + dialogue(5) + 0.40 },
+    { name: 'ext_run', duration: number('fade_in') + number('sprint_dur') },
+    { name: 'ext_door_highlight', duration: number('door_wait_timeout') },
+    { name: 'ext_door_rattle', duration: number('door_rattle_dur') + number('door_fail_pause') },
+    { name: 'ext_window_highlight', duration: number('window_wait_timeout') },
+    { name: 'ext_smash', duration: number('smash_swing_dur') + number('glass_burst_dur') },
+    { name: 'ext_dive', duration: number('dive_dur') + number('horde_crash_dur') },
+    { name: 'int_sanctuary', duration: number('sanctuary_hold') + number('fade_out') + 0.30 },
 ];
 
 const expectedFlipbooks = [
-    'c6_bob_run', 'c6_bob_shotgun', 'c6_bob_bolting', 'c6_bob_relief',
-    'c6_burger_horde', 'c6_burger_blast', 'c6_burger_window',
-    'c6_door_closed', 'c6_door_open', 'c6_bolt_unlocked', 'c6_bolt_locked',
-    'c6_muzzle_flash', 'c6_qte_fire', 'c6_qte_bolt', 'c6_ext_bg', 'c6_int_bg'
+    'c6_bob_run', 'c6_bob_door_rattle', 'c6_bob_smash', 'c6_bob_dive', 'c6_bob_relief',
+    'c6_burger_horde', 'c6_door_closed', 'c6_window_interior_view', 'c6_window_intact',
+    'c6_window_shattered', 'c6_glass_burst_fx', 'c6_highlight_door', 'c6_highlight_window',
+    'c6_ext_facade', 'c6_int_bg'
 ];
 
 for (const fb of expectedFlipbooks) {
@@ -72,6 +56,6 @@ for (let frame = 0; frame <= Math.ceil(now / dt); frame += 1) {
     if (cursor !== last) last = cursor;
 }
 
-console.log('Simulated high-fidelity Cutscene 6 timeline at 60 fps:');
+console.log('Simulated high-fidelity Cutscene 6 "Window Dive" timeline at 60 fps:');
 for (const event of events) console.log(`  t = ${event.time.toFixed(2)}s -> ${event.name}`);
 console.log(`\nSimulation test passed! ${now.toFixed(2)}s cinematic timeline verified.`);
