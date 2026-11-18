@@ -23,17 +23,31 @@ const phases = [
     { name: 'int_sanctuary', duration: number('sanctuary_hold') + number('fade_out') + 0.30 },
 ];
 
-const expectedFlipbooks = [
-    'c6_bob_run', 'c6_bob_door_rattle', 'c6_bob_smash', 'c6_bob_dive', 'c6_bob_relief',
+const expectedImages = [
+    'c6_bob_run_01', 'c6_bob_run_02', 'c6_bob_run_03', 'c6_bob_run_04',
+    'c6_bob_run_05', 'c6_bob_run_06', 'c6_bob_run_07', 'c6_bob_run_08',
+    'c6_bob_door_idle', 'c6_bob_knock_01', 'c6_bob_knock_02', 'c6_bob_knock_03', 'c6_bob_knock_04',
+    'c6_knock_fx', 'c6_bob_smash', 'c6_bob_dive', 'c6_bob_relief',
     'c6_burger_horde', 'c6_door_closed', 'c6_window_interior_view', 'c6_window_intact',
     'c6_window_shattered', 'c6_glass_burst_fx', 'c6_highlight_door', 'c6_highlight_window',
     'c6_ext_facade', 'c6_int_bg'
 ];
 
-for (const fb of expectedFlipbooks) {
-    if (!atlas.includes(`image: "/assets/cutscenes/cutscene_bakery/${fb}.png"`)) {
-        throw new Error(`Missing atlas entry for ${fb}`);
+const expectedFlipbooks = [
+    'c6_bob_run_anim', 'c6_bob_door_idle', 'c6_bob_knock_anim', 'c6_knock_fx',
+    'c6_bob_smash', 'c6_bob_dive', 'c6_bob_relief',
+    'c6_burger_horde', 'c6_door_closed', 'c6_window_interior_view', 'c6_window_intact',
+    'c6_window_shattered', 'c6_glass_burst_fx', 'c6_highlight_door', 'c6_highlight_window',
+    'c6_ext_facade', 'c6_int_bg'
+];
+
+for (const img of expectedImages) {
+    if (!atlas.includes(`image: "/assets/cutscenes/cutscene_bakery/${img}.png"`)) {
+        throw new Error(`Missing atlas entry for ${img}`);
     }
+}
+
+for (const fb of expectedFlipbooks) {
     if (!script.includes(`"${fb}"`)) {
         throw new Error(`Flipbook is not referenced in script: ${fb}`);
     }

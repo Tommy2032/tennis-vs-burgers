@@ -35,6 +35,10 @@ images {
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_knock_fx.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
   image: "/assets/cutscenes/cutscene_bakery/c6_highlight_door.png"
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
@@ -55,7 +59,7 @@ images {
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {
-  image: "/assets/cutscenes/cutscene_bakery/c6_bob_door_rattle.png"
+  image: "/assets/cutscenes/cutscene_bakery/c6_bob_door_idle.png"
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {
@@ -121,6 +125,68 @@ images {
 images {
   image: "/assets/cutscenes/film_fx/film_scratches.png"
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+animations {
+  id: "c6_bob_run_anim"
+  images {
+    image: "/assets/cutscenes/cutscene_bakery/c6_bob_run_01.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+  }
+  images {
+    image: "/assets/cutscenes/cutscene_bakery/c6_bob_run_02.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+  }
+  images {
+    image: "/assets/cutscenes/cutscene_bakery/c6_bob_run_03.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+  }
+  images {
+    image: "/assets/cutscenes/cutscene_bakery/c6_bob_run_04.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+  }
+  images {
+    image: "/assets/cutscenes/cutscene_bakery/c6_bob_run_05.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+  }
+  images {
+    image: "/assets/cutscenes/cutscene_bakery/c6_bob_run_06.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+  }
+  images {
+    image: "/assets/cutscenes/cutscene_bakery/c6_bob_run_07.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+  }
+  images {
+    image: "/assets/cutscenes/cutscene_bakery/c6_bob_run_08.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+  }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 12
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "c6_bob_knock_anim"
+  images {
+    image: "/assets/cutscenes/cutscene_bakery/c6_bob_knock_01.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+  }
+  images {
+    image: "/assets/cutscenes/cutscene_bakery/c6_bob_knock_02.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+  }
+  images {
+    image: "/assets/cutscenes/cutscene_bakery/c6_bob_knock_03.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+  }
+  images {
+    image: "/assets/cutscenes/cutscene_bakery/c6_bob_knock_04.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+  }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 10
+  flip_horizontal: 0
+  flip_vertical: 0
 }
 margin: 2
 extrude_borders: 2

@@ -84,7 +84,7 @@ local function stop_all_sounds()
     for _, name in ipairs({
         "bell", "shotgun", "burger_hit", "door_slam", "bolt_clack",
         "door_thumps", "breath", "ambient", "blip", "projector",
-        "door_rattle", "glass_shatter", "dive_whoosh", "body_fall"
+        "door_rattle", "door_knock", "glass_shatter", "dive_whoosh", "body_fall"
     }) do
         pcall(sound.stop, "sfx#snd_" .. name)
     end
@@ -231,6 +231,7 @@ local function set_phase(self, phase)
         gui.set_visible(self.door_highlight, false)
         gui.set_visible(self.window_highlight, false)
         gui.set_visible(self.glass_burst, false)
+        gui.set_visible(self.knock_fx, false)
     end
 
     for _, mote in ipairs(self.motes or {}) do
@@ -239,6 +240,7 @@ local function set_phase(self, phase)
 
     gui.set_scale(self.bob, v3(1, 1, 1))
     gui.set_scale(self.burger_horde, v3(1, 1, 1))
+    gui.set_rotation(self.bob, v3(0, 0, 0))
 
     if phase == "ext_run" then
         gui.set_visible(self.window_intact, true)
@@ -246,20 +248,27 @@ local function set_phase(self, phase)
         gui.set_visible(self.door_highlight, false)
         gui.set_visible(self.window_highlight, false)
         gui.set_visible(self.glass_burst, false)
-        gui.play_flipbook(self.bob, "c6_bob_run")
+        gui.set_visible(self.knock_fx, false)
+        gui.set_position(self.door_ext, v3(180, 20, 0))
+        gui.play_flipbook(self.bob, "c6_bob_run_anim")
         gui.play_flipbook(self.burger_horde, "c6_burger_horde")
         gui.set_size(self.bob, v3(340, 480, 0))
         gui.set_size(self.burger_horde, v3(440, 300, 0))
     elseif phase == "ext_door_highlight" then
-        gui.play_flipbook(self.bob, "c6_bob_run")
+        gui.set_visible(self.knock_fx, false)
+        gui.set_position(self.door_ext, v3(180, 20, 0))
+        gui.play_flipbook(self.bob, "c6_bob_door_idle")
         gui.set_size(self.bob, v3(340, 480, 0))
     elseif phase == "ext_door_rattle" then
-        gui.play_flipbook(self.bob, "c6_bob_door_rattle")
+        gui.play_flipbook(self.bob, "c6_bob_knock_anim")
         gui.set_size(self.bob, v3(340, 480, 0))
     elseif phase == "ext_window_highlight" then
-        gui.play_flipbook(self.bob, "c6_bob_door_rattle")
+        gui.set_visible(self.knock_fx, false)
+        gui.set_position(self.door_ext, v3(180, 20, 0))
+        gui.play_flipbook(self.bob, "c6_bob_door_idle")
         gui.set_size(self.bob, v3(340, 480, 0))
     elseif phase == "ext_smash" then
+        gui.set_visible(self.knock_fx, false)
         gui.play_flipbook(self.bob, "c6_bob_smash")
         gui.set_size(self.bob, v3(380, 480, 0))
     elseif phase == "ext_dive" then
@@ -277,39 +286,46 @@ local function update_scene(self, dt)
     local t = self.phase_t
 
     if self.phase == "ext_run" then
-        local u = math.min(1, t / 2.6)
-        local stride_freq = 13.0
-        local bob_bounce = math.abs(math.sin(t * stride_freq)) * 14
-        gui.set_position(self.bob, v3(-30 + 170 * u, -260 + 200 * u + bob_bounce, 0))
-        gui.set_scale(self.bob, v3(1 + 0.02 * math.cos(t * stride_freq), 1 - 0.02 * math.cos(t * stride_freq), 1))
+        -- Smooth athletic sprint from street left right up to the bakery doorstep.
+        -- Vertical stride bounce is baked authentically into the 8-frame c6_bob_run_anim flipbook.
+        local sprint_total = T.fade_in + T.sprint_dur
+        local u = math.min(1, t / math.max(0.1, sprint_total))
+        local ease_u = 1 - (1 - u) * (1 - u) * 0.25
+        local bob_x = -210 + (45 - (-210)) * ease_u
+        local bob_y = -175 + (-75 - (-175)) * ease_u
+        gui.set_position(self.bob, v3(bob_x, bob_y, 0))
 
-        local horde_u = math.min(1, t / 3.0)
-        local horde_bounce = math.abs(math.sin(t * 16.0)) * 16
-        gui.set_position(self.burger_horde, v3(-160 + 100 * horde_u, -320 + 170 * horde_u + horde_bounce, 0))
+        local horde_u = math.min(1, t / math.max(0.1, sprint_total))
+        local horde_bounce = math.abs(math.sin(t * 16.0)) * 14
+        gui.set_position(self.burger_horde, v3(-330 + 190 * horde_u, -245 + 85 * horde_u + horde_bounce, 0))
         gui.set_scale(self.burger_horde, v3(1 + 0.03 * math.sin(t * 16.0), 1 - 0.03 * math.sin(t * 16.0), 1))
 
     elseif self.phase == "ext_door_highlight" then
-        -- Bob breathing heavily at the locked door
-        local breath = math.sin(t * 5.0) * 3
-        gui.set_position(self.bob, v3(140, -60 + breath, 0))
+        -- Bob stands planted on the doorstep right beside the glowing background door
+        local breath = math.sin(t * 5.0) * 1.5
+        gui.set_position(self.bob, v3(45, -75 + breath, 0))
         -- Horde twitching ready to pounce
-        gui.set_position(self.burger_horde, v3(-60 + 6 * math.sin(t * 10), -150 + math.abs(math.sin(t * 8)) * 5, 0))
+        gui.set_position(self.burger_horde, v3(-140 + 6 * math.sin(t * 10), -160 + math.abs(math.sin(t * 8)) * 5, 0))
 
     elseif self.phase == "ext_door_rattle" then
-        -- Bob frantically rattling the locked handle
-        local rattle_shudder = 7 * math.sin(t * 30)
-        gui.set_position(self.bob, v3(140 + rattle_shudder, -60, 0))
-        -- Door vibrates slightly
-        gui.set_position(self.door_ext, v3(180 + 2 * math.sin(t * 35), 20, 0))
+        -- Bob pounds on the background door (c6_bob_knock_anim plays at 10 fps -> impact every 0.40s)
+        gui.set_position(self.bob, v3(45, -75, 0))
+        -- Background door shudders sharply right after each fist impact!
+        local cycle = (t - 0.10) % 0.40
+        local door_shudder = 0
+        if t >= 0.10 and cycle < 0.18 then
+            door_shudder = 4.5 * math.exp(-cycle * 22) * math.sin(cycle * 90)
+        end
+        gui.set_position(self.door_ext, v3(180 + door_shudder, 20, 0))
         -- Horde closing in aggressively
         local u = math.min(1, t / 1.5)
-        gui.set_position(self.burger_horde, v3(-60 + 40 * u, -150 + 20 * u, 0))
+        gui.set_position(self.burger_horde, v3(-140 + 45 * u, -160 + 10 * u, 0))
 
     elseif self.phase == "ext_window_highlight" then
-        -- Bob glances towards the showcase window, tense combat posture
-        local breath = math.sin(t * 6.0) * 3
-        gui.set_position(self.bob, v3(130, -60 + breath, 0))
-        gui.set_position(self.burger_horde, v3(-20 + 5 * math.sin(t * 12), -130, 0))
+        -- Bob tense beside the locked door, glancing left toward the glowing showcase window
+        local breath = math.sin(t * 6.0) * 1.5
+        gui.set_position(self.bob, v3(45, -75 + breath, 0))
+        gui.set_position(self.burger_horde, v3(-95 + 5 * math.sin(t * 12), -150, 0))
 
     elseif self.phase == "ext_smash" then
         -- Bob swings heavy buttstock into window
@@ -399,11 +415,30 @@ local function director(cs, self)
     pcall(gui.cancel_animation, self.door_highlight, "color.w")
     gui.set_visible(self.door_highlight, false)
 
-    -- Phase 3: Bob frantically rattles locked door handle
+    -- Phase 3: Bob urgently pounds 3 times on the locked background door!
     set_phase(self, "ext_door_rattle")
-    play_sound("door_rattle", 1.0)
-    trigger_shake(self, 0.4, 8)
-    cs:wait(T.door_rattle_dur)
+
+    local function trigger_knock_impact()
+        play_sound("door_knock", 1.0)
+        trigger_shake(self, 0.14, 6)
+        gui.set_visible(self.knock_fx, true)
+        gui.set_scale(self.knock_fx, v3(0.55, 0.55, 1))
+        gui.set_color(self.knock_fx, v4(1, 1, 1, 1))
+        gui.animate(self.knock_fx, "scale", v3(1.15, 1.15, 1), gui.EASING_OUTQUAD, 0.22)
+        gui.animate(self.knock_fx, "color.w", 0, gui.EASING_OUTQUAD, 0.22, 0, function()
+            gui.set_visible(self.knock_fx, false)
+        end)
+    end
+
+    -- Sync 3 knocks with c6_bob_knock_anim (10 fps, impact frame hits at 0.10s, 0.50s, 0.90s)
+    cs:wait(0.10)
+    trigger_knock_impact()
+    cs:wait(0.40)
+    trigger_knock_impact()
+    cs:wait(0.40)
+    trigger_knock_impact()
+    cs:wait(0.25)
+    play_sound("door_rattle", 0.70)
     cs:wait(T.door_fail_pause)
 
     -- Phase 4: Window Outlines & Highlights -> Await Tap
@@ -554,9 +589,13 @@ function init(self)
     self.int_bg = make_box(self, self.cam, { 0, 0 }, { 720, 1280 }, "cutscene_bakery", "c6_int_bg", 2)
     gui.set_visible(self.int_bg, false)
 
-    -- 3. Characters
-    self.burger_horde = make_box(self, self.cam, { -140, -260 }, { 440, 300 }, "cutscene_bakery", "c6_burger_horde", 16)
-    self.bob = make_box(self, self.cam, { -30, -260 }, { 340, 480 }, "cutscene_bakery", "c6_bob_run", 18)
+    -- 3. Characters & Action FX
+    self.burger_horde = make_box(self, self.cam, { -330, -245 }, { 440, 300 }, "cutscene_bakery", "c6_burger_horde", 16)
+    self.bob = make_box(self, self.cam, { -210, -175 }, { 340, 480 }, "cutscene_bakery", "c6_bob_run_anim", 18)
+
+    -- Comic knock impact starburst right on the background door panel where Bob's fist lands
+    self.knock_fx = make_box(self, self.cam, { 195, -60 }, { 130, 130 }, "cutscene_bakery", "c6_knock_fx", 19)
+    gui.set_visible(self.knock_fx, false)
 
     -- 4. Floating Flour Dust Motes in Sanctuary
     self.motes = {}
