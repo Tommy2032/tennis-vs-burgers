@@ -55,6 +55,10 @@ images {
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {
+  image: "/assets/level_bakery/l5_bob_aim_smoke.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
   image: "/assets/level_bakery/l5_burger_slowed.png"
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }

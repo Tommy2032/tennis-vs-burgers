@@ -280,12 +280,18 @@ local function shoot_shotgun(self, target_x, target_y)
     gui.set_position(self.bob_sprite, v3(0, -15, 0))
     gui.animate(self.bob_sprite, "position.y", 0, gui.EASING_OUTQUAD, 0.14, 0, function()
         if self.state == "PLAYING" and not self.dragging_reload then
-            -- Choose aim frame based on target x
-            local aim = "l5_bob_aim_center"
-            if target_x < -70 then aim = "l5_bob_aim_left"
-            elseif target_x > 70 then aim = "l5_bob_aim_right" end
-            self.bob_frame = aim
-            gui.play_flipbook(self.bob_sprite, aim)
+            self.bob_frame = "l5_bob_aim_smoke"
+            gui.play_flipbook(self.bob_sprite, "l5_bob_aim_smoke")
+            gui.animate(self.bob_sprite, "position.y", 0, gui.EASING_LINEAR, 0.20, 0, function()
+                if self.state == "PLAYING" and not self.dragging_reload then
+                    -- Choose aim frame based on target x
+                    local aim = "l5_bob_aim_center"
+                    if target_x < -70 then aim = "l5_bob_aim_left"
+                    elseif target_x > 70 then aim = "l5_bob_aim_right" end
+                    self.bob_frame = aim
+                    gui.play_flipbook(self.bob_sprite, aim)
+                end
+            end)
         end
     end)
 
