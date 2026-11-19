@@ -3,7 +3,7 @@ import re
 import sys
 
 def verify():
-    workspace = r"c:\Users\MadKalmar\Scroll to Fit"
+    workspace = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
     print("=== Verifying Level 5 Bakery Defense ===")
 
     # 1. Check Atlas images
