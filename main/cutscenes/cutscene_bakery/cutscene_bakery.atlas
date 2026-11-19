@@ -3,7 +3,11 @@ images {
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {
-  image: "/assets/cutscenes/cutscene_bakery/c6_int_bg.png"
+  image: "/assets/cutscenes/cutscene_bakery/c6_glass_shard_01.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene_bakery/c6_glass_shard_02.png"
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {
@@ -47,7 +51,7 @@ images {
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {
-  image: "/assets/cutscenes/cutscene_bakery/c6_bob_relief.png"
+  image: "/assets/cutscenes/cutscene_bakery/c6_glass_shard_03.png"
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {

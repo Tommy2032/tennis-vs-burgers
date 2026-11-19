@@ -1,13 +1,13 @@
 -- main/cutscenes/cutscene_bakery/cutscene_bakery.gui_script
--- Cutscene 6: "The Bakery Sanctuary: Window Dive" (Silent Action Edition)
+-- Cutscene 6: "The Bakery Sanctuary: Window Dive" (100% Street Thriller Action Edition)
 -- Screenplay:
 -- 1. Desperate street sprint under night rain as animated burger horde closes in.
 -- 2. Bob arrives at bakery doorstep -> Door outlines/highlights -> Player taps door.
 -- 3. Bob pounds 3 times directly on the background door (knock FX + door shudder + SFX) -> Locked!
 -- 4. Arched bakery showcase window outlines/highlights -> Player taps window.
--- 5. Bob swings shotgun buttstock (3-frame smash anim) -> Glass explodes with burst FX & screen shake.
--- 6. Window Dive: Bob leaps headfirst through broken window behind facade into bakery; horde splats into wall.
--- 7. Warm bakery interior sanctuary -> Silent breathing & hearth glow -> Fade to black -> "В ГЛАВНОЕ МЕНЮ" button.
+-- 5. Bob swings shotgun buttstock (3-frame smash anim) -> Window shatters! Background window becomes an empty jagged opening without glass. Dynamic system of 24 glass shards violently explodes across the screen.
+-- 6. Window Vault / Dive: Bob leaps through open breach behind facade into bakery; horde slams flat against the brick wall & door.
+-- 7. Street aftermath beat under rain (light pouring from broken window, splatted burgers) -> Smooth fade to black -> "В ГЛАВНОЕ МЕНЮ" button.
 
 local cfg = require "main.cutscenes.cutscene_bakery.cutscene_bakery_config"
 local L = require "main.localization"
@@ -135,45 +135,65 @@ local function wait_interactive_target(self, cs, target_name, timeout)
     self.target_tapped = false
 end
 
+-- ── Physical Glass Shard Explosion ────────────────────────────────────────────
+local function trigger_glass_explosion(self)
+    gui.set_visible(self.window_intact, false)
+    gui.set_visible(self.window_shattered, true)
+    trigger_shake(self, 0.45, 18)
+
+    -- Comic radial shockwave flash
+    gui.set_visible(self.glass_burst, true)
+    gui.set_scale(self.glass_burst, v3(0.85, 0.85, 1))
+    gui.set_color(self.glass_burst, v4(1, 1, 1, 1))
+    gui.animate(self.glass_burst, "scale", v3(1.6, 1.6, 1), gui.EASING_OUTQUAD, 0.28)
+    gui.animate(self.glass_burst, "color.w", 0, gui.EASING_OUTQUAD, 0.28, 0, function()
+        gui.set_visible(self.glass_burst, false)
+    end)
+
+    -- Eject 24 physical glass shards from impact point (-140, -20)
+    for _, shard in ipairs(self.glass_shards or {}) do
+        shard.active = true
+        shard.life = 0
+        shard.max_life = 0.55 + math.random() * 0.35
+        shard.x = -140 + (math.random() * 32 - 16)
+        shard.y = -20 + (math.random() * 32 - 16)
+        local a = math.random() * math.pi * 2
+        local spd = 340 + math.random() * 540
+        shard.vx = math.cos(a) * spd + (math.random() * 140 - 70)
+        shard.vy = math.sin(a) * spd + 240 + math.random() * 180
+        shard.rot = math.random() * 360
+        shard.spin = (math.random() > 0.5 and 1 or -1) * (450 + math.random() * 650)
+        shard.scale = 0.70 + math.random() * 0.65
+        gui.set_visible(shard.node, true)
+        gui.set_position(shard.node, v3(shard.x, shard.y, 0))
+        gui.set_scale(shard.node, v3(shard.scale, shard.scale, 1))
+        gui.set_rotation(shard.node, v3(0, 0, shard.rot))
+        gui.set_color(shard.node, v4(1, 1, 1, 1))
+    end
+end
+
 -- ── Phase Switching ───────────────────────────────────────────────────────────
 local function set_phase(self, phase)
     self.phase = phase
     self.phase_t = 0
-    local is_ext = (phase ~= "int_sanctuary")
-    local show_horde = (phase == "ext_smash" or phase == "ext_dive")
+    local show_horde = (phase == "ext_smash" or phase == "ext_dive" or phase == "ext_outro")
 
-    gui.set_visible(self.ext_facade, is_ext)
-    gui.set_visible(self.window_interior, is_ext)
-    gui.set_visible(self.door_ext, is_ext)
+    gui.set_visible(self.ext_facade, true)
+    gui.set_visible(self.window_interior, true)
+    gui.set_visible(self.door_ext, true)
     gui.set_visible(self.burger_horde, show_horde)
-    gui.set_visible(self.lantern_glow, is_ext)
-    gui.set_visible(self.int_bg, not is_ext)
-    gui.set_visible(self.hearth_glow, not is_ext)
+    gui.set_visible(self.lantern_glow, true)
 
     for _, drop in ipairs(self.rain_drops or {}) do
-        gui.set_visible(drop.node, is_ext)
-    end
-
-    for _, mote in ipairs(self.motes or {}) do
-        gui.set_visible(mote.node, not is_ext)
-    end
-
-    if not is_ext then
-        self.horde_active = false
-        gui.set_visible(self.window_intact, false)
-        gui.set_visible(self.window_shattered, false)
-        gui.set_visible(self.door_highlight, false)
-        gui.set_visible(self.window_highlight, false)
-        gui.set_visible(self.glass_burst, false)
-        gui.set_visible(self.knock_fx, false)
+        gui.set_visible(drop.node, true)
     end
 
     gui.set_scale(self.bob, v3(1, 1, 1))
     gui.set_rotation(self.bob, v3(0, 0, 0))
     gui.set_color(self.bob, v4(1, 1, 1, 1))
 
-    -- Restore Bob in front of exterior/interior layers unless mid-dive inside the window cutout
-    if self.bob_inside_window and phase ~= "ext_dive" then
+    -- Restore Bob in front of exterior facade unless mid-dive inside the window cutout
+    if self.bob_inside_window and phase ~= "ext_dive" and phase ~= "ext_outro" then
         pcall(gui.move_above, self.bob, self.burger_horde)
         self.bob_inside_window = false
     end
@@ -181,6 +201,7 @@ local function set_phase(self, phase)
     if phase == "ext_run" then
         self.horde_active = false
         self.horde_splatted = false
+        gui.set_visible(self.bob, true)
         gui.set_visible(self.window_intact, true)
         gui.set_visible(self.window_shattered, false)
         gui.set_visible(self.door_highlight, false)
@@ -192,19 +213,23 @@ local function set_phase(self, phase)
         gui.set_size(self.bob, v3(340, 480, 0))
         gui.set_position(self.bob, v3(-520, -95, 0))
     elseif phase == "ext_door_highlight" then
+        gui.set_visible(self.bob, true)
         gui.set_visible(self.knock_fx, false)
         gui.set_position(self.door_ext, v3(180, 20, 0))
         gui.play_flipbook(self.bob, "c6_bob_door_idle")
         gui.set_size(self.bob, v3(340, 480, 0))
     elseif phase == "ext_door_rattle" then
+        gui.set_visible(self.bob, true)
         gui.play_flipbook(self.bob, "c6_bob_knock_anim")
         gui.set_size(self.bob, v3(340, 480, 0))
     elseif phase == "ext_window_highlight" then
+        gui.set_visible(self.bob, true)
         gui.set_visible(self.knock_fx, false)
         gui.set_position(self.door_ext, v3(180, 20, 0))
         gui.play_flipbook(self.bob, "c6_bob_door_idle")
         gui.set_size(self.bob, v3(340, 480, 0))
     elseif phase == "ext_smash" then
+        gui.set_visible(self.bob, true)
         gui.set_visible(self.knock_fx, false)
         gui.play_flipbook(self.bob, "c6_bob_smash_anim")
         gui.set_size(self.bob, v3(380, 480, 0))
@@ -219,13 +244,13 @@ local function set_phase(self, phase)
         gui.set_scale(self.burger_horde, v3(0.84, 0.84, 1))
         gui.set_rotation(self.burger_horde, v3(0, 0, -5))
     elseif phase == "ext_dive" then
+        gui.set_visible(self.bob, true)
         self.bob_inside_window = false
         gui.play_flipbook(self.bob, "c6_bob_dive")
         gui.set_size(self.bob, v3(440, 320, 0))
-    elseif phase == "int_sanctuary" then
-        pcall(gui.move_above, self.bob, self.int_bg)
-        gui.play_flipbook(self.bob, "c6_bob_relief")
-        gui.set_size(self.bob, v3(340, 480, 0))
+    elseif phase == "ext_outro" then
+        -- Bob is safely inside the bakery room, hidden from outside view
+        gui.set_visible(self.bob, false)
     end
 end
 
@@ -235,25 +260,45 @@ local function update_scene(self, dt)
     local t = self.phase_t
 
     -- Exterior atmospheric animations: falling diagonal night rain + warm brass lantern flicker
-    if self.phase ~= "int_sanctuary" then
-        for _, drop in ipairs(self.rain_drops or {}) do
-            drop.y = drop.y - drop.speed * dt
-            drop.x = drop.x - drop.speed * 0.26 * dt
-            if drop.y < -680 or drop.x < -420 then
-                drop.y = 680 + (drop.seed % 140)
-                drop.x = ((drop.x + 760) % 860) - 360
-            end
-            gui.set_position(drop.node, v3(drop.x, drop.y, 0))
+    for _, drop in ipairs(self.rain_drops or {}) do
+        drop.y = drop.y - drop.speed * dt
+        drop.x = drop.x - drop.speed * 0.26 * dt
+        if drop.y < -680 or drop.x < -420 then
+            drop.y = 680 + (drop.seed % 140)
+            drop.x = ((drop.x + 760) % 860) - 360
         end
-        local lantern_a = 0.18 + 0.05 * math.sin(self.time * 7.5) + 0.03 * math.cos(self.time * 13.0)
-        gui.set_color(self.lantern_glow, v4(1.0, 0.76, 0.25, lantern_a))
+        gui.set_position(drop.node, v3(drop.x, drop.y, 0))
+    end
+    local lantern_a = 0.18 + 0.05 * math.sin(self.time * 7.5) + 0.03 * math.cos(self.time * 13.0)
+    gui.set_color(self.lantern_glow, v4(1.0, 0.76, 0.25, lantern_a))
+
+    -- Physical Glass Shards ballistic simulation
+    for _, shard in ipairs(self.glass_shards or {}) do
+        if shard.active then
+            shard.life = shard.life + dt
+            shard.x = shard.x + shard.vx * dt
+            shard.y = shard.y + shard.vy * dt
+            shard.vy = shard.vy - 1600 * dt
+            shard.rot = shard.rot + shard.spin * dt
+            local p = shard.life / math.max(0.01, shard.max_life)
+            if p >= 1 or shard.y < -520 then
+                shard.active = false
+                gui.set_visible(shard.node, false)
+            else
+                local fade_a = math.max(0, 1 - p * p)
+                local gleam = 0.85 + 0.15 * math.cos(math.rad(shard.rot * 2))
+                gui.set_position(shard.node, v3(shard.x, shard.y, 0))
+                gui.set_rotation(shard.node, v3(0, 0, shard.rot))
+                gui.set_color(shard.node, v4(gleam, gleam, gleam, fade_a))
+            end
+        end
     end
 
     -- Continuous, realistic accelerating burger horde gallop from off-screen left into the brick wall
-    -- Starts the instant player taps the glass (ext_smash) and flows seamlessly across ext_dive!
-    if self.horde_active and (self.phase == "ext_smash" or self.phase == "ext_dive") then
+    -- Starts the instant player taps the glass (ext_smash) and flows across ext_dive and ext_outro!
+    if self.horde_active and (self.phase == "ext_smash" or self.phase == "ext_dive" or self.phase == "ext_outro") then
         self.horde_charge_t = self.horde_charge_t + dt
-        local charge_total = T.smash_swing_dur + T.glass_burst_dur + 0.42
+        local charge_total = T.smash_swing_dur + 0.12 + 0.38
         local cu = math.min(1, self.horde_charge_t / math.max(0.1, charge_total))
         if not self.horde_splatted then
             local ease_in = cu * (0.65 + 0.35 * cu)
@@ -310,44 +355,26 @@ local function update_scene(self, dt)
         gui.set_position(self.bob, v3(-35, -72, 0))
 
     elseif self.phase == "ext_dive" then
-        -- Headfirst leap into the broken arched window opening at (-160, 0)!
+        -- Kinetic headfirst vault into the empty breach of the broken arched window at (-160, 0)!
         local u = math.min(1, t / T.dive_dur)
-        local dive_x = -35 + (-195 - (-35)) * u
-        local dive_y = -65 + 95 * math.sin(u * math.pi * 0.85) + 35 * u
-        local dive_rot = 6 + 14 * u
+        local dive_x = -45 + (-225 - (-45)) * u
+        local dive_y = -75 + 115 * math.sin(u * math.pi * 0.82) + 25 * u
+        local dive_rot = 8 + 24 * u
         gui.set_position(self.bob, v3(dive_x, dive_y, 0))
         gui.set_rotation(self.bob, v3(0, 0, dive_rot))
 
-        -- Depth transition: once Bob crosses the windowsill (u >= 0.42), move him BEHIND
-        -- self.ext_facade & self.window_shattered (still in front of self.window_interior!)
-        if u >= 0.42 and not self.bob_inside_window then
+        -- Depth transition: once Bob crosses the windowsill (u >= 0.38), move him BEHIND
+        -- self.ext_facade & self.window_shattered (inside the warm bakery room!)
+        if u >= 0.38 and not self.bob_inside_window then
             self.bob_inside_window = true
             pcall(gui.move_below, self.bob, self.ext_facade)
         end
 
-        local s = 1.0 - 0.28 * u
+        local s = 1.0 - 0.35 * u
         gui.set_scale(self.bob, v3(s, s, 1))
         if u > 0.72 then
             local fade_a = math.max(0, 1 - (u - 0.72) / 0.28)
             gui.set_color(self.bob, v4(1, 1, 1, fade_a))
-        end
-
-    elseif self.phase == "int_sanctuary" then
-        -- Calm deep breathing in warm hearth light
-        local breath = math.sin(t * 1.8) * 4
-        gui.set_position(self.bob, v3(130, -110 + breath, 0))
-        gui.set_scale(self.bob, v3(1 + 0.015 * math.sin(t * 1.8), 1 + 0.015 * math.sin(t * 1.8), 1))
-        gui.set_rotation(self.bob, v3(0, 0, 0))
-
-        -- Warm firelight hearth pulse
-        local fire_a = 0.14 + 0.06 * math.sin(self.time * 5.2) + 0.03 * math.sin(self.time * 11.7)
-        gui.set_color(self.hearth_glow, v4(1.0, 0.62, 0.18, fire_a))
-
-        -- Floating warm flour motes in bakery hearth light
-        for i, mote in ipairs(self.motes) do
-            local mx = mote.x + math.sin(self.time * mote.speed + i) * 16
-            local my = mote.y + math.cos(self.time * (mote.speed * 0.75) + i) * 10
-            gui.set_position(mote.node, v3(mx, my, 0))
         end
     end
 end
@@ -437,50 +464,33 @@ local function director(cs, self)
     play_sound("burger_lunge", 0.85)
     cs:wait(T.smash_swing_dur)
 
-    -- Glass explodes!
+    -- Window Shatters: Glass explodes into physical flying shards!
     play_sound("glass_shatter", 1.0)
-    gui.set_visible(self.window_intact, false)
-    gui.set_visible(self.window_shattered, true)
-    trigger_shake(self, 0.48, 18)
+    trigger_glass_explosion(self)
+    cs:wait(0.12)
 
-    gui.set_visible(self.glass_burst, true)
-    gui.set_scale(self.glass_burst, v3(1.0, 1.0, 1))
-    gui.set_color(self.glass_burst, v4(1, 1, 1, 1))
-    gui.animate(self.glass_burst, "scale", v3(1.4, 1.4, 1), gui.EASING_OUTQUAD, T.glass_burst_dur)
-    gui.animate(self.glass_burst, "color.w", 0, gui.EASING_OUTQUAD, T.glass_burst_dur, 0, function()
-        gui.set_visible(self.glass_burst, false)
-    end)
-    cs:wait(T.glass_burst_dur)
-
-    -- Phase 6: Headfirst Window Dive behind facade + Burger Horde Wall Splat!
+    -- Phase 6: Headfirst Window Vault / Dive behind facade + Burger Horde Wall Splat!
     set_phase(self, "ext_dive")
     play_sound("dive_whoosh", 1.0)
-    cs:wait(0.42)
-
-    -- Horde slams flat against the brick facade!
-    self.horde_splatted = true
-    gui.play_flipbook(self.burger_horde, "c6_burger_splat")
-    play_sound("burger_hit", 0.95)
-    trigger_shake(self, 0.35, 12)
-    cs:wait(0.20)
+    cs:wait(0.38)
 
     -- Bob lands on wooden floor inside
     play_sound("body_fall", 0.95)
-    cs:wait(0.24)
 
-    -- Phase 7: Interior Sanctuary Relief (Warm hearth & quiet safety)
-    stop_sound("rain")
-    set_phase(self, "int_sanctuary")
-    play_sound("ambient", 0.48)
-    play_sound("breath", 0.65)
+    -- Horde slams flat against the brick facade and locked door!
+    self.horde_splatted = true
+    gui.play_flipbook(self.burger_horde, "c6_burger_splat")
+    play_sound("burger_hit", 1.0)
+    trigger_shake(self, 0.40, 15)
+    cs:wait(0.32)
 
-    gui.animate(self.cam, "scale", v3(T.cam_zoom_focus, T.cam_zoom_focus, 1), gui.EASING_OUTSINE, 6.0)
-    cs:wait(T.sanctuary_hold)
+    -- Phase 7: Exterior Outro Beat (rain, flickering lantern, light pouring from broken window)
+    set_phase(self, "ext_outro")
+    cs:wait(T.outro_street_pause)
 
     -- Hide skip button before fade out
     gui.set_enabled(self.skip_btn, false)
     gui.set_visible(self.skip_btn, false)
-    cs:wait(0.2)
 
     -- Screen smoothly fades to black
     gui.set_visible(self.fade_overlay, true)
@@ -568,15 +578,6 @@ function init(self)
     self.lantern_glow = make_box(self, self.cam, { 340, 120 }, { 140, 180 }, nil, nil)
     gui.set_color(self.lantern_glow, v4(1.0, 0.76, 0.25, 0.18))
 
-    -- Interior Sanctuary background (revealed in Phase 7)
-    self.int_bg = make_box(self, self.cam, { 0, 0 }, { 720, 1280 }, "cutscene_bakery", "c6_int_bg")
-    gui.set_visible(self.int_bg, false)
-
-    -- Subtle warm hearth firelight pulse inside bakery
-    self.hearth_glow = make_box(self, self.cam, { -10, -100 }, { 340, 340 }, nil, nil)
-    gui.set_color(self.hearth_glow, v4(1.0, 0.62, 0.18, 0.15))
-    gui.set_visible(self.hearth_glow, false)
-
     -- 3. Characters & Action FX
     self.burger_horde = make_box(self, self.cam, { -580, -225 }, { 440, 300 }, "cutscene_bakery", "c6_burger_horde_anim")
     gui.set_visible(self.burger_horde, false)
@@ -585,6 +586,22 @@ function init(self)
     -- Comic knock impact starburst right on the background door panel where Bob's fist lands
     self.knock_fx = make_box(self, self.cam, { 195, -60 }, { 130, 130 }, "cutscene_bakery", "c6_knock_fx")
     gui.set_visible(self.knock_fx, false)
+
+    -- Dynamic Glass Shard Particle System (24 physical flying shards)
+    self.glass_shards = {}
+    local shard_types = { "c6_glass_shard_01", "c6_glass_shard_02", "c6_glass_shard_03" }
+    for i = 1, 24 do
+        local stype = shard_types[(i % 3) + 1]
+        local sw, sh = 40, 40
+        if stype == "c6_glass_shard_02" then sw, sh = 30, 50
+        elseif stype == "c6_glass_shard_03" then sw, sh = 26, 26 end
+        local node = make_box(self, self.cam, { -140, -20 }, { sw, sh }, "cutscene_bakery", stype)
+        gui.set_visible(node, false)
+        self.glass_shards[i] = {
+            node = node, active = false, x = -140, y = -20,
+            vx = 0, vy = 0, rot = 0, spin = 0, scale = 1, life = 0, max_life = 1
+        }
+    end
 
     -- 4. Animated Exterior Rain Streaks (18 diagonal translucent drops)
     self.rain_drops = {}
@@ -596,17 +613,6 @@ function init(self)
         gui.set_rotation(drop, v3(0, 0, -14))
         gui.set_color(drop, v4(0.62, 0.84, 1.0, 0.22 + (i % 3) * 0.08))
         self.rain_drops[i] = { node = drop, x = rx, y = ry, speed = 820 + (i % 5) * 110, seed = i * 37 }
-    end
-
-    -- 5. Floating Flour Dust Motes in Sanctuary
-    self.motes = {}
-    for i = 1, 16 do
-        local mx = (i * 59) % 580 - 290
-        local my = (i * 83) % 460 - 150
-        local mote = make_box(self, self.cam, { mx, my }, { 6, 6 }, nil, nil)
-        gui.set_color(mote, v4(1.0, 0.85, 0.50, 0.40 + (i % 4) * 0.12))
-        self.motes[i] = { node = mote, x = mx, y = my, speed = 0.65 + (i % 5) * 0.15 }
-        gui.set_visible(mote, false)
     end
 
     -- 6. Film Flashback Aesthetic Overlays

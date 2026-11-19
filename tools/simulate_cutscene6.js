@@ -20,7 +20,7 @@ const phases = [
     { name: 'ext_window_highlight', duration: number('window_wait_timeout') },
     { name: 'ext_smash', duration: number('smash_swing_dur') + number('glass_burst_dur') },
     { name: 'ext_dive', duration: number('dive_dur') + number('horde_crash_dur') },
-    { name: 'int_sanctuary', duration: number('sanctuary_hold') + number('fade_out') + 0.30 },
+    { name: 'ext_outro', duration: number('outro_street_pause') + number('fade_out') + 0.30 },
 ];
 
 const expectedImages = [
@@ -29,18 +29,20 @@ const expectedImages = [
     'c6_bob_door_idle', 'c6_bob_knock_01', 'c6_bob_knock_02', 'c6_bob_knock_03', 'c6_bob_knock_04',
     'c6_bob_smash_01', 'c6_bob_smash_02', 'c6_bob_smash_03',
     'c6_burger_horde_01', 'c6_burger_horde_02', 'c6_burger_horde_03', 'c6_burger_horde_04',
-    'c6_burger_splat', 'c6_knock_fx', 'c6_bob_dive', 'c6_bob_relief',
+    'c6_burger_splat', 'c6_knock_fx', 'c6_bob_dive',
+    'c6_glass_shard_01', 'c6_glass_shard_02', 'c6_glass_shard_03',
     'c6_door_closed', 'c6_window_interior_view', 'c6_window_intact',
     'c6_window_shattered', 'c6_glass_burst_fx', 'c6_highlight_door', 'c6_highlight_window',
-    'c6_ext_facade', 'c6_int_bg'
+    'c6_ext_facade'
 ];
 
 const expectedFlipbooks = [
     'c6_bob_run_anim', 'c6_bob_door_idle', 'c6_bob_knock_anim', 'c6_bob_smash_anim',
-    'c6_burger_horde_anim', 'c6_burger_splat', 'c6_knock_fx', 'c6_bob_dive', 'c6_bob_relief',
+    'c6_burger_horde_anim', 'c6_burger_splat', 'c6_knock_fx', 'c6_bob_dive',
+    'c6_glass_shard_01', 'c6_glass_shard_02', 'c6_glass_shard_03',
     'c6_door_closed', 'c6_window_interior_view', 'c6_window_intact',
     'c6_window_shattered', 'c6_glass_burst_fx', 'c6_highlight_door', 'c6_highlight_window',
-    'c6_ext_facade', 'c6_int_bg'
+    'c6_ext_facade'
 ];
 
 for (const img of expectedImages) {

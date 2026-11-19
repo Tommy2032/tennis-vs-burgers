@@ -808,6 +808,129 @@ def build_burger_horde_and_splat():
     print("Saved contact sheet: tools/preview_c6_burgers.png")
 
 
+def build_shattered_window_and_shards():
+    """Build realistic empty-breach c6_window_shattered.png & 3 glass shard sprites."""
+    print("Building realistic Shattered Window (open hole + sharp edge teeth) & Glass Shards...")
+    intact_path = os.path.join(OUT_DIR, "c6_window_intact.png")
+    if not os.path.exists(intact_path):
+        print("  Skipping: c6_window_intact.png not found")
+        return
+
+    intact_im = Image.open(intact_path).convert("RGBA")
+    arr = np.array(intact_im)
+    h, w, _ = arr.shape
+    alpha = arr[:, :, 3]
+
+    # 1. Base frame: keep only solid wooden outer frame & border (alpha >= 240)
+    frame_arr = arr.copy()
+    frame_arr[alpha < 240] = 0
+
+    # 2. Break central crossbars / mullions cleanly across the entire jump breach
+    Y, X = np.ogrid[:h, :w]
+    # Break vertical mullion
+    snap_vert = (X >= 128) & (X <= 152) & (Y >= 65) & (Y <= 380)
+    # Break all 3 horizontal bars across the wide center opening
+    snap_horiz_mid = (Y >= 188) & (Y <= 222) & (X >= 35) & (X <= 245)
+    snap_horiz_low = (Y >= 282) & (Y <= 298) & (X >= 45) & (X <= 235)
+    snap_horiz_top = (Y >= 106) & (Y <= 126) & (X >= 45) & (X <= 235)
+    frame_arr[snap_vert | snap_horiz_mid | snap_horiz_low | snap_horiz_top] = 0
+
+    out_im = Image.fromarray(frame_arr, mode="RGBA")
+    draw = ImageDraw.Draw(out_im)
+
+    # Add splintered wood stumps at broken bar ends
+    # Top vertical mullion stump (y around 65)
+    for sp_x, sp_y in [(135, 68), (140, 74), (145, 67)]:
+        draw.line([(sp_x, 62), (sp_x, sp_y)], fill=(55, 38, 24, 255), width=2)
+    # Bottom vertical mullion stump (y around 380)
+    for sp_x, sp_y in [(135, 377), (140, 372), (145, 378)]:
+        draw.line([(sp_x, 384), (sp_x, sp_y)], fill=(55, 38, 24, 255), width=2)
+    # Mid horizontal bar stumps
+    for sp_x, sp_y in [(42, 200), (46, 205), (40, 211)]:
+        draw.line([(32, sp_y), (sp_x, sp_y)], fill=(55, 38, 24, 255), width=2)
+    for sp_x, sp_y in [(238, 200), (234, 205), (240, 211)]:
+        draw.line([(248, sp_y), (sp_x, sp_y)], fill=(55, 38, 24, 255), width=2)
+
+    # 3. Draw realistic sharp jagged glass teeth along the frame edges
+    np.random.seed(1337)
+
+    # Bottom sill (y around 414, pointing up) - varied jagged teeth
+    cur_x = 18
+    while cur_x < 262:
+        next_x = min(262, cur_x + np.random.randint(16, 36))
+        mid_x = (cur_x + next_x) // 2 + np.random.randint(-3, 4)
+        tip_y = 414 - np.random.randint(18, 52)
+        poly = [(cur_x, 414), (mid_x, tip_y), (next_x, 414)]
+        draw.polygon(poly, fill=(195, 238, 255, 175), outline=(24, 40, 56, 230))
+        draw.line([(mid_x, tip_y), (cur_x, 414)], fill=(255, 255, 255, 240), width=2)
+        cur_x = next_x
+
+    # Left border (x around 16, pointing right)
+    cur_y = 414
+    while cur_y > 85:
+        next_y = max(85, cur_y - np.random.randint(20, 42))
+        mid_y = (cur_y + next_y) // 2
+        tip_x = 16 + np.random.randint(14, 35)
+        poly = [(16, cur_y), (tip_x, mid_y), (16, next_y)]
+        draw.polygon(poly, fill=(195, 238, 255, 175), outline=(24, 40, 56, 230))
+        draw.line([(tip_x, mid_y), (16, next_y)], fill=(255, 255, 255, 240), width=2)
+        cur_y = next_y
+
+    # Right border (x around 264, pointing left)
+    cur_y = 414
+    while cur_y > 85:
+        next_y = max(85, cur_y - np.random.randint(20, 42))
+        mid_y = (cur_y + next_y) // 2
+        tip_x = 264 - np.random.randint(14, 35)
+        poly = [(264, cur_y), (tip_x, mid_y), (264, next_y)]
+        draw.polygon(poly, fill=(195, 238, 255, 175), outline=(24, 40, 56, 230))
+        draw.line([(tip_x, mid_y), (264, cur_y)], fill=(255, 255, 255, 240), width=2)
+        cur_y = next_y
+
+    # Top arch hanging teeth
+    for tx, ty, tip_len in [(80, 52, 28), (115, 34, 38), (140, 26, 44), (165, 34, 36), (200, 52, 26)]:
+        poly = [(tx - 14, ty), (tx, ty + tip_len), (tx + 14, ty + 4)]
+        draw.polygon(poly, fill=(195, 238, 255, 175), outline=(24, 40, 56, 230))
+        draw.line([(tx, ty + tip_len), (tx - 14, ty)], fill=(255, 255, 255, 240), width=2)
+
+    # Save c6_window_shattered.png
+    out_path = os.path.join(OUT_DIR, "c6_window_shattered.png")
+    out_im.save(out_path)
+    print(f"  -> c6_window_shattered.png ({w}x{h}, open breach with sharp perimeter teeth)")
+
+    # 4. Generate 3 individual sharp glass shard sprites
+    def make_shard(sw, sh, points, fill_col=(200, 240, 255, 210), hl_col=(255, 255, 255, 255), out_col=(20, 38, 55, 235)):
+        sim = Image.new("RGBA", (sw, sh), (0, 0, 0, 0))
+        sd = ImageDraw.Draw(sim)
+        sd.polygon(points, fill=fill_col, outline=out_col)
+        sd.line([points[0], points[1]], fill=hl_col, width=2)
+        return sim
+
+    # Shard 1: Large sharp triangular glass wedge (44x44)
+    shard1 = make_shard(44, 44, [(6, 38), (38, 34), (20, 6)])
+    shard1.save(os.path.join(OUT_DIR, "c6_glass_shard_01.png"))
+    print("  -> c6_glass_shard_01.png (44x44)")
+
+    # Shard 2: Long pointed glass needle / dagger (32x56)
+    shard2 = make_shard(32, 56, [(6, 50), (26, 42), (14, 4)])
+    shard2.save(os.path.join(OUT_DIR, "c6_glass_shard_02.png"))
+    print("  -> c6_glass_shard_02.png (32x56)")
+
+    # Shard 3: Small sharp diamond / polygon shard (28x28)
+    shard3 = make_shard(28, 28, [(4, 14), (14, 24), (24, 12), (14, 4)])
+    shard3.save(os.path.join(OUT_DIR, "c6_glass_shard_03.png"))
+    print("  -> c6_glass_shard_03.png (28x28)")
+
+    # Preview contact sheet
+    psheet = Image.new("RGBA", (280 + 44 + 32 + 28 + 60, 430), (24, 30, 44, 255))
+    psheet.alpha_composite(out_im, (10, 0))
+    psheet.alpha_composite(shard1, (300, 50))
+    psheet.alpha_composite(shard2, (350, 50))
+    psheet.alpha_composite(shard3, (390, 50))
+    psheet.save(os.path.join(TOOLS_DIR, "preview_c6_shattered_window.png"))
+    print("Saved contact sheet: tools/preview_c6_shattered_window.png")
+
+
 def main():
     print("=== Building Cutscene 6 Realistic Bob & Horde Animations ===")
     build_knock_fx()
@@ -815,6 +938,7 @@ def main():
     process_knock_sheet()
     build_smash_and_dive_animations()
     build_burger_horde_and_splat()
+    build_shattered_window_and_shards()
     print("=== Done! ===")
 
 

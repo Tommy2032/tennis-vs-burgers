@@ -35,23 +35,22 @@ M.TIMINGS = {
     door_rattle_dur      = 1.10,     -- Frantic rattling handle duration
     door_fail_pause      = 0.50,     -- Shock pause when door doesn't budge
 
-    -- Phase 4 & 5: Interactive Window Highlight, Smash & Glass Burst
+    -- Phase 4 & 5: Interactive Window Highlight, Smash & Glass Explosion
     window_wait_timeout  = 3.20,     -- Timeout to tap window before auto-advance
     smash_swing_dur      = 0.22,     -- Buttstock windup & swing
-    glass_burst_dur      = 0.45,     -- Flying shards & radial shockwave
+    glass_burst_dur      = 0.65,     -- Flying physical glass shards & shockwave
 
-    -- Phase 6: Horizontal Window Dive & Horde Crash
-    dive_dur             = 0.75,     -- Horizontal body flight into window opening
-    horde_crash_dur      = 0.55,     -- Horde slams into exterior bricks
+    -- Phase 6: Window Vault / Dive & Horde Wall Crash
+    dive_dur             = 0.70,     -- Horizontal dive into the shattered window opening
+    horde_crash_dur      = 0.45,     -- Horde slams into exterior bricks & locked door
 
-    -- Phase 7: Bakery Sanctuary Relief (Warm firelight & breathing)
-    sanctuary_fade       = 0.70,
-    sanctuary_hold       = 3.20,     -- Silent atmospheric pause catching breath in safety
-    fade_out             = 1.20,     -- Smooth fade to black before button appears
+    -- Outro: Exterior street aftermath (rain, shattered window, splat) -> fade to black
+    outro_street_pause   = 0.75,     -- Tense aftermath beat on the street before fade out
+    fade_out             = 0.80,     -- Smooth fade to black before menu button appears
 
     -- Camera Zoom & Pan constants
     cam_zoom_default     = 1.00,
-    cam_zoom_focus       = 1.10,
+    cam_zoom_focus       = 1.05,
 }
 
 -- Button labels (RU & EN fallback)
