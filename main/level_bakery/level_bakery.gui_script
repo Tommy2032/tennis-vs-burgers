@@ -557,22 +557,22 @@ function init(self)
 
     -- ── Layer 2: Interior Bakery Facade & Broken Windowsill ───────────────────────
     self.bakery_frame = make_box(self.cam, {0, 0}, {720, 1280}, "level_bakery", "l5_bakery_frame")
-    self.windowsill = make_box(self.cam, {0, -175}, {720, 240}, "level_bakery", "l5_windowsill_broken")
+    self.windowsill = make_box(self.cam, {0, -140}, {720, 240}, "level_bakery", "l5_windowsill_broken")
 
     -- ── Layer 3: Bob Over-the-Shoulder ───────────────────────────────────────────
-    self.bob_container = make_box(self.cam, {0, -380}, {480, 520})
-    self.bob_sprite = make_box(self.bob_container, {0, 0}, {480, 520}, "level_bakery", "l5_bob_aim_center")
+    self.bob_container = make_box(self.cam, {0, -330}, {460, 500})
+    self.bob_sprite = make_box(self.bob_container, {0, 0}, {460, 500}, "level_bakery", "l5_bob_aim_center")
     self.bob_frame = "l5_bob_aim_center"
 
     -- Muzzle Flash
-    self.muzzle_flash = make_box(self.bob_container, {0, 115}, {190, 190}, "level_bakery", "l5_muzzle_flash")
+    self.muzzle_flash = make_box(self.bob_container, {0, 140}, {220, 220}, "level_bakery", "l5_muzzle_flash")
     gui.set_visible(self.muzzle_flash, false)
 
     -- Defeat Claws & Monster Triumph
-    self.defeat_claws = make_box(self.cam, {0, -195}, {340, 220}, "level_bakery", "l5_defeat_claws")
+    self.defeat_claws = make_box(self.cam, {0, -165}, {340, 220}, "level_bakery", "l5_defeat_claws")
     gui.set_visible(self.defeat_claws, false)
 
-    self.defeat_triumph = make_box(self.cam, {0, -135}, {320, 360}, "level_bakery", "l5_defeat_triumph")
+    self.defeat_triumph = make_box(self.cam, {0, -100}, {320, 360}, "level_bakery", "l5_defeat_triumph")
     gui.set_visible(self.defeat_triumph, false)
 
     -- Floating Text Pool
@@ -597,16 +597,16 @@ function init(self)
     self.timer_bar_fill = make_box(self.timer_bg, {0, -20}, {250, 8}, nil, nil, COL.timer_green)
     self.timer_txt = make_text(self.timer_bg, {0, 6}, "45.0s", "bold", 0.85, COL.white)
 
-    -- Ammo Shells HUD (bottom-right above reload bar)
-    self.hud_shells_box = make_box(self.hud_root, {260, -440}, {110, 80}, nil, nil, v4(0.08, 0.10, 0.14, 0.75))
-    self.hud_shell_1 = make_box(self.hud_shells_box, {-22, 0}, {36, 80}, "level_bakery", "l5_shell_hud")
-    self.hud_shell_2 = make_box(self.hud_shells_box, {22, 0}, {36, 80}, "level_bakery", "l5_shell_hud")
+    -- Ammo Shells HUD (placed on right above the reload bar)
+    self.hud_shells_box = make_box(self.hud_root, {265, -460}, {110, 95}, nil, nil, v4(0.08, 0.10, 0.14, 0.80))
+    self.hud_shell_1 = make_box(self.hud_shells_box, {-22, 0}, {38, 86}, "level_bakery", "l5_shell_hud")
+    self.hud_shell_2 = make_box(self.hud_shells_box, {22, 0}, {38, 86}, "level_bakery", "l5_shell_hud")
 
-    -- Bottom Interactive Reload Bar
-    self.reload_container = make_box(self.hud_root, {0, -540}, {460, 75})
-    self.reload_track = make_box(self.reload_container, {0, 0}, {420, 64}, "level_bakery", "l5_reload_track")
-    self.reload_fill = make_box(self.reload_track, {-185, 0}, {10, 28}, nil, nil, v4(0.85, 0.22, 0.20, 0.70))
-    self.reload_slider = make_box(self.reload_track, {TRACK_X_MIN, 0}, {110, 52}, "level_bakery", "l5_reload_slider")
+    -- Bottom Interactive Reload Bar (Dedicated zone at bottom, no overlap on Bob!)
+    self.reload_container = make_box(self.hud_root, {0, -565}, {460, 68})
+    self.reload_track = make_box(self.reload_container, {0, 0}, {460, 68}, "level_bakery", "l5_reload_track")
+    self.reload_fill = make_box(self.reload_track, {-195, 0}, {10, 26}, nil, nil, v4(0.85, 0.22, 0.20, 0.70))
+    self.reload_slider = make_box(self.reload_track, {TRACK_X_MIN, 0}, {110, 56}, "level_bakery", "l5_reload_slider")
 
     self.reload_prompt = make_text(self.reload_container, {0, 48}, ">>> СВАЙП ДЛЯ ПЕРЕЗАРЯДКИ >>>", "ui", 0.65, COL.gold)
     gui.set_visible(self.reload_prompt, false)
@@ -793,7 +793,7 @@ function on_input(self, action_id, action)
     local ly = action.y - 640
 
     -- 1. Reload Bar Touch / Swipe Handling
-    local in_reload_zone = (ly >= -610 and ly <= -470 and lx >= -230 and lx <= 230)
+    local in_reload_zone = (ly >= -635 and ly <= -495 and lx >= -240 and lx <= 240)
 
     if action.pressed and in_reload_zone and self.state == "PLAYING" then
         self.dragging_reload = true

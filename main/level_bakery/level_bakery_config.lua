@@ -31,11 +31,11 @@ M.GAMEPLAY = {
     reload_snap_time     = 0.70,  -- Automatic return / lock-and-load duration (seconds)
 
     -- Window Spawn & Depth Coordinates (relative to camera root)
-    spawn_y_start        = 95.0,  -- Distant street horizon
-    spawn_y_sill         = -175.0,-- Windowsill breach line (reach here = defeat!)
-    spawn_x_min          = -210.0,-- Left window side
-    spawn_x_max          = 210.0, -- Right window side
-    scale_start          = 0.36,  -- Scale in distance
+    spawn_y_start        = 120.0, -- Distant street horizon
+    spawn_y_sill         = -140.0,-- Windowsill breach line (reach here = defeat!)
+    spawn_x_min          = -230.0,-- Left window side
+    spawn_x_max          = 230.0, -- Right window side
+    scale_start          = 0.38,  -- Scale in distance
     scale_sill           = 1.15,  -- Scale when reaching windowsill
 
     -- Cola Splash Mechanics
