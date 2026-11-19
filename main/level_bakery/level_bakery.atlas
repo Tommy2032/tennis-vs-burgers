@@ -3,6 +3,10 @@ images {
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {
+  image: "/assets/level_bakery/l5_street_bg_cinematic.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
   image: "/assets/level_bakery/l5_bakery_frame.png"
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
