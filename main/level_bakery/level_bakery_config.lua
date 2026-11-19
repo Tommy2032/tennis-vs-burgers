@@ -31,12 +31,12 @@ M.GAMEPLAY = {
     reload_snap_time     = 0.70,  -- Automatic return / lock-and-load duration (seconds)
 
     -- Window Spawn & Depth Coordinates (relative to camera root)
-    spawn_y_start        = 120.0, -- Distant street horizon
-    spawn_y_sill         = -140.0,-- Windowsill breach line (reach here = defeat!)
+    spawn_y_start        = 60.0, -- Distant street horizon
+    spawn_y_sill         = -320.0,-- Windowsill breach line (reach here = defeat!)
     spawn_x_min          = -230.0,-- Left window side
     spawn_x_max          = 230.0, -- Right window side
-    scale_start          = 0.38,  -- Scale in distance
-    scale_sill           = 1.15,  -- Scale when reaching windowsill
+    scale_start          = 0.32,  -- Scale in distance
+    scale_sill           = 1.05,  -- Scale when reaching windowsill
 
     -- Cola Splash Mechanics
     cola_burst_radius    = 135.0, -- Splash radius affecting nearby monsters
@@ -53,8 +53,8 @@ M.ENEMIES = {
         flipbook    = "l5_burger_run_anim",
         flip_slowed = "l5_burger_slowed",
         splat_fb    = "l5_burger_splat",
-        base_w      = 160,
-        base_h      = 140,
+        base_w      = 220,
+        base_h      = 220,
         can_be_slowed = true,
     },
     fries = {
@@ -64,8 +64,8 @@ M.ENEMIES = {
         flipbook    = "l5_fries_run_anim",
         flip_slowed = "l5_fries_slowed",
         splat_fb    = "l5_fries_splat",
-        base_w      = 130,
-        base_h      = 160,
+        base_w      = 220,
+        base_h      = 220,
         can_be_slowed = true,
         zigzag_amp  = 45.0,
     },
@@ -76,8 +76,8 @@ M.ENEMIES = {
         flipbook    = "l5_pizza_walk_anim",
         flip_slowed = "l5_pizza_walk_anim", -- Immune to cola slow!
         splat_fb    = "l5_pizza_splat",
-        base_w      = 170,
-        base_h      = 160,
+        base_w      = 220,
+        base_h      = 220,
         can_be_slowed = false, -- PIZZA IS IMMUNE TO SLOW
     },
     cola = {

@@ -180,29 +180,22 @@ local function update_reload_scrub(self, progress)
     gui.set_size(self.reload_fill, v3(fill_w, 28, 0))
     gui.set_position(self.reload_fill, v3(-190 + fill_w * 0.5, 0, 0))
 
-    -- 1:1 Synchronized Shotgun Reload Animation Scrubbing
+    -- 1:1 Synchronized Shotgun Reload Animation Scrubbing (16 uniform frames)
     local P = self.reload_progress
-    local current_frame = "l5_bob_reload_01"
-    if P < 0.20 then
-        current_frame = "l5_bob_reload_01"
-    elseif P < 0.40 then
-        current_frame = "l5_bob_reload_02"
-    elseif P < 0.60 then
-        current_frame = "l5_bob_reload_03"
-        if not self.eject_sound_played and P >= 0.45 then
-            self.eject_sound_played = true
-            play_sound("shell_pop", 0.75)
-        end
-    elseif P < 0.80 then
-        current_frame = "l5_bob_reload_04"
-    else
-        current_frame = "l5_bob_reload_05"
-        if not self.insert_sound_played and P >= 0.88 then
-            self.insert_sound_played = true
-            play_sound("shell_pop", 0.95)
-        end
+    local frame_idx = math.min(16, math.max(1, math.floor(P * 16) + 1))
+    local current_frame = string.format("l5_bob_reload_%02d", frame_idx)
+
+    -- Eject sound when spent hulls pop out (frames 6-7, P around 0.38)
+    if not self.eject_sound_played and P >= 0.38 then
+        self.eject_sound_played = true
+        play_sound("shell_pop", 0.75)
     end
 
+    -- Insert sound when fresh shells seated flush (frames 14-15, P around 0.88)
+    if not self.insert_sound_played and P >= 0.88 then
+        self.insert_sound_played = true
+        play_sound("shell_pop", 0.95)
+    end
     if self.bob_frame ~= current_frame then
         self.bob_frame = current_frame
         gui.play_flipbook(self.bob_sprite, current_frame)
@@ -516,7 +509,7 @@ function init(self)
     self.cam = make_box(self.root, {0, 0}, {720, 1280})
 
     -- ── Layer 0: Distant Street Background & Atmosphere ──────────────────────────
-    self.street_bg = make_box(self.cam, {0, 0}, {720, 1280}, "level_bakery", "l5_street_bg")
+    self.street_bg = make_box(self.cam, {0, 0}, {720, 1280}, "level_bakery", "l5_street_bg_cinematic")
 
     -- Streetlamp glow
     self.street_glow = make_box(self.cam, {0, 140}, {540, 480}, nil, nil, v4(1.0, 0.78, 0.28, 0.15))
@@ -536,14 +529,13 @@ function init(self)
     self.enemy_layer = make_box(self.cam, {0, 0}, {720, 1280})
     self.enemy_pool = {}
     for i = 1, 16 do
-        local e_node = make_box(self.enemy_layer, {0, 0}, {160, 160})
+        local e_node = make_box(self.enemy_layer, {0, 0}, {220, 220})
         gui.set_visible(e_node, false)
-        local shadow = make_box(e_node, {0, -55}, {130, 26}, nil, nil, v4(0.04, 0.05, 0.08, 0.55))
-        local spr = make_box(e_node, {0, 0}, {160, 160}, "level_bakery")
+        local spr = make_box(e_node, {0, -110}, {220, 220}, "level_bakery", "l5_burger_run_01")
+        gui.set_pivot(spr, gui.PIVOT_S)
         table.insert(self.enemy_pool, {
             node = e_node,
             sprite = spr,
-            shadow = shadow,
             active = false
         })
     end
@@ -552,7 +544,7 @@ function init(self)
     self.splat_pool = {}
     self.splat_idx = 1
     for i = 1, 6 do
-        local s_node = make_box(self.enemy_layer, {0, 0}, {180, 150}, "level_bakery")
+        local s_node = make_box(self.enemy_layer, {0, 0}, {180, 150}, "level_bakery", "l5_burger_splat")
         gui.set_visible(s_node, false)
         table.insert(self.splat_pool, { node = s_node })
     end
@@ -566,8 +558,8 @@ function init(self)
     self.windowsill = make_box(self.cam, {0, -140}, {720, 240}, "level_bakery", "l5_windowsill_broken")
 
     -- ── Layer 3: Bob Over-the-Shoulder ───────────────────────────────────────────
-    self.bob_container = make_box(self.cam, {0, -330}, {460, 500})
-    self.bob_sprite = make_box(self.bob_container, {0, 0}, {460, 500}, "level_bakery", "l5_bob_aim_center")
+    self.bob_container = make_box(self.cam, {0, -400}, {440, 440})
+    self.bob_sprite = make_box(self.bob_container, {0, 0}, {440, 440}, "level_bakery", "l5_bob_aim_center")
     self.bob_frame = "l5_bob_aim_center"
 
     -- Muzzle Flash
