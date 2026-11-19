@@ -27,16 +27,18 @@ const expectedImages = [
     'c6_bob_run_01', 'c6_bob_run_02', 'c6_bob_run_03', 'c6_bob_run_04',
     'c6_bob_run_05', 'c6_bob_run_06', 'c6_bob_run_07', 'c6_bob_run_08',
     'c6_bob_door_idle', 'c6_bob_knock_01', 'c6_bob_knock_02', 'c6_bob_knock_03', 'c6_bob_knock_04',
-    'c6_knock_fx', 'c6_bob_smash', 'c6_bob_dive', 'c6_bob_relief',
-    'c6_burger_horde', 'c6_door_closed', 'c6_window_interior_view', 'c6_window_intact',
+    'c6_bob_smash_01', 'c6_bob_smash_02', 'c6_bob_smash_03',
+    'c6_burger_horde_01', 'c6_burger_horde_02', 'c6_burger_horde_03', 'c6_burger_horde_04',
+    'c6_burger_splat', 'c6_knock_fx', 'c6_bob_dive', 'c6_bob_relief',
+    'c6_door_closed', 'c6_window_interior_view', 'c6_window_intact',
     'c6_window_shattered', 'c6_glass_burst_fx', 'c6_highlight_door', 'c6_highlight_window',
     'c6_ext_facade', 'c6_int_bg'
 ];
 
 const expectedFlipbooks = [
-    'c6_bob_run_anim', 'c6_bob_door_idle', 'c6_bob_knock_anim', 'c6_knock_fx',
-    'c6_bob_smash', 'c6_bob_dive', 'c6_bob_relief',
-    'c6_burger_horde', 'c6_door_closed', 'c6_window_interior_view', 'c6_window_intact',
+    'c6_bob_run_anim', 'c6_bob_door_idle', 'c6_bob_knock_anim', 'c6_bob_smash_anim',
+    'c6_burger_horde_anim', 'c6_burger_splat', 'c6_knock_fx', 'c6_bob_dive', 'c6_bob_relief',
+    'c6_door_closed', 'c6_window_interior_view', 'c6_window_intact',
     'c6_window_shattered', 'c6_glass_burst_fx', 'c6_highlight_door', 'c6_highlight_window',
     'c6_ext_facade', 'c6_int_bg'
 ];

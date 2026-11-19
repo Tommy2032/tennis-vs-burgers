@@ -340,12 +340,82 @@ def extract_door_free_bob() -> Image.Image:
     return Image.fromarray(out, mode="RGBA")
 
 
+def swap_normal_head_onto_door_bob(clean_bob: Image.Image) -> Image.Image:
+    """Replace the panicked gritting-teeth face & sweat drops on door Bob with Bob's normal face from bob_shotgun_raw.png."""
+    from scipy import ndimage
+
+    shotgun_path = os.path.join(RAW_DIR, "bob_shotgun_raw.png")
+    if not os.path.exists(shotgun_path):
+        return clean_bob
+
+    # 1. Extract Bob's normal canonical head (hair + headband + ear + face + chin, excluding shirt/collar)
+    sg = Image.open(shotgun_path).convert("RGBA")
+    sg_arr = np.array(sg)
+    sh, sw, _ = sg_arr.shape
+    sr, sg_c, sb, sa = sg_arr[:, :, 0].astype(np.int16), sg_arr[:, :, 1].astype(np.int16), sg_arr[:, :, 2].astype(np.int16), sg_arr[:, :, 3]
+    SY, SX = np.ogrid[:sh, :sw]
+
+    # Head region in bob_shotgun_raw (688x1105): x in 175..445, y in 0..335
+    # Collar blue starts below y=250 on the sides and dips down to y=335 in center.
+    # Chin skin ends cleanly at its dark ink bottom contour around y=318!
+    is_collar_blue = (SY >= 235) & (sb > sr + 35) & (sr < 100)
+    is_shirt_white = (SY >= 255) & (sr > 200) & (sg_c > 200) & (sb > 200)
+    in_head_box = (sa > 20) & (SX >= 175) & (SX <= 445) & (SY <= 325)
+    head_mask = in_head_box & (~is_collar_blue) & (~is_shirt_white)
+    # Remove any isolated tiny pixels below collar line
+    lbl, n = ndimage.label(head_mask)
+    if n > 0:
+        sizes = ndimage.sum(head_mask, lbl, range(n + 1))
+        main_id = int(np.argmax(sizes[1:])) + 1
+        head_mask = (lbl == main_id)
+        # Keep head outline smoothly dilated by 1px inside opaque source
+        head_mask = ndimage.binary_dilation(head_mask, iterations=1) & (sa > 20) & (~is_collar_blue) & (~is_shirt_white)
+
+    head_arr = np.zeros_like(sg_arr)
+    head_arr[head_mask] = sg_arr[head_mask]
+    head_im = Image.fromarray(head_arr, mode="RGBA")
+    hbb = head_im.getbbox()
+    head_im = head_im.crop(hbb)
+
+    # 2. Remove old panicked head & sweat drops from clean_bob (preserving blue collar & white shirt!)
+    out_arr = np.array(clean_bob.convert("RGBA"))
+    bh, bw, _ = out_arr.shape
+    br, bg_c, bb_c, ba = out_arr[:, :, 0].astype(np.int16), out_arr[:, :, 1].astype(np.int16), out_arr[:, :, 2].astype(np.int16), out_arr[:, :, 3]
+    BY, BX = np.ogrid[:bh, :bw]
+
+    # Erase sweat drops on left (x: 195..265, y: 135..235) and right (x: 475..540, y: 120..235)
+    sweat_zones = ((BX >= 195) & (BX <= 265) & (BY >= 135) & (BY <= 235)) | ((BX >= 475) & (BX <= 540) & (BY >= 120) & (BY <= 235))
+    # Erase old head above collar (y < 285 everywhere, and y < 340 inside chin region x: 280..480 excluding blue collar & white shirt)
+    old_collar_blue = (BY >= 270) & (bb_c > br + 35) & (br < 100)
+    old_shirt_white = (BY >= 290) & (br > 195) & (bg_c > 195) & (bb_c > 195)
+    old_head = ((BY < 282) | ((BY < 342) & (BX >= 285) & (BX <= 475))) & (~old_collar_blue) & (~old_shirt_white)
+    out_arr[sweat_zones | old_head] = 0
+
+    body_clean = Image.fromarray(out_arr, mode="RGBA")
+
+    # 3. Scale normal head to match door Bob's exact head proportions (target width ~265px, height ~325px)
+    scale = 268.0 / head_im.width
+    nhw = int(round(head_im.width * scale))
+    nhh = int(round(head_im.height * scale))
+    head_scaled = head_im.resize((nhw, nhh), Image.Resampling.LANCZOS)
+
+    # Center head cleanly above collar center (x=378, chin bottom resting at y=346 right inside the V-neck!)
+    px = int(round(378 - nhw * 0.50))
+    py = int(round(346 - nhh))
+
+    # Paste normal head ON TOP of neck/collar seam cleanly
+    result = body_clean.copy()
+    result.alpha_composite(head_scaled, (px, py))
+    return result
+
+
 def build_door_idle_and_knock_frames():
     """Create 100% door-free Bob Idle + 4-frame dynamic Door Knock cycle from extracted HD Bob."""
     from scipy import ndimage
 
-    print("Building door-free Bob Idle & 4-frame Door Knock Cycle...")
+    print("Building door-free Bob Idle & 4-frame Door Knock Cycle (normal face)...")
     clean_bob = extract_door_free_bob()
+    clean_bob = swap_normal_head_onto_door_bob(clean_bob)
     clean_bob.save(os.path.join(RAW_DIR, "bob_door_free_clean.png"))
 
     W, H = clean_bob.size
@@ -468,11 +538,283 @@ def process_knock_sheet():
         build_door_idle_and_knock_frames()
 
 
+def unmirror_number_seven(flipped_img: Image.Image, search_box=None) -> Image.Image:
+    """Find the mirrored blue '7' on Bob's white belly and flip just that patch back horizontally."""
+    from scipy import ndimage
+
+    arr = np.array(flipped_img.convert("RGBA"))
+    h, w, _ = arr.shape
+    r = arr[:, :, 0].astype(np.int16)
+    g = arr[:, :, 1].astype(np.int16)
+    b = arr[:, :, 2].astype(np.int16)
+    a = arr[:, :, 3]
+
+    if search_box is None:
+        x0, y0, x1, y1 = int(w * 0.25), int(h * 0.42), int(w * 0.75), int(h * 0.68)
+    else:
+        x0, y0, x1, y1 = search_box
+
+    sub_blue = (a[y0:y1, x0:x1] > 20) & (b[y0:y1, x0:x1] > r[y0:y1, x0:x1] + 45) & (r[y0:y1, x0:x1] < 95)
+    lbl, n = ndimage.label(sub_blue)
+    best_bb = None
+    best_area = 0
+    for cid in range(1, n + 1):
+        ys, xs = np.where(lbl == cid)
+        area = len(xs)
+        if area < 40:
+            continue
+        bw = xs.max() - xs.min()
+        bh = ys.max() - ys.min()
+        # The '7' is taller than wide (not the wide horizontal chest stripe!)
+        if bh >= bw * 0.9 and area > best_area:
+            best_area = area
+            best_bb = (x0 + int(xs.min()), y0 + int(ys.min()), x0 + int(xs.max()) + 1, y0 + int(ys.max()) + 1)
+
+    if best_bb is None:
+        return flipped_img
+
+    # Expand slightly to include the dark outline around '7'
+    pad = max(4, int((best_bb[3] - best_bb[1]) * 0.08))
+    px0 = max(0, best_bb[0] - pad)
+    py0 = max(0, best_bb[1] - pad)
+    px1 = min(w, best_bb[2] + pad)
+    py1 = min(h, best_bb[3] + pad)
+
+    out = flipped_img.copy()
+    patch = out.crop((px0, py0, px1, py1)).transpose(Image.FLIP_LEFT_RIGHT)
+    out.paste(patch, (px0, py0))
+    return out
+
+
+def apply_intense_expression(im: Image.Image, mouth_box) -> Image.Image:
+    """Copy authentic hand-drawn gritted-teeth expression from bob_door_free_clean.png."""
+    src_path = os.path.join(RAW_DIR, "bob_door_free_clean.png")
+    out = im.copy()
+    d = ImageDraw.Draw(out)
+    mx0, my0, mx1, my1 = mouth_box
+    mw, mh = mx1 - mx0, my1 - my0
+    # Paint warm skin cover over old calm smile line
+    d.ellipse([mx0 - 5, my0 - 4, mx1 + 5, my1 + 4], fill=(236, 183, 144, 255))
+    if os.path.exists(src_path):
+        # Extract Bob's authentic comic gritted teeth mouth from bob_door_free_clean (x=348..444, y=246..292)
+        src = Image.open(src_path).convert("RGBA")
+        mouth_crop = src.crop((346, 244, 446, 294)).transpose(Image.FLIP_LEFT_RIGHT)
+        mouth_resized = mouth_crop.resize((mw, mh), Image.Resampling.LANCZOS)
+        # Soft elliptical mask so skin tone blends seamlessly with zero seam!
+        mask = Image.new("L", (mw, mh), 0)
+        md = ImageDraw.Draw(mask)
+        md.ellipse([2, 2, mw - 2, mh - 2], fill=255)
+        out.paste(mouth_resized, (mx0, my0), mask)
+    else:
+        d.rounded_rectangle([mx0, my0, mx1, my1], radius=max(4, mh // 3), fill=(252, 252, 252, 255), outline=(20, 12, 6, 255), width=3)
+    return out
+
+
+def build_smash_and_dive_animations():
+    """Build 3-frame Bob Smash animation (normal canonical face + un-mirrored '7') & polished Window Dive."""
+    print("Building 3-frame Bob Smash & Window Dive sprites (normal face + un-mirrored '7')...")
+    shotgun_raw = Image.open(os.path.join(RAW_DIR, "bob_shotgun_raw.png")).convert("RGBA")
+
+    # Mirror shotgun Bob to face left toward the window, un-mirror the '7', keep Bob's NORMAL canonical face!
+    smash_base = shotgun_raw.transpose(Image.FLIP_LEFT_RIGHT)
+    smash_base = unmirror_number_seven(smash_base)
+
+    def fit_smash(im, rot_deg, dx_frac, dy_frac, add_arcs=False, tw=380, th=480):
+        rot = im.rotate(rot_deg, expand=True, resample=Image.Resampling.BICUBIC)
+        bb = rot.getbbox()
+        if bb:
+            rot = rot.crop(bb)
+        scale = min((tw - 36) / rot.width, (th - 28) / rot.height)
+        nw, nh = int(rot.width * scale), int(rot.height * scale)
+        scaled = rot.resize((nw, nh), Image.Resampling.LANCZOS)
+        canvas = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
+        px = (tw - nw) // 2 + int(dx_frac * tw)
+        py = th - nh - 12 + int(dy_frac * th)
+        px = max(2, min(tw - nw - 2, px))
+        py = max(2, min(th - nh - 2, py))
+        canvas.paste(scaled, (px, py), scaled)
+        if add_arcs:
+            sd = ImageDraw.Draw(canvas)
+            sd.arc([12, 75, 165, 225], 125, 245, fill=(255, 232, 120, 225), width=6)
+            sd.arc([4, 58, 182, 245], 132, 238, fill=(255, 255, 255, 190), width=3)
+        return canvas
+
+    # 3-frame Smash cycle: 01 Wind-up (lean right) -> 02 Impact (lunge left + comic arcs) -> 03 Follow-through
+    smash_frames = [
+        ("c6_bob_smash_01", fit_smash(smash_base, rot_deg=-9,  dx_frac=0.04,  dy_frac=-0.01, add_arcs=False)),
+        ("c6_bob_smash_02", fit_smash(smash_base, rot_deg=11,  dx_frac=-0.05, dy_frac=0.00,  add_arcs=True)),
+        ("c6_bob_smash_03", fit_smash(smash_base, rot_deg=15,  dx_frac=-0.03, dy_frac=0.01,  add_arcs=False)),
+    ]
+    for name, fr in smash_frames:
+        fr.save(os.path.join(OUT_DIR, f"{name}.png"))
+        print(f"  -> {name}.png (380x480)")
+    smash_frames[1][1].save(os.path.join(OUT_DIR, "c6_bob_smash.png"))
+
+    # Polished Horizontal Window Dive (from c6_bob_run_01 normal focused face, un-mirrored '7'!)
+    run1_path = os.path.join(OUT_DIR, "c6_bob_run_01.png")
+    dive_src = Image.open(run1_path).convert("RGBA") if os.path.exists(run1_path) else Image.open(os.path.join(RAW_DIR, "bob_run_raw.png")).convert("RGBA")
+    dive_flipped = dive_src.transpose(Image.FLIP_LEFT_RIGHT)
+    dive_flipped = unmirror_number_seven(dive_flipped)
+    # Positive CCW rotation in PIL tilts Bob HEADFIRST forward-left into the broken window!
+    dive_rot = dive_flipped.rotate(38, expand=True, resample=Image.Resampling.BICUBIC)
+    bb = dive_rot.getbbox()
+    if bb:
+        dive_rot = dive_rot.crop(bb)
+    tw, th = 440, 320
+    scale = min((tw - 50) / dive_rot.width, (th - 16) / dive_rot.height)
+    nw, nh = int(dive_rot.width * scale), int(dive_rot.height * scale)
+    scaled = dive_rot.resize((nw, nh), Image.Resampling.LANCZOS)
+    dive_canvas = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
+    px = (tw - nw) // 2 - 14
+    py = (th - nh) // 2
+    dive_canvas.paste(scaled, (px, py), scaled)
+    # Crisp dynamic horizontal speed lines trailing behind Bob's sneakers
+    dd = ImageDraw.Draw(dive_canvas)
+    for ly, lx0, lx1, alpha in [(85, 330, 428, 195), (150, 345, 434, 220), (215, 325, 420, 175)]:
+        dd.line([(lx0, ly), (lx1, ly + 10)], fill=(230, 245, 255, alpha), width=4)
+    dive_canvas.save(os.path.join(OUT_DIR, "c6_bob_dive.png"))
+    print("  -> c6_bob_dive.png (440x320, un-mirrored '7' + headfirst window dive)")
+
+    # Save preview contact sheet for Smash + Dive
+    sheet = Image.new("RGBA", (380 * 3 + 440, 480), (24, 30, 44, 255))
+    for i, (_, fr) in enumerate(smash_frames):
+        sheet.alpha_composite(fr, (i * 380, 0))
+    sheet.alpha_composite(dive_canvas, (380 * 3, 80))
+    sheet.save(os.path.join(TOOLS_DIR, "preview_c6_smash_dive.png"))
+    print("Saved contact sheet: tools/preview_c6_smash_dive.png")
+
+
+def build_burger_horde_and_splat():
+    """Build 4-frame animated Burger Horde run cycle + wall-impact c6_burger_splat.png."""
+    from PIL import ImageEnhance
+
+    print("Building 4-frame Burger Horde Run Cycle & Wall Splat...")
+    intro_burger_path = os.path.join(ROOT_DIR, "assets", "intro", "intro_burger.png")
+    head_orig = Image.open(intro_burger_path).convert("RGBA")
+    head = head_orig.crop(head_orig.getbbox())
+    hw, hh = head.size
+
+    def make_running_burger(scale, leg_angle_l, leg_angle_r, brightness=1.0, squish_x=1.0, squish_y=1.0):
+        bw = int(hw * scale * squish_x)
+        bh = int(hh * scale * squish_y)
+        b_scaled = head.resize((bw, bh), Image.Resampling.LANCZOS)
+        if brightness != 1.0:
+            b_scaled = ImageEnhance.Brightness(b_scaled).enhance(brightness)
+
+        tot_h = int(bh * 1.55)
+        b_img = Image.new("RGBA", (bw + 80, tot_h), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(b_img)
+
+        cx = (bw + 80) // 2
+        hip_y = int(bh * 0.86)
+        thigh_w = max(10, int(22 * scale))
+        calf_w = max(8, int(18 * scale))
+
+        lx1, ly1 = cx - int(bw * 0.18), hip_y
+        lx2 = lx1 + int(np.cos(np.radians(leg_angle_l)) * (bh * 0.48))
+        ly2 = ly1 + int(np.sin(np.radians(leg_angle_l)) * (bh * 0.48))
+        fx1 = lx2 + int(np.cos(np.radians(leg_angle_l + 35)) * (bh * 0.22))
+        fy1 = ly2 + int(np.sin(np.radians(leg_angle_l + 35)) * (bh * 0.16))
+
+        rx1, ry1 = cx + int(bw * 0.18), hip_y
+        rx2 = rx1 + int(np.cos(np.radians(leg_angle_r)) * (bh * 0.48))
+        ry2 = ry1 + int(np.sin(np.radians(leg_angle_r)) * (bh * 0.48))
+        fx2 = rx2 + int(np.cos(np.radians(leg_angle_r + 35)) * (bh * 0.22))
+        fy2 = ry2 + int(np.sin(np.radians(leg_angle_r + 35)) * (bh * 0.16))
+
+        draw.ellipse([cx - int(bw * 0.45), tot_h - 18, cx + int(bw * 0.45), tot_h - 2], fill=(10, 14, 22, 115))
+        for p0, p1, w_in, col_in in [
+            ((lx1, ly1), (lx2, ly2), thigh_w, (32, 38, 52, 255)),
+            ((lx2, ly2), (fx1, fy1), calf_w,  (40, 48, 64, 255)),
+            ((rx1, ry1), (rx2, ry2), thigh_w, (32, 38, 52, 255)),
+            ((rx2, ry2), (fx2, fy2), calf_w,  (40, 48, 64, 255)),
+        ]:
+            draw.line([p0, p1], fill=(15, 18, 24, 255), width=w_in + 4)
+            draw.line([p0, p1], fill=col_in, width=w_in)
+
+        def draw_sneaker(kx, ky, toe_x, toe_y):
+            foot_len = max(20, int(42 * scale))
+            foot_h = max(10, int(20 * scale))
+            sx0, sx1 = min(kx, toe_x) - foot_len // 2, max(kx, toe_x) + foot_len // 2
+            sy0, sy1 = min(ky, toe_y) - foot_h // 2, max(ky, toe_y) + foot_h // 2
+            draw.ellipse([sx0, sy0, sx1, sy1], fill=(245, 245, 245, 255), outline=(15, 18, 24, 255), width=2)
+            mid_y = (sy0 + sy1) // 2
+            draw.line([(sx0 + 4, mid_y), (sx1 - 4, mid_y)], fill=(225, 42, 38, 255), width=max(2, int(4 * scale)))
+
+        draw_sneaker(lx2, ly2, fx1, fy1)
+        draw_sneaker(rx2, ry2, fx2, fy2)
+        b_img.paste(b_scaled, (40, 0), b_scaled)
+        return b_img
+
+    # 4-frame staggered galloping stride cycle for all 3 chasing monster burgers
+    stride_phases = [
+        # (b1_l, b1_r, b1_dy), (b2_l, b2_r, b2_dy), (b3_l, b3_r, b3_dy)
+        ((58, 128, 16), (118, 64, 28),  (55, 134, 12)),
+        ((92, 96,  24), (88,  98, 20),  (95, 92,  22)),
+        ((128, 58, 14), (62, 122, 30),  (132, 56, 10)),
+        ((96, 88,  22), (96,  86, 22),  (90, 96,  20)),
+    ]
+
+    horde_frames = []
+    for idx, (p1, p2, p3) in enumerate(stride_phases, start=1):
+        canvas = Image.new("RGBA", (440, 300), (0, 0, 0, 0))
+        b1 = make_running_burger(0.34, p1[0], p1[1], 0.75)
+        canvas.alpha_composite(b1, (230, p1[2]))
+        b2 = make_running_burger(0.38, p2[0], p2[1], 0.88)
+        canvas.alpha_composite(b2, (120, p2[2]))
+        b3 = make_running_burger(0.46, p3[0], p3[1], 1.00)
+        canvas.alpha_composite(b3, (0, p3[2]))
+        name = f"c6_burger_horde_0{idx}"
+        canvas.save(os.path.join(OUT_DIR, f"{name}.png"))
+        horde_frames.append(canvas)
+        print(f"  -> {name}.png (440x300)")
+
+    horde_frames[0].save(os.path.join(OUT_DIR, "c6_burger_horde.png"))
+
+    # Wall-impact SPLAT frame: burgers compressed horizontally into the brick facade with ketchup & mustard splash!
+    splat = Image.new("RGBA", (440, 300), (0, 0, 0, 0))
+    sd = ImageDraw.Draw(splat)
+    # Ketchup & mustard comic splatter burst on right side (impact wall)
+    for sx, sy, sr, col in [
+        (375, 95, 28, (220, 35, 30, 235)),
+        (395, 145, 22, (245, 195, 30, 235)),
+        (360, 175, 25, (210, 30, 25, 230)),
+        (410, 70, 14, (245, 195, 30, 220)),
+        (415, 195, 15, (220, 35, 30, 220)),
+        (345, 55, 16, (220, 35, 30, 215)),
+        (405, 118, 12, (255, 235, 120, 230)),
+    ]:
+        sd.ellipse([sx - sr, sy - sr, sx + sr, sy + sr], fill=col, outline=(20, 12, 6, 220), width=2)
+    # Squished burgers slammed into each other against the wall
+    s1 = make_running_burger(0.35, 130, 50, 0.80, squish_x=0.72, squish_y=1.18)
+    splat.alpha_composite(s1, (245, 10))
+    s2 = make_running_burger(0.39, 138, 45, 0.90, squish_x=0.75, squish_y=1.16)
+    splat.alpha_composite(s2, (145, 18))
+    s3 = make_running_burger(0.46, 142, 42, 1.00, squish_x=0.78, squish_y=1.14)
+    splat.alpha_composite(s3, (35, 12))
+    # Comic impact stars at collision edge
+    for cx, cy in [(385, 85), (395, 165)]:
+        sd.polygon([(cx, cy - 18), (cx + 6, cy - 6), (cx + 18, cy), (cx + 6, cy + 6),
+                    (cx, cy + 18), (cx - 6, cy + 6), (cx - 18, cy), (cx - 6, cy - 6)],
+                   fill=(255, 245, 160, 255), outline=(20, 12, 6, 255))
+    splat.save(os.path.join(OUT_DIR, "c6_burger_splat.png"))
+    print("  -> c6_burger_splat.png (440x300)")
+
+    # Save burger preview sheet (4 run + 1 splat)
+    bsheet = Image.new("RGBA", (440 * 5, 300), (24, 30, 44, 255))
+    for i, fr in enumerate(horde_frames + [splat]):
+        bsheet.alpha_composite(fr, (i * 440, 0))
+    bsheet.save(os.path.join(TOOLS_DIR, "preview_c6_burgers.png"))
+    print("Saved contact sheet: tools/preview_c6_burgers.png")
+
+
 def main():
-    print("=== Building Cutscene 6 Realistic Bob Animations ===")
+    print("=== Building Cutscene 6 Realistic Bob & Horde Animations ===")
     build_knock_fx()
     process_run_sheet()
     process_knock_sheet()
+    build_smash_and_dive_animations()
+    build_burger_horde_and_splat()
     print("=== Done! ===")
 
 

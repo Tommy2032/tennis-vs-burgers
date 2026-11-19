@@ -1,13 +1,13 @@
 -- main/cutscenes/cutscene_bakery/cutscene_bakery.gui_script
--- Cutscene 6: "The Bakery Sanctuary: Window Dive"
+-- Cutscene 6: "The Bakery Sanctuary: Window Dive" (Silent Action Edition)
 -- Screenplay:
--- 1. Desperate street sprint under night rain as burger horde closes in.
--- 2. Bob reaches bakery door -> Door outlines/highlights -> Player taps door.
--- 3. Door is locked from inside -> Bob frantically rattles handle -> Panic dialogue.
+-- 1. Desperate street sprint under night rain as animated burger horde closes in.
+-- 2. Bob arrives at bakery doorstep -> Door outlines/highlights -> Player taps door.
+-- 3. Bob pounds 3 times directly on the background door (knock FX + door shudder + SFX) -> Locked!
 -- 4. Arched bakery showcase window outlines/highlights -> Player taps window.
--- 5. Bob swings heavy shotgun buttstock -> Glass explodes with burst FX & screen shake.
--- 6. Window Dive: Bob leaps horizontally through broken window into bakery; horde crashes into facade.
--- 7. Warm bakery interior sanctuary -> Bread & pure yeast lore -> "В ГЛАВНОЕ МЕНЮ" button.
+-- 5. Bob swings shotgun buttstock (3-frame smash anim) -> Glass explodes with burst FX & screen shake.
+-- 6. Window Dive: Bob leaps headfirst through broken window behind facade into bakery; horde splats into wall.
+-- 7. Warm bakery interior sanctuary -> Silent breathing & hearth glow -> Fade to black -> "В ГЛАВНОЕ МЕНЮ" button.
 
 local cfg = require "main.cutscenes.cutscene_bakery.cutscene_bakery_config"
 local L = require "main.localization"
@@ -80,51 +80,17 @@ local function play_sound(name, gain)
     pcall(sound.play, "sfx#snd_" .. name, { gain = gain or 1.0 })
 end
 
+local function stop_sound(name)
+    pcall(sound.stop, "sfx#snd_" .. name)
+end
+
 local function stop_all_sounds()
     for _, name in ipairs({
-        "bell", "shotgun", "burger_hit", "door_slam", "bolt_clack",
-        "door_thumps", "breath", "ambient", "blip", "projector",
+        "rain", "burger_hit", "burger_lunge", "breath", "ambient", "projector",
         "door_rattle", "door_knock", "glass_shatter", "dive_whoosh", "body_fall"
     }) do
         pcall(sound.stop, "sfx#snd_" .. name)
     end
-end
-
--- ── UTF-8 Typewriter Helpers ──────────────────────────────────────────────────
-local function utf8_take(s, n)
-    if not s or n <= 0 then return "" end
-    local i, count = 1, 0
-    while i <= #s do
-        count = count + 1
-        local byte = string.byte(s, i)
-        local step = byte >= 240 and 4 or byte >= 224 and 3 or byte >= 192 and 2 or 1
-        i = i + step
-        if count == n then return string.sub(s, 1, i - 1) end
-    end
-    return s
-end
-
-local function utf8_char_at(s, n)
-    if not s or n <= 0 then return "" end
-    local i, count = 1, 0
-    while i <= #s do
-        count = count + 1
-        local byte = string.byte(s, i)
-        local step = byte >= 240 and 4 or byte >= 224 and 3 or byte >= 192 and 2 or 1
-        if count == n then return string.sub(s, 1, i + step - 1) end
-        i = i + step
-    end
-    return ""
-end
-
-local function utf8_len(s)
-    local i, count = 1, 0
-    while s and i <= #s do
-        count = count + 1
-        local byte = string.byte(s, i)
-        i = i + (byte >= 240 and 4 or byte >= 224 and 3 or byte >= 192 and 2 or 1)
-    end
-    return count
 end
 
 local function get_localized_line(key)
@@ -133,7 +99,7 @@ local function get_localized_line(key)
 end
 
 -- ── Safe GUI Node Factory ─────────────────────────────────────────────────────
-local function make_box(self, parent, pos, size, texture, flipbook, z)
+local function make_box(self, parent, pos, size, texture, flipbook)
     local node = gui.new_box_node(v3(pos[1], pos[2], 0), v3(size[1], size[2], 0))
     gui.set_parent(node, parent, false)
     if texture then
@@ -148,49 +114,6 @@ local function make_box(self, parent, pos, size, texture, flipbook, z)
     return node
 end
 
--- ── Typewriter with Instant Tap-to-Complete ───────────────────────────────────
-local function type_dialogue(self, cs, text, speed, auto_wait)
-    self.is_typing = true
-    self.skip_typing = false
-    self.waiting_advance = false
-    gui.set_enabled(self.dialogue_root, true)
-    gui.set_visible(self.dialogue_root, true)
-    gui.set_text(self.dialogue_text, "")
-    gui.set_visible(self.arrow, false)
-
-    local total, current = utf8_len(text), 0
-    while current < total do
-        if self.skip_typing then
-            current = total
-            gui.set_text(self.dialogue_text, text)
-            break
-        end
-        local ch = utf8_char_at(text, current + 1)
-        local delay = speed
-        if ch == "," or ch == ";" or ch == ":" then delay = delay + 0.10 end
-        if ch == "." or ch == "!" or ch == "?" then delay = delay + 0.18 end
-        if ch == " " then delay = delay * 0.5 end
-        current = current + 1
-        gui.set_text(self.dialogue_text, utf8_take(text, current))
-        if ch ~= " " and current % 2 == 0 then play_sound("blip", 0.22) end
-        cs:wait(delay)
-    end
-
-    self.is_typing = false
-    self.skip_typing = false
-    self.waiting_advance = true
-    gui.set_visible(self.arrow, true)
-
-    local rest = auto_wait or 2.5
-    while rest > 0 and not self.advanced do
-        cs:wait(0.05)
-        rest = rest - 0.05
-    end
-    self.waiting_advance = false
-    self.advanced = false
-    gui.set_visible(self.arrow, false)
-end
-
 local function trigger_shake(self, duration, amount)
     self.shake_t = duration
     self.shake_d = duration
@@ -198,7 +121,6 @@ local function trigger_shake(self, duration, amount)
 end
 
 -- ── Interactive Tap Target Helper ─────────────────────────────────────────────
--- Waits for player tap on a highlighted object (door or window) with timeout fail-safe.
 local function wait_interactive_target(self, cs, target_name, timeout)
     self.waiting_target = target_name
     self.target_tapped = false
@@ -218,14 +140,26 @@ local function set_phase(self, phase)
     self.phase = phase
     self.phase_t = 0
     local is_ext = (phase ~= "int_sanctuary")
+    local show_horde = (phase == "ext_smash" or phase == "ext_dive")
 
     gui.set_visible(self.ext_facade, is_ext)
     gui.set_visible(self.window_interior, is_ext)
     gui.set_visible(self.door_ext, is_ext)
-    gui.set_visible(self.burger_horde, is_ext)
+    gui.set_visible(self.burger_horde, show_horde)
+    gui.set_visible(self.lantern_glow, is_ext)
     gui.set_visible(self.int_bg, not is_ext)
+    gui.set_visible(self.hearth_glow, not is_ext)
+
+    for _, drop in ipairs(self.rain_drops or {}) do
+        gui.set_visible(drop.node, is_ext)
+    end
+
+    for _, mote in ipairs(self.motes or {}) do
+        gui.set_visible(mote.node, not is_ext)
+    end
 
     if not is_ext then
+        self.horde_active = false
         gui.set_visible(self.window_intact, false)
         gui.set_visible(self.window_shattered, false)
         gui.set_visible(self.door_highlight, false)
@@ -234,15 +168,19 @@ local function set_phase(self, phase)
         gui.set_visible(self.knock_fx, false)
     end
 
-    for _, mote in ipairs(self.motes or {}) do
-        gui.set_visible(mote.node, not is_ext)
+    gui.set_scale(self.bob, v3(1, 1, 1))
+    gui.set_rotation(self.bob, v3(0, 0, 0))
+    gui.set_color(self.bob, v4(1, 1, 1, 1))
+
+    -- Restore Bob in front of exterior/interior layers unless mid-dive inside the window cutout
+    if self.bob_inside_window and phase ~= "ext_dive" then
+        pcall(gui.move_above, self.bob, self.burger_horde)
+        self.bob_inside_window = false
     end
 
-    gui.set_scale(self.bob, v3(1, 1, 1))
-    gui.set_scale(self.burger_horde, v3(1, 1, 1))
-    gui.set_rotation(self.bob, v3(0, 0, 0))
-
     if phase == "ext_run" then
+        self.horde_active = false
+        self.horde_splatted = false
         gui.set_visible(self.window_intact, true)
         gui.set_visible(self.window_shattered, false)
         gui.set_visible(self.door_highlight, false)
@@ -251,9 +189,8 @@ local function set_phase(self, phase)
         gui.set_visible(self.knock_fx, false)
         gui.set_position(self.door_ext, v3(180, 20, 0))
         gui.play_flipbook(self.bob, "c6_bob_run_anim")
-        gui.play_flipbook(self.burger_horde, "c6_burger_horde")
         gui.set_size(self.bob, v3(340, 480, 0))
-        gui.set_size(self.burger_horde, v3(440, 300, 0))
+        gui.set_position(self.bob, v3(-520, -95, 0))
     elseif phase == "ext_door_highlight" then
         gui.set_visible(self.knock_fx, false)
         gui.set_position(self.door_ext, v3(180, 20, 0))
@@ -269,12 +206,24 @@ local function set_phase(self, phase)
         gui.set_size(self.bob, v3(340, 480, 0))
     elseif phase == "ext_smash" then
         gui.set_visible(self.knock_fx, false)
-        gui.play_flipbook(self.bob, "c6_bob_smash")
+        gui.play_flipbook(self.bob, "c6_bob_smash_anim")
         gui.set_size(self.bob, v3(380, 480, 0))
+        -- Burgers appear RIGHT NOW (the instant player taps the window!) from off-screen left!
+        self.horde_active = true
+        self.horde_charge_t = 0
+        self.horde_splatted = false
+        gui.set_visible(self.burger_horde, true)
+        gui.play_flipbook(self.burger_horde, "c6_burger_horde_anim")
+        gui.set_size(self.burger_horde, v3(440, 300, 0))
+        gui.set_position(self.burger_horde, v3(-580, -225, 0))
+        gui.set_scale(self.burger_horde, v3(0.84, 0.84, 1))
+        gui.set_rotation(self.burger_horde, v3(0, 0, -5))
     elseif phase == "ext_dive" then
+        self.bob_inside_window = false
         gui.play_flipbook(self.bob, "c6_bob_dive")
         gui.set_size(self.bob, v3(440, 320, 0))
     elseif phase == "int_sanctuary" then
+        pcall(gui.move_above, self.bob, self.int_bg)
         gui.play_flipbook(self.bob, "c6_bob_relief")
         gui.set_size(self.bob, v3(340, 480, 0))
     end
@@ -285,80 +234,114 @@ local function update_scene(self, dt)
     self.phase_t = self.phase_t + dt
     local t = self.phase_t
 
+    -- Exterior atmospheric animations: falling diagonal night rain + warm brass lantern flicker
+    if self.phase ~= "int_sanctuary" then
+        for _, drop in ipairs(self.rain_drops or {}) do
+            drop.y = drop.y - drop.speed * dt
+            drop.x = drop.x - drop.speed * 0.26 * dt
+            if drop.y < -680 or drop.x < -420 then
+                drop.y = 680 + (drop.seed % 140)
+                drop.x = ((drop.x + 760) % 860) - 360
+            end
+            gui.set_position(drop.node, v3(drop.x, drop.y, 0))
+        end
+        local lantern_a = 0.18 + 0.05 * math.sin(self.time * 7.5) + 0.03 * math.cos(self.time * 13.0)
+        gui.set_color(self.lantern_glow, v4(1.0, 0.76, 0.25, lantern_a))
+    end
+
+    -- Continuous, realistic accelerating burger horde gallop from off-screen left into the brick wall
+    -- Starts the instant player taps the glass (ext_smash) and flows seamlessly across ext_dive!
+    if self.horde_active and (self.phase == "ext_smash" or self.phase == "ext_dive") then
+        self.horde_charge_t = self.horde_charge_t + dt
+        local charge_total = T.smash_swing_dur + T.glass_burst_dur + 0.42
+        local cu = math.min(1, self.horde_charge_t / math.max(0.1, charge_total))
+        if not self.horde_splatted then
+            local ease_in = cu * (0.65 + 0.35 * cu)
+            local hx = -580 + (35 - (-580)) * ease_in
+            local hy = -225 + (-148 - (-225)) * ease_in + math.abs(math.sin(self.horde_charge_t * 18)) * 8
+            local hscale = 0.84 + 0.18 * ease_in
+            local hrot = -5 + 2 * math.sin(self.horde_charge_t * 18)
+            gui.set_position(self.burger_horde, v3(hx, hy, 0))
+            gui.set_scale(self.burger_horde, v3(hscale, hscale, 1))
+            gui.set_rotation(self.burger_horde, v3(0, 0, hrot))
+        else
+            local st = math.max(0, self.horde_charge_t - charge_total)
+            local rebound = 16 * math.min(1, st / 0.25)
+            gui.set_position(self.burger_horde, v3(35 - rebound, -148, 0))
+            gui.set_scale(self.burger_horde, v3(1.02 - 0.04 * math.exp(-st * 12), 1.02 + 0.04 * math.exp(-st * 12), 1))
+            gui.set_rotation(self.burger_horde, v3(0, 0, 0))
+        end
+    end
+
     if self.phase == "ext_run" then
-        -- Smooth athletic sprint from street left right up to the bakery doorstep.
-        -- Vertical stride bounce is baked authentically into the 8-frame c6_bob_run_anim flipbook.
-        local sprint_total = T.fade_in + T.sprint_dur
-        local u = math.min(1, t / math.max(0.1, sprint_total))
-        local ease_u = 1 - (1 - u) * (1 - u) * 0.25
-        local bob_x = -210 + (45 - (-210)) * ease_u
-        local bob_y = -175 + (-75 - (-175)) * ease_u
+        -- Bob enters cleanly from off-screen left (-520, -95) after the storefront fades in,
+        -- sprints steadily along the sidewalk past the window, and brakes onto the doorstep (45, -75).
+        local enter_delay = 0.35
+        local run_dur = math.max(0.1, (T.fade_in + T.sprint_dur) - enter_delay)
+        local u = math.max(0, math.min(1, (t - enter_delay) / run_dur))
+        local ease_u
+        if u < 0.85 then
+            ease_u = (u / 0.85) * 0.92
+        else
+            ease_u = 0.92 + 0.08 * math.sin(((u - 0.85) / 0.15) * math.pi * 0.5)
+        end
+        local bob_x = -520 + (45 - (-520)) * ease_u
+        local bob_y = -95 + (-75 - (-95)) * ease_u
         gui.set_position(self.bob, v3(bob_x, bob_y, 0))
 
-        local horde_u = math.min(1, t / math.max(0.1, sprint_total))
-        local horde_bounce = math.abs(math.sin(t * 16.0)) * 14
-        gui.set_position(self.burger_horde, v3(-330 + 190 * horde_u, -245 + 85 * horde_u + horde_bounce, 0))
-        gui.set_scale(self.burger_horde, v3(1 + 0.03 * math.sin(t * 16.0), 1 - 0.03 * math.sin(t * 16.0), 1))
-
     elseif self.phase == "ext_door_highlight" then
-        -- Bob stands planted on the doorstep right beside the glowing background door
         local breath = math.sin(t * 5.0) * 1.5
         gui.set_position(self.bob, v3(45, -75 + breath, 0))
-        -- Horde twitching ready to pounce
-        gui.set_position(self.burger_horde, v3(-140 + 6 * math.sin(t * 10), -160 + math.abs(math.sin(t * 8)) * 5, 0))
 
     elseif self.phase == "ext_door_rattle" then
-        -- Bob pounds on the background door (c6_bob_knock_anim plays at 10 fps -> impact every 0.40s)
         gui.set_position(self.bob, v3(45, -75, 0))
-        -- Background door shudders sharply right after each fist impact!
         local cycle = (t - 0.10) % 0.40
         local door_shudder = 0
         if t >= 0.10 and cycle < 0.18 then
             door_shudder = 4.5 * math.exp(-cycle * 22) * math.sin(cycle * 90)
         end
         gui.set_position(self.door_ext, v3(180 + door_shudder, 20, 0))
-        -- Horde closing in aggressively
-        local u = math.min(1, t / 1.5)
-        gui.set_position(self.burger_horde, v3(-140 + 45 * u, -160 + 10 * u, 0))
 
     elseif self.phase == "ext_window_highlight" then
-        -- Bob tense beside the locked door, glancing left toward the glowing showcase window
         local breath = math.sin(t * 6.0) * 1.5
         gui.set_position(self.bob, v3(45, -75 + breath, 0))
-        gui.set_position(self.burger_horde, v3(-95 + 5 * math.sin(t * 12), -150, 0))
 
     elseif self.phase == "ext_smash" then
-        -- Bob swings heavy buttstock into window
-        gui.set_position(self.bob, v3(-40, -60, 0))
-        gui.set_position(self.burger_horde, v3(-10, -125, 0))
+        gui.set_position(self.bob, v3(-35, -72, 0))
 
     elseif self.phase == "ext_dive" then
-        -- Horizontal dive arc into the window opening (x: -160, y: 0)
+        -- Headfirst leap into the broken arched window opening at (-160, 0)!
         local u = math.min(1, t / T.dive_dur)
-        local dive_x = -40 + (-160 - (-40)) * u
-        local dive_y = -60 + 80 * math.sin(u * math.pi * 0.9) - 10 * u
-        local dive_rot = -20 - 15 * u
+        local dive_x = -35 + (-195 - (-35)) * u
+        local dive_y = -65 + 95 * math.sin(u * math.pi * 0.85) + 35 * u
+        local dive_rot = 6 + 14 * u
         gui.set_position(self.bob, v3(dive_x, dive_y, 0))
         gui.set_rotation(self.bob, v3(0, 0, dive_rot))
-        -- Slight depth scale as Bob enters the interior
-        local s = 1.0 - 0.15 * u
-        gui.set_scale(self.bob, v3(s, s, 1))
 
-        -- Burger horde lunges forward and slams into the facade / wall
-        local crash_u = math.min(1, t / T.horde_crash_dur)
-        local horde_x = -10 + 60 * math.sin(crash_u * math.pi * 0.5)
-        if crash_u > 0.6 then
-            -- Rebound bounce after slam
-            horde_x = horde_x - 18 * (crash_u - 0.6) / 0.4
+        -- Depth transition: once Bob crosses the windowsill (u >= 0.42), move him BEHIND
+        -- self.ext_facade & self.window_shattered (still in front of self.window_interior!)
+        if u >= 0.42 and not self.bob_inside_window then
+            self.bob_inside_window = true
+            pcall(gui.move_below, self.bob, self.ext_facade)
         end
-        gui.set_position(self.burger_horde, v3(horde_x, -125, 0))
+
+        local s = 1.0 - 0.28 * u
+        gui.set_scale(self.bob, v3(s, s, 1))
+        if u > 0.72 then
+            local fade_a = math.max(0, 1 - (u - 0.72) / 0.28)
+            gui.set_color(self.bob, v4(1, 1, 1, fade_a))
+        end
 
     elseif self.phase == "int_sanctuary" then
-        -- Warm peaceful sanctuary breathing in bakery hearth light
+        -- Calm deep breathing in warm hearth light
         local breath = math.sin(t * 1.8) * 4
         gui.set_position(self.bob, v3(130, -110 + breath, 0))
         gui.set_scale(self.bob, v3(1 + 0.015 * math.sin(t * 1.8), 1 + 0.015 * math.sin(t * 1.8), 1))
         gui.set_rotation(self.bob, v3(0, 0, 0))
+
+        -- Warm firelight hearth pulse
+        local fire_a = 0.14 + 0.06 * math.sin(self.time * 5.2) + 0.03 * math.sin(self.time * 11.7)
+        gui.set_color(self.hearth_glow, v4(1.0, 0.62, 0.18, fire_a))
 
         -- Floating warm flour motes in bakery hearth light
         for i, mote in ipairs(self.motes) do
@@ -370,14 +353,12 @@ local function update_scene(self, dt)
 end
 
 -- ── Completion & Transition Hook ───────────────────────────────────────────────
--- Dedicated transition hook: easily swapped for next level launch in the future.
 local function on_continue(self)
     if self.finished then return end
     self.finished = true
     gui.set_enabled(self.finish_btn, false)
     gui.set_visible(self.finish_btn, false)
 
-    -- Update progression checkpoint
     pcall(function()
         progression.set_cutscene6_done()
         progression.save()
@@ -390,10 +371,10 @@ end
 
 -- ── Cinematic Director ────────────────────────────────────────────────────────
 local function director(cs, self)
-    -- Initial Fade-in from Black with projector hum
     gui.set_color(self.fade_overlay, v4(0, 0, 0, 1))
     gui.set_visible(self.fade_overlay, true)
-    play_sound("projector", 0.28)
+    play_sound("projector", 0.25)
+    play_sound("rain", 0.42)
 
     -- Phase 1: Exterior Desperate Sprint towards the Bakery
     set_phase(self, "ext_run")
@@ -411,7 +392,6 @@ local function director(cs, self)
 
     wait_interactive_target(self, cs, "door", T.door_wait_timeout)
 
-    -- Stop door highlight
     pcall(gui.cancel_animation, self.door_highlight, "color.w")
     gui.set_visible(self.door_highlight, false)
 
@@ -430,7 +410,6 @@ local function director(cs, self)
         end)
     end
 
-    -- Sync 3 knocks with c6_bob_knock_anim (10 fps, impact frame hits at 0.10s, 0.50s, 0.90s)
     cs:wait(0.10)
     trigger_knock_impact()
     cs:wait(0.40)
@@ -449,12 +428,13 @@ local function director(cs, self)
 
     wait_interactive_target(self, cs, "window", T.window_wait_timeout)
 
-    -- Stop window highlight
     pcall(gui.cancel_animation, self.window_highlight, "color.w")
     gui.set_visible(self.window_highlight, false)
 
-    -- Phase 5: Smash window with shotgun buttstock!
+    -- Phase 5: 3-frame Shotgun Buttstock Smash into Showcase Window!
+    -- Burgers burst onto the street from off-screen left at this exact moment!
     set_phase(self, "ext_smash")
+    play_sound("burger_lunge", 0.85)
     cs:wait(T.smash_swing_dur)
 
     -- Glass explodes!
@@ -463,7 +443,6 @@ local function director(cs, self)
     gui.set_visible(self.window_shattered, true)
     trigger_shake(self, 0.48, 18)
 
-    -- Glass burst radial FX
     gui.set_visible(self.glass_burst, true)
     gui.set_scale(self.glass_burst, v3(1.0, 1.0, 1))
     gui.set_color(self.glass_burst, v4(1, 1, 1, 1))
@@ -473,32 +452,35 @@ local function director(cs, self)
     end)
     cs:wait(T.glass_burst_dur)
 
-    -- Phase 6: Horizontal Window Dive!
+    -- Phase 6: Headfirst Window Dive behind facade + Burger Horde Wall Splat!
     set_phase(self, "ext_dive")
     play_sound("dive_whoosh", 1.0)
-    cs:wait(0.35)
+    cs:wait(0.42)
 
-    -- Horde crashes into exterior wall outside
+    -- Horde slams flat against the brick facade!
+    self.horde_splatted = true
+    gui.play_flipbook(self.burger_horde, "c6_burger_splat")
     play_sound("burger_hit", 0.95)
     trigger_shake(self, 0.35, 12)
-    cs:wait(0.2)
+    cs:wait(0.20)
 
     -- Bob lands on wooden floor inside
     play_sound("body_fall", 0.95)
-    cs:wait(0.25)
+    cs:wait(0.24)
 
-    -- Phase 7: Interior Sanctuary Relief (Silent atmospheric breathing & warmth)
+    -- Phase 7: Interior Sanctuary Relief (Warm hearth & quiet safety)
+    stop_sound("rain")
     set_phase(self, "int_sanctuary")
-    play_sound("ambient", 0.50)
+    play_sound("ambient", 0.48)
     play_sound("breath", 0.65)
 
-    -- Ken Burns camera zoom into Bob and oven
     gui.animate(self.cam, "scale", v3(T.cam_zoom_focus, T.cam_zoom_focus, 1), gui.EASING_OUTSINE, 6.0)
     cs:wait(T.sanctuary_hold)
 
-    -- Hide skip button
+    -- Hide skip button before fade out
+    gui.set_enabled(self.skip_btn, false)
     gui.set_visible(self.skip_btn, false)
-    cs:wait(0.3)
+    cs:wait(0.2)
 
     -- Screen smoothly fades to black
     gui.set_visible(self.fade_overlay, true)
@@ -522,7 +504,6 @@ local function director(cs, self)
     gui.animate(self.finish_btn, "color.w", COL.btn_menu_border.w, gui.EASING_OUTQUAD, 0.5)
     gui.animate(self.finish_btn, "scale", v3(1.0, 1.0, 1), gui.EASING_OUTBACK, 0.5)
 
-    -- Subtle pulse on the finish button inviting the player to tap
     gui.animate(self.finish_btn, "scale", v3(1.04, 1.04, 1), gui.EASING_INOUTSINE, 0.8, 0.6, nil, gui.PLAYBACK_LOOP_PINGPONG)
 end
 
@@ -539,10 +520,10 @@ function init(self)
     self.finished = false
     self.waiting_target = nil
     self.target_tapped = false
-    self.waiting_advance = false
-    self.advanced = false
-    self.is_typing = false
-    self.skip_typing = false
+    self.bob_inside_window = false
+    self.horde_active = false
+    self.horde_charge_t = 0
+    self.horde_splatted = false
 
     -- 1. Screen Root Container (Centered 720 x 1280)
     self.root = gui.new_box_node(v3(360, 640, 0), v3(720, 1280, 0))
@@ -550,76 +531,96 @@ function init(self)
     gui.set_color(self.root, v4(0, 0, 0, 0))
     gui.set_visible(self.root, true)
 
-    -- Dark screen background filler for wider/taller viewports
-    self.bg_filler = make_box(self, self.root, { 0, 0 }, { 2400, 2400 }, nil, nil, -20)
+    self.bg_filler = make_box(self, self.root, { 0, 0 }, { 2400, 2400 }, nil, nil)
     gui.set_color(self.bg_filler, v4(0.04, 0.05, 0.08, 1))
 
-    -- Dynamic Camera Node (supports zoom, pan and trauma shake)
-    self.cam = make_box(self, self.root, { 0, 0 }, { 720, 1280 }, nil, nil, 0)
+    self.cam = make_box(self, self.root, { 0, 0 }, { 720, 1280 }, nil, nil)
     gui.set_color(self.cam, v4(0, 0, 0, 0))
 
-    -- 2. Stage Backgrounds
-    -- Interior view behind window opening (x: -160, y: 0)
-    self.window_interior = make_box(self, self.cam, { -160, 0 }, { 280, 430 }, "cutscene_bakery", "c6_window_interior_view", 1)
+    -- 2. Stage Backgrounds (Creation order = render order in Defold GUI)
+    -- Interior view behind window cutout (x: -160, y: 0)
+    self.window_interior = make_box(self, self.cam, { -160, 0 }, { 280, 430 }, "cutscene_bakery", "c6_window_interior_view")
 
-    -- Exterior facade with window cutout (720 x 1280)
-    self.ext_facade = make_box(self, self.cam, { 0, 0 }, { 720, 1280 }, "cutscene_bakery", "c6_ext_facade", 2)
+    -- Exterior facade with transparent arched window cutout (720 x 1280)
+    self.ext_facade = make_box(self, self.cam, { 0, 0 }, { 720, 1280 }, "cutscene_bakery", "c6_ext_facade")
 
     -- Window glass layers (Intact vs Shattered)
-    self.window_intact = make_box(self, self.cam, { -160, 0 }, { 280, 430 }, "cutscene_bakery", "c6_window_intact", 3)
-    self.window_shattered = make_box(self, self.cam, { -160, 0 }, { 280, 430 }, "cutscene_bakery", "c6_window_shattered", 3)
+    self.window_intact = make_box(self, self.cam, { -160, 0 }, { 280, 430 }, "cutscene_bakery", "c6_window_intact")
+    self.window_shattered = make_box(self, self.cam, { -160, 0 }, { 280, 430 }, "cutscene_bakery", "c6_window_shattered")
     gui.set_visible(self.window_shattered, false)
 
     -- Window highlight outline (golden-amber glow pulse)
-    self.window_highlight = make_box(self, self.cam, { -160, 0 }, { 280, 430 }, "cutscene_bakery", "c6_highlight_window", 10)
+    self.window_highlight = make_box(self, self.cam, { -160, 0 }, { 280, 430 }, "cutscene_bakery", "c6_highlight_window")
     gui.set_visible(self.window_highlight, false)
 
     -- Glass burst radial FX (360 x 360)
-    self.glass_burst = make_box(self, self.cam, { -160, 0 }, { 360, 360 }, "cutscene_bakery", "c6_glass_burst_fx", 14)
+    self.glass_burst = make_box(self, self.cam, { -160, 0 }, { 360, 360 }, "cutscene_bakery", "c6_glass_burst_fx")
     gui.set_visible(self.glass_burst, false)
 
     -- Door on the right (260 x 540)
-    self.door_ext = make_box(self, self.cam, { 180, 20 }, { 260, 540 }, "cutscene_bakery", "c6_door_closed", 4)
+    self.door_ext = make_box(self, self.cam, { 180, 20 }, { 260, 540 }, "cutscene_bakery", "c6_door_closed")
 
     -- Door highlight outline (cyan glow pulse)
-    self.door_highlight = make_box(self, self.cam, { 180, 20 }, { 260, 540 }, "cutscene_bakery", "c6_highlight_door", 10)
+    self.door_highlight = make_box(self, self.cam, { 180, 20 }, { 260, 540 }, "cutscene_bakery", "c6_highlight_door")
     gui.set_visible(self.door_highlight, false)
 
+    -- Warm flickering glow halo around exterior brass lantern
+    self.lantern_glow = make_box(self, self.cam, { 340, 120 }, { 140, 180 }, nil, nil)
+    gui.set_color(self.lantern_glow, v4(1.0, 0.76, 0.25, 0.18))
+
     -- Interior Sanctuary background (revealed in Phase 7)
-    self.int_bg = make_box(self, self.cam, { 0, 0 }, { 720, 1280 }, "cutscene_bakery", "c6_int_bg", 2)
+    self.int_bg = make_box(self, self.cam, { 0, 0 }, { 720, 1280 }, "cutscene_bakery", "c6_int_bg")
     gui.set_visible(self.int_bg, false)
 
+    -- Subtle warm hearth firelight pulse inside bakery
+    self.hearth_glow = make_box(self, self.cam, { -10, -100 }, { 340, 340 }, nil, nil)
+    gui.set_color(self.hearth_glow, v4(1.0, 0.62, 0.18, 0.15))
+    gui.set_visible(self.hearth_glow, false)
+
     -- 3. Characters & Action FX
-    self.burger_horde = make_box(self, self.cam, { -330, -245 }, { 440, 300 }, "cutscene_bakery", "c6_burger_horde", 16)
-    self.bob = make_box(self, self.cam, { -210, -175 }, { 340, 480 }, "cutscene_bakery", "c6_bob_run_anim", 18)
+    self.burger_horde = make_box(self, self.cam, { -580, -225 }, { 440, 300 }, "cutscene_bakery", "c6_burger_horde_anim")
+    gui.set_visible(self.burger_horde, false)
+    self.bob = make_box(self, self.cam, { -520, -95 }, { 340, 480 }, "cutscene_bakery", "c6_bob_run_anim")
 
     -- Comic knock impact starburst right on the background door panel where Bob's fist lands
-    self.knock_fx = make_box(self, self.cam, { 195, -60 }, { 130, 130 }, "cutscene_bakery", "c6_knock_fx", 19)
+    self.knock_fx = make_box(self, self.cam, { 195, -60 }, { 130, 130 }, "cutscene_bakery", "c6_knock_fx")
     gui.set_visible(self.knock_fx, false)
 
-    -- 4. Floating Flour Dust Motes in Sanctuary
+    -- 4. Animated Exterior Rain Streaks (18 diagonal translucent drops)
+    self.rain_drops = {}
+    for i = 1, 18 do
+        local rx = ((i * 97) % 780) - 390
+        local ry = ((i * 173) % 1360) - 680
+        local len = 46 + (i % 4) * 16
+        local drop = make_box(self, self.cam, { rx, ry }, { 2.5, len }, nil, nil)
+        gui.set_rotation(drop, v3(0, 0, -14))
+        gui.set_color(drop, v4(0.62, 0.84, 1.0, 0.22 + (i % 3) * 0.08))
+        self.rain_drops[i] = { node = drop, x = rx, y = ry, speed = 820 + (i % 5) * 110, seed = i * 37 }
+    end
+
+    -- 5. Floating Flour Dust Motes in Sanctuary
     self.motes = {}
     for i = 1, 16 do
         local mx = (i * 59) % 580 - 290
         local my = (i * 83) % 460 - 150
-        local mote = make_box(self, self.cam, { mx, my }, { 6, 6 }, nil, nil, 25)
+        local mote = make_box(self, self.cam, { mx, my }, { 6, 6 }, nil, nil)
         gui.set_color(mote, v4(1.0, 0.85, 0.50, 0.40 + (i % 4) * 0.12))
         self.motes[i] = { node = mote, x = mx, y = my, speed = 0.65 + (i % 5) * 0.15 }
         gui.set_visible(mote, false)
     end
 
-    -- 5. Film Flashback Aesthetic Overlays
-    self.film_vignette = make_box(self, self.root, { 0, 0 }, { 720, 1280 }, "cutscene_bakery", "film_vignette", 80)
+    -- 6. Film Flashback Aesthetic Overlays
+    self.film_vignette = make_box(self, self.root, { 0, 0 }, { 720, 1280 }, "cutscene_bakery", "film_vignette")
     gui.set_color(self.film_vignette, v4(1, 1, 1, 0.55))
 
-    self.film_grain = make_box(self, self.root, { 0, 0 }, { 720, 1280 }, "cutscene_bakery", "film_grain", 81)
+    self.film_grain = make_box(self, self.root, { 0, 0 }, { 720, 1280 }, "cutscene_bakery", "film_grain")
     gui.set_color(self.film_grain, v4(1, 1, 1, 0.12))
 
-    self.film_scratches = make_box(self, self.root, { 0, 0 }, { 720, 1280 }, "cutscene_bakery", "film_scratches", 82)
+    self.film_scratches = make_box(self, self.root, { 0, 0 }, { 720, 1280 }, "cutscene_bakery", "film_scratches")
     gui.set_color(self.film_scratches, v4(1, 1, 1, 0.28))
 
-    -- 6. Skip Button (Top Right)
-    self.skip_btn = make_box(self, self.root, { 275, 580 }, { 130, 44 }, nil, nil, 115)
+    -- 7. Skip Button (Top Right)
+    self.skip_btn = make_box(self, self.root, { 275, 580 }, { 130, 44 }, nil, nil)
     gui.set_color(self.skip_btn, v4(0, 0, 0, 0.65))
     self.skip_text = gui.new_text_node(v3(0, 0, 0), L.t("l2cabin_skip") or "SKIP")
     gui.set_parent(self.skip_text, self.skip_btn, false)
@@ -627,17 +628,17 @@ function init(self)
     gui.set_scale(self.skip_text, v3(0.55, 0.55, 1))
     gui.set_color(self.skip_text, v4(0.85, 0.88, 0.95, 0.85))
 
-    -- 7. Black Screen Fade Overlay (covers full viewport including wide margins)
-    self.fade_overlay = make_box(self, self.root, { 0, 0 }, { 2400, 2400 }, nil, nil, 130)
+    -- 8. Black Screen Fade Overlay (covers full viewport including wide margins)
+    self.fade_overlay = make_box(self, self.root, { 0, 0 }, { 2400, 2400 }, nil, nil)
     gui.set_color(self.fade_overlay, v4(0, 0, 0, 1))
 
-    -- 8. Finish Button ("В ГЛАВНОЕ МЕНЮ") - created AFTER fade_overlay so it renders on top
-    self.finish_btn = make_box(self, self.root, { 0, -20 }, { 366, 80 }, nil, nil, 140)
+    -- 9. Finish Button ("В ГЛАВНОЕ МЕНЮ") - created AFTER fade_overlay so it renders on top
+    self.finish_btn = make_box(self, self.root, { 0, -20 }, { 366, 80 }, nil, nil)
     gui.set_color(self.finish_btn, COL.btn_menu_border)
     gui.set_enabled(self.finish_btn, false)
     gui.set_visible(self.finish_btn, false)
 
-    self.finish_btn_fill = make_box(self, self.finish_btn, { 0, 0 }, { 358, 72 }, nil, nil, 1)
+    self.finish_btn_fill = make_box(self, self.finish_btn, { 0, 0 }, { 358, 72 }, nil, nil)
     gui.set_color(self.finish_btn_fill, COL.btn_menu_bg)
 
     self.finish_btn_text = gui.new_text_node(v3(0, 0, 0), get_localized_line("btn_menu"))
@@ -650,6 +651,7 @@ function init(self)
     self.cs = Cutscene.new(function(cs) director(cs, self) end)
     self.cs:on_skip(function()
         stop_all_sounds()
+        gui.set_enabled(self.skip_btn, false)
         gui.set_visible(self.skip_btn, false)
         gui.set_enabled(self.finish_btn, false)
         gui.set_visible(self.finish_btn, false)
@@ -677,18 +679,12 @@ function update(self, dt)
         sy = (math.random() * 2 - 1) * self.shake_a * p
     end
     gui.set_position(self.cam, v3(sx, sy, 0))
-
-    -- Continuation Arrow Bounce
-    if self.arrow and self.waiting_advance then
-        gui.set_position(self.arrow, v3(305, -50 + math.sin(self.time * 8) * 4, 0))
-    end
 end
 
 -- ── Touch & Click Input ───────────────────────────────────────────────────────
 function on_input(self, action_id, action)
     if not self.active or action_id ~= hash("touch") or not action.pressed then return false end
 
-    -- Fast transition if cutscene is finished / fading out
     if self.finished then
         stop_all_sounds()
         msg.post(LOADER, "show_menu")
@@ -696,7 +692,7 @@ function on_input(self, action_id, action)
     end
 
     -- Skip Button
-    if gui.pick_node(self.skip_btn, action.x, action.y) or action.y > 1180 then
+    if gui.is_enabled(self.skip_btn) and (gui.pick_node(self.skip_btn, action.x, action.y) or action.y > 1180) then
         if self.cs and not self.cs.done then
             self.cs:skip()
             return true
@@ -710,24 +706,8 @@ function on_input(self, action_id, action)
     end
 
     -- Interactive Target Tap (Door or Window)
-    if self.waiting_target then
-        if self.waiting_target == "door" then
-            -- Tap on door area or general tap
-            self.target_tapped = true
-            return true
-        elseif self.waiting_target == "window" then
-            -- Tap on window area or general tap
-            self.target_tapped = true
-            return true
-        end
-    end
-
-    -- Subtitles Typewriter Fast-Forward or Advance
-    if self.is_typing then
-        self.skip_typing = true
-        return true
-    elseif self.waiting_advance then
-        self.advanced = true
+    if self.waiting_target == "door" or self.waiting_target == "window" then
+        self.target_tapped = true
         return true
     end
 
