@@ -558,12 +558,15 @@ function init(self)
     self.windowsill = make_box(self.cam, {0, -140}, {720, 240}, "level_bakery", "l5_windowsill_broken")
 
     -- ── Layer 3: Bob Over-the-Shoulder ───────────────────────────────────────────
-    self.bob_container = make_box(self.cam, {0, -400}, {440, 440})
-    self.bob_sprite = make_box(self.bob_container, {0, 0}, {440, 440}, "level_bakery", "l5_bob_aim_center")
+    -- Grounded at exact bottom edge of screen (y = -640) with PIVOT_S for zero seams/cuts
+    self.bob_container = make_box(self.cam, {0, -640}, {520, 520})
+    gui.set_pivot(self.bob_container, gui.PIVOT_S)
+    self.bob_sprite = make_box(self.bob_container, {0, 0}, {520, 520}, "level_bakery", "l5_bob_aim_center")
+    gui.set_pivot(self.bob_sprite, gui.PIVOT_S)
     self.bob_frame = "l5_bob_aim_center"
 
-    -- Muzzle Flash
-    self.muzzle_flash = make_box(self.bob_container, {0, 140}, {220, 220}, "level_bakery", "l5_muzzle_flash")
+    -- Muzzle Flash positioned at tip of shotgun barrels
+    self.muzzle_flash = make_box(self.bob_container, {0, 440}, {220, 220}, "level_bakery", "l5_muzzle_flash")
     gui.set_visible(self.muzzle_flash, false)
 
     -- Defeat Claws & Monster Triumph

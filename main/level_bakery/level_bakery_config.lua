@@ -67,7 +67,7 @@ M.ENEMIES = {
         base_w      = 220,
         base_h      = 220,
         can_be_slowed = true,
-        zigzag_amp  = 45.0,
+        zigzag_amp  = 0, -- Strict straight forward sprint towards player
     },
     pizza = {
         name        = "pizza",
