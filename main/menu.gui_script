@@ -319,7 +319,12 @@ local function handle_button_click(self, button_id)
 
     elseif button_id == "story_button" then
         local cp = progression.get_story_checkpoint()
-        if cp == "level4_flashback" then
+        if cp == "level5_bakery" then
+            game_mode.set(game_mode.LEVEL5_BAKERY, 5)
+            fade_to_loader(self, "show_level5_bakery", {})
+        elseif cp == "cutscene6" then
+            fade_to_loader(self, "show_cutscene6", {})
+        elseif cp == "level4_flashback" then
             game_mode.set(game_mode.LEVEL4, 4)
             fade_to_loader(self, "show_level4", {})
         elseif cp == "cutscene5" then

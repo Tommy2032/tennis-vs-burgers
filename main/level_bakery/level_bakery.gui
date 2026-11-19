@@ -1,0 +1,16 @@
+script: "/main/level_bakery/level_bakery.gui_script"
+fonts {
+  name: "bold"
+  font: "/assets/fonts/bold_hp.font"
+}
+fonts {
+  name: "ui"
+  font: "/assets/fonts/ui_text.font"
+}
+textures {
+  name: "level_bakery"
+  texture: "/main/level_bakery/level_bakery.atlas"
+}
+material: "/builtins/materials/gui.material"
+adjust_reference: ADJUST_REFERENCE_PARENT
+max_nodes: 512

@@ -14,7 +14,8 @@ M.FREE, M.STORY, M.LEVEL1 = "free", "story", "level1"
 M.LEVEL2 = "level2"
 -- "level4" = Level 4: Bob's Flashback (Runner + Shooter)
 M.LEVEL4 = "level4"
-M.LEVEL5 = M.LEVEL4 -- backward compatibility
+M.LEVEL5_BAKERY = "level5_bakery"
+M.LEVEL5 = M.LEVEL5_BAKERY
 
 M.mode = M.FREE
 M.level = 1
@@ -87,8 +88,9 @@ end
 function M.is_story() return M.mode == M.STORY end
 function M.is_level1() return M.mode == M.LEVEL1 end
 function M.is_level2() return M.mode == M.LEVEL2 end
-function M.is_level4() return M.mode == M.LEVEL4 or M.mode == "level5" end
-function M.is_level5() return M.is_level4() end
+function M.is_level4() return M.mode == M.LEVEL4 end
+function M.is_level5() return M.mode == M.LEVEL5_BAKERY or M.mode == "level5" end
+function M.is_level5_bakery() return M.mode == M.LEVEL5_BAKERY end
 
 -- Flat table of numbers for the current mode/level (a new table: call once, in init)
 function M.tuning()

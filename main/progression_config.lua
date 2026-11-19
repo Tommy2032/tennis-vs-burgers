@@ -15,6 +15,7 @@ M.DEFAULTS = {
     cutscene4_done    = false,   -- Cutscene 4: Tea and Bob's story finished
     cutscene5_done    = false,   -- Cutscene 5: Bob's flashback finished
     cutscene6_done    = false,   -- Cutscene 6: Bakery chase finished
+    level5_bakery_done= false,   -- Level 5: Bakery defense finished
     level4_done       = false,   -- Level 4: Bob's memories (flashback runner + shooter) finished
     level5_done       = false,   -- Alias for level4_done
     story_checkpoint  = "level1_escape", -- Current story milestone checkpoint for seamless resume

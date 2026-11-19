@@ -63,16 +63,21 @@ end
 function M.is_cutscene6_done() return get_field("cutscene6_done") end
 function M.set_cutscene6_done()
     set_field("cutscene6_done", true)
+    M.advance_story_checkpoint("level5_bakery")
+end
+function M.is_level5_bakery_done() return get_field("level5_bakery_done") end
+function M.set_level5_bakery_done()
+    set_field("level5_bakery_done", true)
     M.advance_story_checkpoint("completed")
 end
 function M.is_level4_done() return get_field("level4_done") or get_field("level5_done") end
 function M.set_level4_done()
     set_field("level4_done", true)
     set_field("level5_done", true)
-    M.advance_story_checkpoint("completed")
+    M.advance_story_checkpoint("cutscene6")
 end
-function M.is_level5_done() return M.is_level4_done() end
-function M.set_level5_done() M.set_level4_done() end
+function M.is_level5_done() return M.is_level5_bakery_done() end
+function M.set_level5_done() M.set_level5_bakery_done() end
 
 local CHECKPOINT_RANKS = {
     ["level1_escape"]    = 1,
@@ -83,7 +88,8 @@ local CHECKPOINT_RANKS = {
     ["cutscene5"]        = 6,
     ["level4_flashback"] = 7,
     ["cutscene6"]        = 8,
-    ["completed"]        = 8,
+    ["level5_bakery"]    = 9,
+    ["completed"]        = 10,
 }
 
 function M.get_story_checkpoint()

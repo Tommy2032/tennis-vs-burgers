@@ -1,0 +1,839 @@
+-- main/level_bakery/level_bakery.gui_script
+-- Level 5: Bakery Defense ("Оборона пекарни")
+-- 45-Second Gallery Shooter behind the shattered bakery showcase window.
+-- Gameplay:
+--   1. Double-barrel shotgun (max 2 shells). Tap approaching monsters through broken window to shoot.
+--   2. Interactive reload bar at bottom: swipe left-to-right to scrub Bob's reload animation (0..1.0).
+--      Releasing before 100% drops shells and aborts. Hitting 100% locks shells, followed by an automatic
+--      0.7s mechanical snap shut and re-aim.
+--   3. Enemy types: Burger, Fries (fast zigzag), Pizza (2-shot tank, immune to cola slow), Cola (explodes slowing nearby monsters).
+--   4. Instant defeat if any enemy reaches the windowsill breach (y <= -175): monster claws snatch the shotgun,
+--      Bob is thrown back disarmed, and triumphant monster hoists the gun -> Game Over.
+--   5. Survive 45 seconds -> Victory!
+
+local cfg = require "main.level_bakery.level_bakery_config"
+local L = require "main.localization"
+local progression = require "main.progression"
+local game_mode = require "main.game_mode"
+
+local COL = cfg.COLORS
+local GP = cfg.GAMEPLAY
+local LOADER = "controller:/loader#loader"
+
+local function v3(x, y, z) return vmath.vector3(x, y, z or 0) end
+local function v4(r, g, b, a) return vmath.vector4(r, g, b, a or 1) end
+
+-- ── Audio Helpers ─────────────────────────────────────────────────────────────
+local function play_sound(name, gain)
+    pcall(sound.play, "sfx#snd_" .. name, { gain = gain or 1.0 })
+end
+
+local function stop_sound(name)
+    pcall(sound.stop, "sfx#snd_" .. name)
+end
+
+local function stop_all_sounds()
+    for _, name in ipairs({
+        "shotgun", "dry_fire", "shell_pop", "snap_shut", "splat",
+        "cola_burst", "pizza_hit", "fries_hit", "rain", "music",
+        "snatch", "struggle"
+    }) do
+        pcall(sound.stop, "sfx#snd_" .. name)
+    end
+end
+
+local function get_localized_line(key)
+    local lang = (L.get_language and L.get_language()) or "ru"
+    return (cfg.LINES[lang] and cfg.LINES[lang][key]) or cfg.LINES.ru[key] or ""
+end
+
+-- ── Safe GUI Node Helpers ─────────────────────────────────────────────────────
+local function make_box(parent, pos, size, texture, flipbook, color)
+    local n = gui.new_box_node(v3(pos[1], pos[2], pos[3] or 0), v3(size[1], size[2], 0))
+    gui.set_parent(n, parent, false)
+    if texture then
+        gui.set_texture(n, texture)
+        gui.set_color(n, color or v4(1, 1, 1, 1))
+        if flipbook then gui.play_flipbook(n, flipbook) end
+    else
+        gui.set_color(n, color or v4(0, 0, 0, 0))
+    end
+    return n
+end
+
+local function make_text(parent, pos, text, font, size, color, align)
+    local n = gui.new_text_node(v3(pos[1], pos[2], pos[3] or 0), text or "")
+    gui.set_parent(n, parent, false)
+    gui.set_font(n, font or "bold")
+    gui.set_scale(n, v3(size or 1, size or 1, 1))
+    gui.set_color(n, color or COL.white)
+    gui.set_pivot(n, align or gui.PIVOT_CENTER)
+    return n
+end
+
+-- ── Shake & FX Helpers ────────────────────────────────────────────────────────
+local function trigger_shake(self, duration, amount)
+    self.shake_t = duration
+    self.shake_d = duration
+    self.shake_a = amount or 12
+end
+
+local function spawn_floating_text(self, text, x, y, color)
+    local item = self.float_pool[self.float_idx]
+    self.float_idx = (self.float_idx % #self.float_pool) + 1
+    gui.set_visible(item.node, true)
+    gui.set_text(item.node, text)
+    gui.set_color(item.node, color or COL.gold)
+    gui.set_position(item.node, v3(x, y + 20, 0))
+    gui.set_scale(item.node, v3(0.7, 0.7, 1))
+    gui.animate(item.node, "position.y", y + 70, gui.EASING_OUTQUAD, 0.55)
+    gui.animate(item.node, "scale", v3(1.15, 1.15, 1), gui.EASING_OUTBACK, 0.20)
+    gui.animate(item.node, "color.w", 0, gui.EASING_INQUAD, 0.55, 0, function()
+        gui.set_visible(item.node, false)
+    end)
+end
+
+local function spawn_splat(self, flipbook, x, y, scale)
+    local item = self.splat_pool[self.splat_idx]
+    self.splat_idx = (self.splat_idx % #self.splat_pool) + 1
+    gui.set_visible(item.node, true)
+    gui.play_flipbook(item.node, flipbook)
+    gui.set_position(item.node, v3(x, y, 0))
+    gui.set_scale(item.node, v3(scale * 1.05, scale * 1.05, 1))
+    gui.set_color(item.node, v4(1, 1, 1, 1))
+    gui.animate(item.node, "color.w", 0, gui.EASING_INQUAD, 1.2, 0.4, function()
+        gui.set_visible(item.node, false)
+    end)
+end
+
+-- ── Enemy Spawner & Pooling ───────────────────────────────────────────────────
+local function reset_enemy(e)
+    e.active = false
+    e.type = nil
+    e.u = 0
+    e.x = 0
+    e.y = 0
+    e.scale = 1
+    e.hp = 1
+    e.max_hp = 1
+    e.speed_mult = 1.0
+    e.slow_timer = 0
+    e.zigzag = 0
+    gui.set_visible(e.node, false)
+end
+
+local function spawn_enemy(self, wave_item)
+    local def = cfg.ENEMIES[wave_item.type]
+    if not def then return end
+
+    -- Find inactive enemy node from pool
+    local e = nil
+    for _, item in ipairs(self.enemy_pool) do
+        if not item.active then
+            e = item
+            break
+        end
+    end
+    if not e then return end
+
+    e.active = true
+    e.type = wave_item.type
+    e.def = def
+    e.u = 0.0
+    e.spawn_x = wave_item.x or 0
+    e.hp = def.hp or 1
+    e.max_hp = e.hp
+    e.time_to_sill = def.time_to_sill or 3.0
+    e.speed_mult = 1.0
+    e.slow_timer = 0
+    e.zigzag = def.zigzag_amp or 0
+    e.seed = math.random() * 100
+    e.is_explosive = def.is_explosive or false
+    e.can_be_slowed = def.can_be_slowed or false
+
+    gui.set_visible(e.node, true)
+    gui.play_flipbook(e.sprite, def.flipbook)
+    gui.set_size(e.sprite, v3(def.base_w, def.base_h, 0))
+    gui.set_color(e.sprite, v4(1, 1, 1, 1))
+
+    -- Initial position at street horizon
+    e.scale = GP.scale_start
+    e.x = e.spawn_x * 0.55
+    e.y = GP.spawn_y_start
+    gui.set_position(e.node, v3(e.x, e.y, 0))
+    gui.set_scale(e.node, v3(e.scale, e.scale, 1))
+end
+
+-- ── Reload Bar & Scrubbing Logic ──────────────────────────────────────────────
+-- Track bounds: center x = 0, y = -540, width = 420. Slider travels from -160 to +160 (320px).
+local TRACK_X_MIN = -160.0
+local TRACK_X_MAX = 160.0
+local TRACK_RANGE = TRACK_X_MAX - TRACK_X_MIN
+
+local function update_reload_scrub(self, progress)
+    self.reload_progress = math.max(0.0, math.min(1.0, progress))
+    local sx = TRACK_X_MIN + self.reload_progress * TRACK_RANGE
+    gui.set_position(self.reload_slider, v3(sx, 0, 0))
+
+    -- Fill gauge node width
+    local fill_w = math.max(10, self.reload_progress * 380)
+    gui.set_size(self.reload_fill, v3(fill_w, 28, 0))
+    gui.set_position(self.reload_fill, v3(-190 + fill_w * 0.5, 0, 0))
+
+    -- 1:1 Synchronized Shotgun Reload Animation Scrubbing
+    local P = self.reload_progress
+    local current_frame = "l5_bob_reload_01"
+    if P < 0.20 then
+        current_frame = "l5_bob_reload_01"
+    elseif P < 0.40 then
+        current_frame = "l5_bob_reload_02"
+    elseif P < 0.60 then
+        current_frame = "l5_bob_reload_03"
+        if not self.eject_sound_played and P >= 0.45 then
+            self.eject_sound_played = true
+            play_sound("shell_pop", 0.75)
+        end
+    elseif P < 0.80 then
+        current_frame = "l5_bob_reload_04"
+    else
+        current_frame = "l5_bob_reload_05"
+        if not self.insert_sound_played and P >= 0.88 then
+            self.insert_sound_played = true
+            play_sound("shell_pop", 0.95)
+        end
+    end
+
+    if self.bob_frame ~= current_frame then
+        self.bob_frame = current_frame
+        gui.play_flipbook(self.bob_sprite, current_frame)
+    end
+end
+
+local function cancel_reload(self)
+    self.dragging_reload = false
+    self.eject_sound_played = false
+    self.insert_sound_played = false
+
+    -- Smoothly glide slider back to left start
+    gui.animate(self.reload_slider, "position.x", TRACK_X_MIN, gui.EASING_OUTQUAD, 0.22)
+    gui.animate(self.reload_fill, "size.x", 10, gui.EASING_OUTQUAD, 0.22)
+    gui.animate(self.reload_fill, "position.x", -185, gui.EASING_OUTQUAD, 0.22)
+
+    self.reload_progress = 0
+    self.bob_frame = "l5_bob_aim_center"
+    gui.play_flipbook(self.bob_sprite, "l5_bob_aim_center")
+end
+
+local function trigger_reload_snap(self)
+    self.state = "RELOADING_SNAP"
+    self.dragging_reload = false
+    self.snap_t = GP.reload_snap_time
+    self.eject_sound_played = false
+    self.insert_sound_played = false
+
+    -- Shotgun snap shut frame
+    self.bob_frame = "l5_bob_reload_snap"
+    gui.play_flipbook(self.bob_sprite, "l5_bob_reload_snap")
+
+    -- Automatic return animation of the slider bar to left (0.7s)
+    gui.animate(self.reload_slider, "position.x", TRACK_X_MIN, gui.EASING_INOUTQUAD, GP.reload_snap_time)
+    gui.animate(self.reload_fill, "size.x", 380, gui.EASING_OUTQUAD, 0.15, 0, function()
+        gui.animate(self.reload_fill, "size.x", 10, gui.EASING_INOUTQUAD, GP.reload_snap_time - 0.15)
+        gui.animate(self.reload_fill, "position.x", -185, gui.EASING_INOUTQUAD, GP.reload_snap_time - 0.15)
+    end)
+end
+
+-- ── Shooting & Aim Logic ──────────────────────────────────────────────────────
+local function update_shell_hud(self)
+    local a1 = (self.ammo >= 1) and 1.0 or 0.25
+    local a2 = (self.ammo >= 2) and 1.0 or 0.25
+    gui.set_color(self.hud_shell_1, v4(1, 1, 1, a1))
+    gui.set_color(self.hud_shell_2, v4(1, 1, 1, a2))
+
+    -- Hint pulsing when empty
+    if self.ammo <= 0 and self.state == "PLAYING" then
+        gui.set_visible(self.reload_prompt, true)
+    else
+        gui.set_visible(self.reload_prompt, false)
+    end
+end
+
+local function shoot_shotgun(self, target_x, target_y)
+    if self.ammo <= 0 then
+        play_sound("dry_fire", 0.9)
+        trigger_shake(self, 0.08, 4)
+        gui.animate(self.reload_track, "color", v4(1, 0.3, 0.3, 1), gui.EASING_OUTQUAD, 0.12, 0, function()
+            gui.animate(self.reload_track, "color", v4(1, 1, 1, 1), gui.EASING_INQUAD, 0.18)
+        end)
+        spawn_floating_text(self, "EMPTY!", 0, -420, COL.timer_red)
+        return
+    end
+
+    self.ammo = self.ammo - 1
+    update_shell_hud(self)
+    play_sound("shotgun", 1.0)
+    trigger_shake(self, 0.28, 18)
+
+    -- Recoil kick on Bob
+    self.bob_frame = "l5_bob_shoot"
+    gui.play_flipbook(self.bob_sprite, "l5_bob_shoot")
+    gui.set_position(self.bob_sprite, v3(0, -15, 0))
+    gui.animate(self.bob_sprite, "position.y", 0, gui.EASING_OUTQUAD, 0.14, 0, function()
+        if self.state == "PLAYING" and not self.dragging_reload then
+            -- Choose aim frame based on target x
+            local aim = "l5_bob_aim_center"
+            if target_x < -70 then aim = "l5_bob_aim_left"
+            elseif target_x > 70 then aim = "l5_bob_aim_right" end
+            self.bob_frame = aim
+            gui.play_flipbook(self.bob_sprite, aim)
+        end
+    end)
+
+    -- Muzzle Flash
+    gui.set_visible(self.muzzle_flash, true)
+    gui.set_scale(self.muzzle_flash, v3(1.15, 1.15, 1))
+    local flash_x = (target_x < -70 and -35) or (target_x > 70 and 35) or 0
+    gui.set_position(self.muzzle_flash, v3(flash_x, 115, 0))
+    gui.animate(self.muzzle_flash, "scale", v3(1.7, 1.7, 1), gui.EASING_OUTQUAD, 0.08)
+    gui.animate(self.muzzle_flash, "color.w", 0, gui.EASING_OUTQUAD, 0.08, 0, function()
+        gui.set_visible(self.muzzle_flash, false)
+        gui.set_color(self.muzzle_flash, v4(1, 1, 1, 1))
+    end)
+
+    -- Hitscan Check: sort active enemies by depth u (closest to player first)
+    local sorted = {}
+    for _, e in ipairs(self.enemy_pool) do
+        if e.active then table.insert(sorted, e) end
+    end
+    table.sort(sorted, function(a, b) return a.u > b.u end)
+
+    local hit_enemy = nil
+    for _, e in ipairs(sorted) do
+        local dx = target_x - e.x
+        local dy = target_y - e.y
+        local dist = math.sqrt(dx * dx + dy * dy)
+        local hit_r = (e.def.base_w * 0.52) * e.scale
+        if dist <= hit_r and target_y > (GP.spawn_y_sill - 20) then
+            hit_enemy = e
+            break
+        end
+    end
+
+    if hit_enemy then
+        hit_enemy.hp = hit_enemy.hp - 1
+        if hit_enemy.hp > 0 then
+            -- Damaged but alive (Pizza tank)
+            play_sound("pizza_hit", 0.95)
+            spawn_floating_text(self, "HIT!", hit_enemy.x, hit_enemy.y, COL.gold)
+            gui.set_color(hit_enemy.sprite, v4(1, 0.35, 0.35, 1))
+            gui.animate(hit_enemy.sprite, "color", v4(1, 1, 1, 1), gui.EASING_OUTQUAD, 0.15)
+        else
+            -- Killed!
+            play_sound("splat", 0.95)
+            spawn_splat(self, hit_enemy.def.splat_fb, hit_enemy.x, hit_enemy.y, hit_enemy.scale)
+            spawn_floating_text(self, "+100", hit_enemy.x, hit_enemy.y, COL.white)
+
+            -- Cola explosive splash
+            if hit_enemy.is_explosive then
+                play_sound("cola_burst", 1.0)
+                gui.set_visible(self.cola_burst, true)
+                gui.set_position(self.cola_burst, v3(hit_enemy.x, hit_enemy.y, 0))
+                gui.set_scale(self.cola_burst, v3(hit_enemy.scale * 0.8, hit_enemy.scale * 0.8, 1))
+                gui.set_color(self.cola_burst, v4(1, 1, 1, 1))
+                gui.animate(self.cola_burst, "scale", v3(hit_enemy.scale * 1.5, hit_enemy.scale * 1.5, 1), gui.EASING_OUTQUAD, 0.32)
+                gui.animate(self.cola_burst, "color.w", 0, gui.EASING_OUTQUAD, 0.32, 0, function()
+                    gui.set_visible(self.cola_burst, false)
+                end)
+
+                -- Slow all nearby burgers and fries
+                for _, other in ipairs(self.enemy_pool) do
+                    if other.active and other ~= hit_enemy and other.can_be_slowed then
+                        local edx = other.x - hit_enemy.x
+                        local edy = other.y - hit_enemy.y
+                        local edist = math.sqrt(edx * edx + edy * edy)
+                        if edist <= (GP.cola_burst_radius * other.scale) then
+                            other.slow_timer = GP.cola_slow_duration
+                            other.speed_mult = GP.cola_slow_factor
+                            gui.play_flipbook(other.sprite, other.def.flip_slowed)
+                            spawn_floating_text(self, "SLOW!", other.x, other.y + 30, v4(0.4, 0.85, 1.0, 1))
+                        end
+                    end
+                end
+            end
+
+            reset_enemy(hit_enemy)
+        end
+    end
+end
+
+-- ── Game Over / Defeat & Victory Sequences ────────────────────────────────────
+local function on_defeat(self, breaching_enemy)
+    if self.state == "DEFEAT_SNATCH" or self.state == "DEFEAT_SCREEN" or self.state == "VICTORY" then return end
+    self.state = "DEFEAT_SNATCH"
+    self.state_t = 0
+    trigger_shake(self, 0.65, 24)
+    play_sound("snatch", 1.0)
+    play_sound("struggle", 0.95)
+
+    -- Cancel reload if dragging
+    self.dragging_reload = false
+    gui.set_visible(self.reload_prompt, false)
+
+    -- Disable all remaining active enemies from advancing
+    for _, e in ipairs(self.enemy_pool) do
+        if e.active and e ~= breaching_enemy then
+            e.speed_mult = 0.0
+        end
+    end
+
+    -- Phase 1: Monster paws thrust over windowsill grabbing shotgun barrels!
+    gui.set_visible(self.defeat_claws, true)
+    gui.set_scale(self.defeat_claws, v3(0.7, 0.7, 1))
+    gui.set_position(self.defeat_claws, v3(breaching_enemy.x * 0.7, -195, 0))
+    gui.animate(self.defeat_claws, "scale", v3(1.15, 1.15, 1), gui.EASING_OUTBACK, 0.18)
+
+    -- Phase 2: Bob knocked backwards in shock, disarmed!
+    self.bob_frame = "l5_bob_disarmed"
+    gui.play_flipbook(self.bob_sprite, "l5_bob_disarmed")
+    gui.animate(self.bob_sprite, "position.y", -45, gui.EASING_OUTQUAD, 0.22)
+    gui.animate(self.bob_sprite, "scale", v3(0.92, 0.92, 1), gui.EASING_OUTQUAD, 0.22)
+
+    -- Phase 3 (after 0.4s): Monster triumphantly raises shotgun on windowsill!
+    timer.delay(0.42, false, function()
+        gui.set_visible(self.defeat_claws, false)
+        gui.set_visible(self.defeat_triumph, true)
+        gui.set_scale(self.defeat_triumph, v3(0.75, 0.75, 1))
+        gui.set_position(self.defeat_triumph, v3(breaching_enemy.x * 0.5, -135, 0))
+        gui.animate(self.defeat_triumph, "scale", v3(1.18, 1.18, 1), gui.EASING_OUTBACK, 0.32)
+        trigger_shake(self, 0.35, 14)
+    end)
+
+    -- Phase 4 (after 1.35s): Show Defeat Modal Dialog
+    timer.delay(1.35, false, function()
+        self.state = "DEFEAT_SCREEN"
+        stop_sound("music")
+        gui.set_enabled(self.modal_bg, true)
+        gui.set_visible(self.modal_bg, true)
+        gui.set_color(self.modal_bg, v4(0, 0, 0, 0))
+        gui.animate(self.modal_bg, "color.w", 0.78, gui.EASING_OUTQUAD, 0.35)
+
+        gui.set_visible(self.modal_card, true)
+        gui.set_scale(self.modal_card, v3(0.85, 0.85, 1))
+        gui.animate(self.modal_card, "scale", v3(1.0, 1.0, 1), gui.EASING_OUTBACK, 0.35)
+
+        gui.set_text(self.modal_title, get_localized_line("defeat_title"))
+        gui.set_color(self.modal_title, COL.timer_red)
+        gui.set_text(self.modal_desc, get_localized_line("defeat_desc"))
+
+        gui.set_visible(self.btn_next, false)
+        gui.set_enabled(self.btn_next, false)
+        gui.set_visible(self.btn_retry, true)
+        gui.set_enabled(self.btn_retry, true)
+        gui.set_text(self.btn_retry_txt, get_localized_line("btn_retry"))
+        gui.set_visible(self.btn_menu, true)
+        gui.set_enabled(self.btn_menu, true)
+        gui.set_text(self.btn_menu_txt, get_localized_line("btn_menu"))
+    end)
+end
+
+local function on_victory(self)
+    if self.state == "VICTORY" or self.state == "DEFEAT_SNATCH" or self.state == "DEFEAT_SCREEN" then return end
+    self.state = "VICTORY"
+    stop_sound("music")
+    play_sound("snap_shut", 1.0)
+    trigger_shake(self, 0.35, 12)
+
+    -- Progression Save
+    pcall(function()
+        progression.set_level5_bakery_done()
+        progression.save()
+    end)
+
+    -- Monsters retreat into distance
+    for _, e in ipairs(self.enemy_pool) do
+        if e.active then
+            e.speed_mult = -1.8
+        end
+    end
+
+    -- Show Victory Modal Dialog
+    timer.delay(0.9, false, function()
+        gui.set_enabled(self.modal_bg, true)
+        gui.set_visible(self.modal_bg, true)
+        gui.set_color(self.modal_bg, v4(0, 0, 0, 0))
+        gui.animate(self.modal_bg, "color.w", 0.78, gui.EASING_OUTQUAD, 0.35)
+
+        gui.set_visible(self.modal_card, true)
+        gui.set_scale(self.modal_card, v3(0.85, 0.85, 1))
+        gui.animate(self.modal_card, "scale", v3(1.0, 1.0, 1), gui.EASING_OUTBACK, 0.35)
+
+        gui.set_text(self.modal_title, get_localized_line("victory_title"))
+        gui.set_color(self.modal_title, COL.gold)
+        gui.set_text(self.modal_desc, get_localized_line("victory_desc"))
+
+        gui.set_visible(self.btn_retry, false)
+        gui.set_enabled(self.btn_retry, false)
+        gui.set_visible(self.btn_next, true)
+        gui.set_enabled(self.btn_next, true)
+        gui.set_text(self.btn_next_txt, get_localized_line("btn_next"))
+        gui.set_visible(self.btn_menu, true)
+        gui.set_enabled(self.btn_menu, true)
+        gui.set_text(self.btn_menu_txt, get_localized_line("btn_menu"))
+    end)
+end
+
+-- ── GUI Initialization ────────────────────────────────────────────────────────
+function init(self)
+    msg.post(".", "acquire_input_focus")
+    self.active = true
+    self.time = 0
+    self.match_time = GP.survival_time
+    self.ammo = GP.shotgun_max_ammo
+    self.state = "PLAYING"
+    self.state_t = 0
+    self.shake_t = 0
+    self.shake_d = 0
+    self.shake_a = 0
+    self.snap_t = 0
+    self.dragging_reload = false
+    self.reload_progress = 0
+    self.wave_idx = 1
+    self.eject_sound_played = false
+    self.insert_sound_played = false
+
+    -- 1. Screen Root Container (720x1280 Centered)
+    self.root = gui.new_box_node(v3(360, 640, 0), v3(720, 1280, 0))
+    gui.set_adjust_mode(self.root, gui.ADJUST_FIT)
+    gui.set_color(self.root, v4(0, 0, 0, 0))
+
+    -- Camera Node for screen trauma shake
+    self.cam = make_box(self.root, {0, 0}, {720, 1280})
+
+    -- ── Layer 0: Distant Street Background & Atmosphere ──────────────────────────
+    self.street_bg = make_box(self.cam, {0, 0}, {720, 1280}, "level_bakery", "l5_street_bg")
+
+    -- Streetlamp glow
+    self.street_glow = make_box(self.cam, {0, 140}, {540, 480}, nil, nil, v4(1.0, 0.78, 0.28, 0.15))
+
+    -- Rain Drops Pool (36 diagonal streaks)
+    self.rain_drops = {}
+    for i = 1, 36 do
+        local rx = -340 + math.random() * 680
+        local ry = -600 + math.random() * 1200
+        local spd = 900 + math.random() * 500
+        local drop_node = make_box(self.cam, {rx, ry}, {2, 28}, nil, nil, v4(0.75, 0.88, 1.0, 0.35))
+        gui.set_rotation(drop_node, v3(0, 0, -14))
+        table.insert(self.rain_drops, { node = drop_node, x = rx, y = ry, spd = spd, seed = math.random() * 50 })
+    end
+
+    -- ── Layer 1: Enemies & Splats Arena ──────────────────────────────────────────
+    self.enemy_layer = make_box(self.cam, {0, 0}, {720, 1280})
+    self.enemy_pool = {}
+    for i = 1, 16 do
+        local e_node = make_box(self.enemy_layer, {0, 0}, {160, 160})
+        gui.set_visible(e_node, false)
+        local shadow = make_box(e_node, {0, -55}, {130, 26}, nil, nil, v4(0.04, 0.05, 0.08, 0.55))
+        local spr = make_box(e_node, {0, 0}, {160, 160}, "level_bakery")
+        table.insert(self.enemy_pool, {
+            node = e_node,
+            sprite = spr,
+            shadow = shadow,
+            active = false
+        })
+    end
+
+    -- Splats & FX Pool
+    self.splat_pool = {}
+    self.splat_idx = 1
+    for i = 1, 6 do
+        local s_node = make_box(self.enemy_layer, {0, 0}, {180, 150}, "level_bakery")
+        gui.set_visible(s_node, false)
+        table.insert(self.splat_pool, { node = s_node })
+    end
+
+    -- Cola burst splash node
+    self.cola_burst = make_box(self.enemy_layer, {0, 0}, {240, 240}, "level_bakery", "l5_cola_burst")
+    gui.set_visible(self.cola_burst, false)
+
+    -- ── Layer 2: Interior Bakery Facade & Broken Windowsill ───────────────────────
+    self.bakery_frame = make_box(self.cam, {0, 0}, {720, 1280}, "level_bakery", "l5_bakery_frame")
+    self.windowsill = make_box(self.cam, {0, -175}, {720, 240}, "level_bakery", "l5_windowsill_broken")
+
+    -- ── Layer 3: Bob Over-the-Shoulder ───────────────────────────────────────────
+    self.bob_container = make_box(self.cam, {0, -380}, {480, 520})
+    self.bob_sprite = make_box(self.bob_container, {0, 0}, {480, 520}, "level_bakery", "l5_bob_aim_center")
+    self.bob_frame = "l5_bob_aim_center"
+
+    -- Muzzle Flash
+    self.muzzle_flash = make_box(self.bob_container, {0, 115}, {190, 190}, "level_bakery", "l5_muzzle_flash")
+    gui.set_visible(self.muzzle_flash, false)
+
+    -- Defeat Claws & Monster Triumph
+    self.defeat_claws = make_box(self.cam, {0, -195}, {340, 220}, "level_bakery", "l5_defeat_claws")
+    gui.set_visible(self.defeat_claws, false)
+
+    self.defeat_triumph = make_box(self.cam, {0, -135}, {320, 360}, "level_bakery", "l5_defeat_triumph")
+    gui.set_visible(self.defeat_triumph, false)
+
+    -- Floating Text Pool
+    self.float_pool = {}
+    self.float_idx = 1
+    for i = 1, 8 do
+        local ft = make_text(self.cam, {0, 0}, "", "bold", 0.75, COL.gold)
+        gui.set_visible(ft, false)
+        table.insert(self.float_pool, { node = ft })
+    end
+
+    -- ── Layer 4: Cinematic Film Overlays ─────────────────────────────────────────
+    self.film_vignette = make_box(self.cam, {0, 0}, {720, 1280}, "level_bakery", "film_vignette", v4(1, 1, 1, 0.32))
+    self.film_grain = make_box(self.cam, {0, 0}, {720, 1280}, "level_bakery", "film_grain", v4(1, 1, 1, 0.12))
+
+    -- ── Layer 5: HUD (Screen Fixed) ──────────────────────────────────────────────
+    self.hud_root = make_box(self.root, {0, 0}, {720, 1280})
+
+    -- Top Timer Card
+    self.timer_bg = make_box(self.hud_root, {0, 580}, {280, 58}, nil, nil, v4(0.08, 0.10, 0.14, 0.90))
+    self.timer_bar_bg = make_box(self.timer_bg, {0, -20}, {250, 8}, nil, nil, v4(0.18, 0.22, 0.28, 1))
+    self.timer_bar_fill = make_box(self.timer_bg, {0, -20}, {250, 8}, nil, nil, COL.timer_green)
+    self.timer_txt = make_text(self.timer_bg, {0, 6}, "45.0s", "bold", 0.85, COL.white)
+
+    -- Ammo Shells HUD (bottom-right above reload bar)
+    self.hud_shells_box = make_box(self.hud_root, {260, -440}, {110, 80}, nil, nil, v4(0.08, 0.10, 0.14, 0.75))
+    self.hud_shell_1 = make_box(self.hud_shells_box, {-22, 0}, {36, 80}, "level_bakery", "l5_shell_hud")
+    self.hud_shell_2 = make_box(self.hud_shells_box, {22, 0}, {36, 80}, "level_bakery", "l5_shell_hud")
+
+    -- Bottom Interactive Reload Bar
+    self.reload_container = make_box(self.hud_root, {0, -540}, {460, 75})
+    self.reload_track = make_box(self.reload_container, {0, 0}, {420, 64}, "level_bakery", "l5_reload_track")
+    self.reload_fill = make_box(self.reload_track, {-185, 0}, {10, 28}, nil, nil, v4(0.85, 0.22, 0.20, 0.70))
+    self.reload_slider = make_box(self.reload_track, {TRACK_X_MIN, 0}, {110, 52}, "level_bakery", "l5_reload_slider")
+
+    self.reload_prompt = make_text(self.reload_container, {0, 48}, ">>> СВАЙП ДЛЯ ПЕРЕЗАРЯДКИ >>>", "ui", 0.65, COL.gold)
+    gui.set_visible(self.reload_prompt, false)
+    gui.animate(self.reload_prompt, "color.w", 0.35, gui.EASING_INOUTSINE, 0.45, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+
+    -- ── Layer 6: Modal Victory / Defeat Screen ───────────────────────────────────
+    self.modal_bg = make_box(self.root, {0, 0}, {720, 1280}, nil, nil, v4(0, 0, 0, 0))
+    gui.set_visible(self.modal_bg, false)
+    gui.set_enabled(self.modal_bg, false)
+
+    self.modal_card = make_box(self.modal_bg, {0, 30}, {560, 420}, nil, nil, v4(0.10, 0.12, 0.17, 0.98))
+    gui.set_visible(self.modal_card, false)
+
+    self.modal_title = make_text(self.modal_card, {0, 120}, "", "bold", 1.05, COL.gold)
+    self.modal_desc = make_text(self.modal_card, {0, 40}, "", "ui", 0.68, COL.white)
+
+    -- Buttons
+    self.btn_retry = make_box(self.modal_card, {0, -50}, {340, 68}, nil, nil, COL.btn_retry_bg)
+    self.btn_retry_txt = make_text(self.btn_retry, {0, 0}, get_localized_line("btn_retry"), "bold", 0.85, COL.btn_text)
+    gui.set_visible(self.btn_retry, false)
+
+    self.btn_next = make_box(self.modal_card, {0, -50}, {340, 68}, nil, nil, COL.btn_retry_bg)
+    self.btn_next_txt = make_text(self.btn_next, {0, 0}, get_localized_line("btn_next"), "bold", 0.85, COL.btn_text)
+    gui.set_visible(self.btn_next, false)
+
+    self.btn_menu = make_box(self.modal_card, {0, -135}, {340, 60}, nil, nil, COL.btn_menu_bg)
+    self.btn_menu_txt = make_text(self.btn_menu, {0, 0}, get_localized_line("btn_menu"), "bold", 0.78, COL.btn_text)
+
+    -- Initial state updates
+    update_shell_hud(self)
+    update_reload_scrub(self, 0)
+
+    -- Ambient sound & music
+    play_sound("rain", 0.35)
+    play_sound("music", 0.55)
+end
+
+-- ── Frame Update ──────────────────────────────────────────────────────────────
+function update(self, dt)
+    self.time = self.time + dt
+
+    -- 1. Rain and Lantern Glow Animation
+    for _, drop in ipairs(self.rain_drops) do
+        drop.y = drop.y - drop.spd * dt
+        drop.x = drop.x - drop.spd * 0.25 * dt
+        if drop.y < -640 or drop.x < -380 then
+            drop.y = 660 + (drop.seed % 80)
+            drop.x = ((drop.x + 400) % 760) - 360
+        end
+        gui.set_position(drop.node, v3(drop.x, drop.y, 0))
+    end
+    local lantern_a = 0.13 + 0.04 * math.sin(self.time * 6.5)
+    gui.set_color(self.street_glow, v4(1.0, 0.78, 0.28, lantern_a))
+
+    -- 2. Screen Trauma Shake
+    local sx, sy = 0, 0
+    if self.shake_t > 0 then
+        self.shake_t = self.shake_t - dt
+        local p = math.max(0, self.shake_t / math.max(0.001, self.shake_d))
+        sx = (math.random() * 2 - 1) * self.shake_a * p
+        sy = (math.random() * 2 - 1) * self.shake_a * p
+    end
+    gui.set_position(self.cam, v3(sx, sy, 0))
+
+    -- 3. Match Countdown Timer
+    if self.state == "PLAYING" or self.state == "RELOADING_SNAP" then
+        self.match_time = math.max(0, self.match_time - dt)
+        local display_s = string.format("%.1fs", self.match_time)
+        gui.set_text(self.timer_txt, display_s)
+
+        local t_ratio = self.match_time / GP.survival_time
+        local bar_w = math.max(4, t_ratio * 250)
+        gui.set_size(self.timer_bar_fill, v3(bar_w, 8, 0))
+        gui.set_position(self.timer_bar_fill, v3(-125 + bar_w * 0.5, -20, 0))
+
+        if t_ratio > 0.45 then
+            gui.set_color(self.timer_bar_fill, COL.timer_green)
+        elseif t_ratio > 0.20 then
+            gui.set_color(self.timer_bar_fill, COL.timer_orange)
+        else
+            gui.set_color(self.timer_bar_fill, COL.timer_red)
+        end
+
+        -- Check Spawn Waves
+        local elapsed = GP.survival_time - self.match_time
+        while self.wave_idx <= #cfg.SPAWN_WAVES and elapsed >= cfg.SPAWN_WAVES[self.wave_idx].t do
+            spawn_enemy(self, cfg.SPAWN_WAVES[self.wave_idx])
+            self.wave_idx = self.wave_idx + 1
+        end
+
+        -- Check Victory condition
+        if self.match_time <= 0 then
+            on_victory(self)
+            return
+        end
+    end
+
+    -- 4. Reload Snap Shut Return (0.7s)
+    if self.state == "RELOADING_SNAP" then
+        self.snap_t = self.snap_t - dt
+        if self.snap_t <= 0 then
+            -- Snap completed! Lock shut, full ammo
+            self.state = "PLAYING"
+            play_sound("snap_shut", 1.0)
+            self.ammo = GP.shotgun_max_ammo
+            update_shell_hud(self)
+            self.bob_frame = "l5_bob_aim_center"
+            gui.play_flipbook(self.bob_sprite, "l5_bob_aim_center")
+            update_reload_scrub(self, 0)
+        end
+    end
+
+    -- 5. Enemies Depth Simulation & Movement
+    for _, e in ipairs(self.enemy_pool) do
+        if e.active then
+            -- Slow recovery
+            if e.slow_timer > 0 then
+                e.slow_timer = e.slow_timer - dt
+                if e.slow_timer <= 0 then
+                    e.speed_mult = 1.0
+                    gui.play_flipbook(e.sprite, e.def.flipbook)
+                end
+            end
+
+            -- Advance towards windowsill
+            e.u = e.u + (dt / e.time_to_sill) * e.speed_mult
+
+            -- Perspective depth coordinates
+            e.scale = GP.scale_start + (GP.scale_sill - GP.scale_start) * e.u
+            e.y = GP.spawn_y_start + (GP.spawn_y_sill - GP.spawn_y_start) * math.pow(e.u, 1.12)
+            e.x = e.spawn_x * (0.55 + 0.45 * e.u)
+
+            if e.zigzag > 0 then
+                e.x = e.x + math.sin(self.time * 11.0 + e.seed) * (e.zigzag * e.u)
+            end
+
+            gui.set_position(e.node, v3(e.x, e.y, 0))
+            gui.set_scale(e.node, v3(e.scale, e.scale, 1))
+
+            -- Breach Check: Monster reaches windowsill!
+            if e.u >= 1.0 and (self.state == "PLAYING" or self.state == "RELOADING_SNAP") then
+                on_defeat(self, e)
+                return
+            end
+
+            -- Out of bounds when retreating
+            if e.u < -0.3 then
+                reset_enemy(e)
+            end
+        end
+    end
+end
+
+-- ── Touch & Swipe Input ───────────────────────────────────────────────────────
+function on_input(self, action_id, action)
+    if not self.active or action_id ~= hash("touch") then return false end
+
+    -- Modal Screen Button Clicks
+    if self.state == "DEFEAT_SCREEN" or self.state == "VICTORY" then
+        if action.pressed then
+            if gui.is_enabled(self.btn_retry) and gui.pick_node(self.btn_retry, action.x, action.y) then
+                stop_all_sounds()
+                msg.post(LOADER, "show_level5_bakery")
+                return true
+            end
+            if gui.is_enabled(self.btn_next) and gui.pick_node(self.btn_next, action.x, action.y) then
+                stop_all_sounds()
+                msg.post(LOADER, "show_menu")
+                return true
+            end
+            if gui.is_enabled(self.btn_menu) and gui.pick_node(self.btn_menu, action.x, action.y) then
+                stop_all_sounds()
+                msg.post(LOADER, "show_menu")
+                return true
+            end
+        end
+        return true
+    end
+
+    if self.state == "DEFEAT_SNATCH" then return true end
+
+    -- Local Coordinates in 720x1280 Root Space
+    local lx = action.x - 360
+    local ly = action.y - 640
+
+    -- 1. Reload Bar Touch / Swipe Handling
+    local in_reload_zone = (ly >= -610 and ly <= -470 and lx >= -230 and lx <= 230)
+
+    if action.pressed and in_reload_zone and self.state == "PLAYING" then
+        self.dragging_reload = true
+        local p = (lx - TRACK_X_MIN) / TRACK_RANGE
+        update_reload_scrub(self, p)
+        return true
+    end
+
+    if self.dragging_reload then
+        if action.released then
+            -- Player let go
+            if self.reload_progress >= 0.98 then
+                -- 100% REACHED! Trigger automatic 0.7s snap shut
+                trigger_reload_snap(self)
+            else
+                -- Aborted before full stroke
+                cancel_reload(self)
+            end
+            return true
+        else
+            -- Dragging along the bar
+            local p = (lx - TRACK_X_MIN) / TRACK_RANGE
+            update_reload_scrub(self, p)
+            if self.reload_progress >= 0.98 then
+                -- Auto lock upon reaching right end
+                trigger_reload_snap(self)
+            end
+            return true
+        end
+    end
+
+    -- 2. Tapping / Shooting at Monsters
+    if action.pressed and not in_reload_zone and self.state == "PLAYING" then
+        shoot_shotgun(self, lx, ly)
+        return true
+    end
+
+    return false
+end
+
+function final(self)
+    stop_all_sounds()
+end

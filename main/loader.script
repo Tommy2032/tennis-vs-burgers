@@ -135,10 +135,14 @@ function init(self)
     elseif q:find("c5") or q:find("cutscene5") then
         msg.post("#", "show_cutscene5")
         return
+    elseif q:find("l5") or q:find("level5") or q:find("bakery_defense") then
+        require("main.game_mode").set("level5_bakery", 5)
+        msg.post("#", "show_level5_bakery")
+        return
     elseif q:find("c6") or q:find("cutscene6") or q:find("bakery") then
         msg.post("#", "show_cutscene6")
         return
-    elseif q:find("l4") or q:find("level4") or q:find("l5") or q:find("level5") then
+    elseif q:find("l4") or q:find("level4") then
         require("main.game_mode").set("level4", 4)
         msg.post("#", "show_level4")
         return
@@ -216,6 +220,11 @@ function on_message(self, message_id, message, sender)
         unload_proxy(self)
         msg.post("#cutscene6_proxy", "load")
         self.current_proxy = "#cutscene6_proxy"
+    elseif message_id == hash("show_level5_bakery") then
+        unload_proxy(self)
+        game_mode.set("level5_bakery", 5)
+        msg.post("#level_bakery_proxy", "load")
+        self.current_proxy = "#level_bakery_proxy"
     elseif message_id == hash("show_level4") or message_id == hash("show_level5") then
         unload_proxy(self)
         game_mode.set("level4", 4)
@@ -309,6 +318,14 @@ function on_message(self, message_id, message, sender)
             msg.post("#level5_proxy", "enable")
             msg.post("#level5_proxy", "acquire_input_focus")
             self.current_proxy = "#level5_proxy"
+            return
+        end
+        if sender == msg.url("#level_bakery_proxy") then
+            msg.post("#level_bakery_proxy", "set_time_step", { factor = 1, mode = 0 })
+            msg.post("#level_bakery_proxy", "init")
+            msg.post("#level_bakery_proxy", "enable")
+            msg.post("#level_bakery_proxy", "acquire_input_focus")
+            self.current_proxy = "#level_bakery_proxy"
             return
         end
         if sender == msg.url("#game_proxy") then

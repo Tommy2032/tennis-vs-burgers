@@ -32,8 +32,12 @@ M.POINTS = {
     { id = "level4_flashback", category = "level", num = "04", tag = "tag_shooter", desc = "desc_level4_flashback",
       label = "start_level4",          available = true, mode = game_mode.LEVEL4, level = 4, loader = "show_level4" },
 
+    -- Уровень 5: Оборона пекарни (Bakery Defense 45s Shooter)
+    { id = "level5_bakery",    category = "level", num = "05", tag = "tag_defense", desc = "desc_level5_bakery",
+      label = "start_level5_bakery",   available = true, mode = game_mode.LEVEL5_BAKERY, level = 5, loader = "show_level5_bakery" },
+
     -- Свободная игра
-    { id = "free_play",        category = "level", num = "05", tag = "tag_arcade",  desc = "desc_free_play",
+    { id = "free_play",        category = "level", num = "06", tag = "tag_arcade",  desc = "desc_free_play",
       label = "start_free_play",       available = true, mode = game_mode.FREE,   level = 1, loader = "show_game" },
 
     -- ── 2. СЮЖЕТНЫЕ КАТСЦЕНЫ (CUTSCENES) ────────────────────────────────────
