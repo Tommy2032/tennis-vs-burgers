@@ -163,6 +163,10 @@ animations {
     image: "/assets/level_bakery/l5_fries_run_03.png"
     sprite_trim_mode: SPRITE_TRIM_MODE_OFF
   }
+  images {
+    image: "/assets/level_bakery/l5_fries_run_04.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+  }
   playback: PLAYBACK_LOOP_FORWARD
   fps: 12
   flip_horizontal: 0
@@ -182,6 +186,10 @@ animations {
     image: "/assets/level_bakery/l5_pizza_walk_03.png"
     sprite_trim_mode: SPRITE_TRIM_MODE_OFF
   }
+  images {
+    image: "/assets/level_bakery/l5_pizza_walk_04.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+  }
   playback: PLAYBACK_LOOP_FORWARD
   fps: 8
   flip_horizontal: 0
@@ -195,6 +203,14 @@ animations {
   }
   images {
     image: "/assets/level_bakery/l5_cola_rush_02.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+  }
+  images {
+    image: "/assets/level_bakery/l5_cola_rush_03.png"
+    sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+  }
+  images {
+    image: "/assets/level_bakery/l5_cola_rush_04.png"
     sprite_trim_mode: SPRITE_TRIM_MODE_OFF
   }
   playback: PLAYBACK_LOOP_FORWARD
