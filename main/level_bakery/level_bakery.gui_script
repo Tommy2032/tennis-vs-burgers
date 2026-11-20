@@ -292,7 +292,7 @@ local function shoot_shotgun(self, target_x, target_y)
     gui.set_visible(self.muzzle_flash, true)
     gui.set_scale(self.muzzle_flash, v3(1.15, 1.15, 1))
     local flash_x = (target_x < -70 and -35) or (target_x > 70 and 35) or 0
-    gui.set_position(self.muzzle_flash, v3(flash_x, 115, 0))
+    gui.set_position(self.muzzle_flash, v3(flash_x, 440, 0))
     gui.animate(self.muzzle_flash, "scale", v3(1.7, 1.7, 1), gui.EASING_OUTQUAD, 0.08)
     gui.animate(self.muzzle_flash, "color.w", 0, gui.EASING_OUTQUAD, 0.08, 0, function()
         gui.set_visible(self.muzzle_flash, false)
@@ -558,10 +558,10 @@ function init(self)
     self.windowsill = make_box(self.cam, {0, -140}, {720, 240}, "level_bakery", "l5_windowsill_broken")
 
     -- ── Layer 3: Bob Over-the-Shoulder ───────────────────────────────────────────
-    -- Grounded at exact bottom edge of screen (y = -640) with PIVOT_S for zero seams/cuts
-    self.bob_container = make_box(self.cam, {0, -640}, {520, 520})
+    -- Grounded at bottom edge of screen (y = -640) with PIVOT_S; legs extend down off-screen
+    self.bob_container = make_box(self.cam, {0, -645}, {480, 520})
     gui.set_pivot(self.bob_container, gui.PIVOT_S)
-    self.bob_sprite = make_box(self.bob_container, {0, 0}, {520, 520}, "level_bakery", "l5_bob_aim_center")
+    self.bob_sprite = make_box(self.bob_container, {0, 0}, {480, 520}, "level_bakery", "l5_bob_aim_center")
     gui.set_pivot(self.bob_sprite, gui.PIVOT_S)
     self.bob_frame = "l5_bob_aim_center"
 
