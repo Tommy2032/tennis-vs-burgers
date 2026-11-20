@@ -392,8 +392,7 @@ local function on_continue(self)
     end)
 
     stop_all_sounds()
-    -- FUTURE EXTENSION: replace with msg.post(LOADER, "show_level7")
-    msg.post(LOADER, "show_menu")
+    msg.post(LOADER, "show_level5_bakery")
 end
 
 -- ── Cinematic Director ────────────────────────────────────────────────────────
@@ -665,7 +664,7 @@ function init(self)
             progression.set_cutscene6_done()
             progression.save()
         end)
-        msg.post(LOADER, "show_menu")
+        msg.post(LOADER, "show_level5_bakery")
     end)
     self.cs:play()
 end
@@ -693,7 +692,7 @@ function on_input(self, action_id, action)
 
     if self.finished then
         stop_all_sounds()
-        msg.post(LOADER, "show_menu")
+        msg.post(LOADER, "show_level5_bakery")
         return true
     end
 

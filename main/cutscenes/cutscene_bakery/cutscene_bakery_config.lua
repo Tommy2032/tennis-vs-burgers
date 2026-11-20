@@ -56,10 +56,10 @@ M.TIMINGS = {
 -- Button labels (RU & EN fallback)
 M.LINES = {
     ru = {
-        btn_menu = "В ГЛАВНОЕ МЕНЮ",
+        btn_menu = "ОБОРОНА ПЕКАРНИ",
     },
     en = {
-        btn_menu = "MAIN MENU",
+        btn_menu = "BAKERY DEFENSE",
     }
 }
 
