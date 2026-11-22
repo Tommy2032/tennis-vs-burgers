@@ -91,6 +91,70 @@ images {
 images {
   image: "/assets/cutscenes/film_fx/film_vignette.png"
 }
+images {
+  image: "/assets/cutscenes/cutscene4/c4_tom_hd_listen.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene4/c4_tom_hd_serious.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene4/c4_tom_hd_sip.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene4/c4_tom_hd_react.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene4/c4_bob_hd_talk.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene4/c4_bob_hd_serious.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene4/c4_bob_hd_sip.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene4/c4_bob_seated_arms_talk.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene4/c4_bob_seated_arms_serious.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene4/c4_bob_seated_arms_sip.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene4/c4_tom_seated_arms_listen.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene4/c4_tom_seated_arms_serious.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene4/c4_tom_seated_arms_sip.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+  images {
+    image: "/assets/cutscenes/cutscene4/c4_bob_seated_full_talk.png"
+  }
+  images {
+    image: "/assets/cutscenes/cutscene4/c4_tom_seated_full_listen.png"
+  }
+  images {
+    image: "/assets/cutscenes/cutscene4/c4_bob_seated_full_serious.png"
+  }
+  images {
+    image: "/assets/cutscenes/cutscene4/c4_tom_seated_full_sip.png"
+  }
 margin: 0
 extrude_borders: 2
 inner_padding: 0

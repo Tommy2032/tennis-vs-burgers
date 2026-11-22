@@ -10,11 +10,11 @@ function toBase64(filename) {
 
 const c4_bg = toBase64('c4_bg.png');
 const c4_legs = toBase64('c4_legs.png');
-const c4_bob_body = toBase64('c4_bob_body_talk.png');
-const c4_tom_body = toBase64('c4_tom_body_listen.png');
+const c4_bob_body = toBase64('c4_bob_hd_talk.png');
+const c4_tom_body = toBase64('c4_tom_hd_listen.png');
 const c4_table = toBase64('c4_table.png');
-const c4_bob_arms = toBase64('c4_bob_arms_talk.png');
-const c4_tom_arms = toBase64('c4_tom_arms_listen.png');
+const c4_bob_arms = toBase64('c4_bob_seated_arms_talk.png');
+const c4_tom_arms = toBase64('c4_tom_seated_arms_listen.png');
 const c4_teapot = toBase64('c4_teapot.png');
 const c4_lantern = toBase64('c4_table_lantern.png');
 const c4_lamp_glow = toBase64('c4_lamp_glow.png');
@@ -38,24 +38,21 @@ const compositeSvg = `<?xml version="1.0" encoding="UTF-8"?>
   <image href="${c4_bg}" x="0" y="0" width="720" height="1280"/>
 
   <!-- 2. Legs under table in deep ambient shadow -->
-  <image href="${c4_legs}" x="0" y="740" width="720" height="280"/>
 
   <!-- 3. Characters' Bodies (Heads & Torsos - seated behind the tabletop) -->
   <!-- Bob centered at x = 170 -->
-  <image href="${c4_bob_body}" x="40" y="440" width="260" height="280"/>
+  <image href="${c4_bob_body}" x="20" y="265" width="340" height="680"/>
 
   <!-- Tom centered at x = 490 (Cutscene 1 replica, ample right margin!) -->
-  <image href="${c4_tom_body}" x="360" y="440" width="260" height="280"/>
+  <image href="${c4_tom_body}" x="340" y="265" width="340" height="680"/>
 
   <!-- 4. High-Contrast Timber Dining Table (warm luminous top, deep dark apron) -->
   <image href="${c4_table}" x="0" y="660" width="720" height="400"/>
 
   <!-- 5. Characters' Anatomical Arms resting ON the table -->
   <!-- Bob's arms: upper arm angles out from sleeve cuff, elbow on table, angled inward 18° to cobalt blue mug -->
-  <image href="${c4_bob_arms}" x="30" y="645" width="280" height="130"/>
 
   <!-- Tom's arms: upper arm angles out from sleeve cuff, elbow on table, angled inward 18° to terracotta mug -->
-  <image href="${c4_tom_arms}" x="350" y="645" width="280" height="130"/>
 
   <!-- 6. Tabletop Props (Centered between characters at x = 330) -->
   <!-- Radial Lamp Glow -->
@@ -101,3 +98,6 @@ const pngData = resvg.render();
 const outPath = path.resolve(__dirname, 'preview_cutscene4.png');
 fs.writeFileSync(outPath, pngData.asPng());
 console.log('Successfully created tools/preview_cutscene4.png with embedded layers, size:', pngData.asPng().length);
+
+
+

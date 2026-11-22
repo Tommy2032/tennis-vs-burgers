@@ -66,6 +66,4 @@ const resvg = new Resvg(compositeSvg);
 const pngData = resvg.render();
 const pngBuffer = pngData.asPng();
 fs.writeFileSync(path.resolve(__dirname, 'preview_cutscene5.png'), pngBuffer);
-const brainPath = 'C:/Users/Agate/.gemini/antigravity/brain/e42f0fcd-233b-45c0-ab19-5d1a1e4d9669/preview_cutscene5.png';
-fs.writeFileSync(brainPath, pngBuffer);
-console.log('Saved preview_cutscene5.png to tools and brain directory');
+console.log('Saved preview_cutscene5.png to tools directory');

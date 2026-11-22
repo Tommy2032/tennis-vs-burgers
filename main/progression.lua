@@ -70,6 +70,15 @@ function M.set_level5_bakery_done()
     set_field("level5_bakery_done", true)
     M.advance_story_checkpoint("completed")
 end
+function M.bakery_best_score() return get_field("bakery_best_score") or 0 end
+function M.save_bakery_score(score)
+    local cur = M.bakery_best_score()
+    if score > cur then
+        set_field("bakery_best_score", score)
+        return true
+    end
+    return false
+end
 function M.is_level4_done() return get_field("level4_done") or get_field("level5_done") end
 function M.set_level4_done()
     set_field("level4_done", true)

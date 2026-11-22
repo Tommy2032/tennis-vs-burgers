@@ -245,27 +245,41 @@ end
 
 -- ── Pose switching helpers ────────────────────────────────────────────────────
 local function set_bob_pose(self, pose)
+    if self.bob_hd then
+        local body_pose = pose == "serious" and "serious" or "talk"
+        gui.play_flipbook(self.bob_hd, "c4_bob_seated_full_" .. body_pose)
+    end
     gui.play_flipbook(self.bob_body, "c4_bob_body_" .. pose)
-    gui.play_flipbook(self.bob_arms, "c4_bob_arms_" .. pose)
-    if pose == "sip" then
-        gui.set_size(self.bob_arms, v3(280, 180, 0))
-        gui.set_position(self.bob_arms, v3(-190, -45, 0))
-    else
-        gui.set_size(self.bob_arms, v3(280, 130, 0))
-        gui.set_position(self.bob_arms, v3(-190, -70, 0))
+    gui.play_flipbook(self.bob_arms, "c4_bob_seated_arms_" .. pose)
+    gui.set_size(self.bob_arms, v3(280, 180, 0))
+    gui.set_position(self.bob_arms, v3(-190, -55, 0))
+end
+
+local function start_bob_speaking(self)
+    if self.bob_hd then
+        gui.cancel_animation(self.bob_hd, "position.y")
+        gui.animate(self.bob_hd, "position.y", -41, gui.EASING_INOUTSINE, 0.24, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+    end
+end
+
+local function stop_bob_speaking(self)
+    if self.bob_hd then
+        gui.cancel_animation(self.bob_hd, "position.y")
+        gui.set_position(self.bob_hd, v3(-190, -45, 0))
     end
 end
 
 local function set_tom_pose(self, pose)
-    gui.play_flipbook(self.tom_body, "c4_tom_body_" .. pose)
-    gui.play_flipbook(self.tom_arms, "c4_tom_arms_" .. pose)
-    if pose == "sip" then
-        gui.set_size(self.tom_arms, v3(280, 180, 0))
-        gui.set_position(self.tom_arms, v3(130, -45, 0))
-    else
-        gui.set_size(self.tom_arms, v3(280, 130, 0))
-        gui.set_position(self.tom_arms, v3(130, -70, 0))
+    local hd_pose = pose == "listen" and "listen" or (pose == "sip" and "sip" or "serious")
+    local arm_pose = hd_pose
+    if self.tom_hd then
+        local body_pose = pose == "sip" and "sip" or "listen"
+        gui.play_flipbook(self.tom_hd, "c4_tom_seated_full_" .. body_pose)
     end
+    gui.play_flipbook(self.tom_body, "c4_tom_body_" .. pose)
+    gui.play_flipbook(self.tom_arms, "c4_tom_seated_arms_" .. arm_pose)
+    gui.set_size(self.tom_arms, v3(280, 180, 0))
+    gui.set_position(self.tom_arms, v3(130, -55, 0))
 end
 
 function init(self)
@@ -312,23 +326,31 @@ function init(self)
     gui.set_parent(self.bg, self.cam, false)
 
     -- 2. Legs under the table in ambient shadow
-    self.legs = gui.new_box_node(v3(0, -240, 0), v3(720, 280, 0))
+    self.legs = gui.new_box_node(v3(0, -220, 0), v3(720, 320, 0))
     gui.set_texture(self.legs, "cutscene4")
     gui.play_flipbook(self.legs, "c4_legs")
     gui.set_parent(self.legs, self.cam, false)
+    gui.set_visible(self.legs, false)
 
-    -- 3. Characters' Bodies (Heads & Torsos - seated behind the tabletop)
-    -- Bob's Body (left side, center x = 170 -> Defold x = -190)
+    -- 3. Seated HD torsos. Their lower edge is clipped in the source PNG.
+    self.bob_hd = gui.new_box_node(v3(-190, -45, 0), v3(340, 680, 0))
+    gui.set_texture(self.bob_hd, "cutscene4")
+    gui.play_flipbook(self.bob_hd, "c4_bob_seated_full_talk")
+    gui.set_parent(self.bob_hd, self.cam, false)
+    self.tom_hd = gui.new_box_node(v3(130, -45, 0), v3(340, 680, 0))
+    gui.set_texture(self.tom_hd, "cutscene4")
+    gui.play_flipbook(self.tom_hd, "c4_tom_seated_full_listen")
+    gui.set_parent(self.tom_hd, self.cam, false)
     self.bob_body = gui.new_box_node(v3(-190, 60, 0), v3(260, 280, 0))
     gui.set_texture(self.bob_body, "cutscene4")
     gui.play_flipbook(self.bob_body, "c4_bob_body_talk")
     gui.set_parent(self.bob_body, self.cam, false)
-
-    -- Tom's Body (right side, center x = 490 -> Defold x = +130)
+    gui.set_visible(self.bob_body, false)
     self.tom_body = gui.new_box_node(v3(130, 60, 0), v3(260, 280, 0))
     gui.set_texture(self.tom_body, "cutscene4")
     gui.play_flipbook(self.tom_body, "c4_tom_body_listen")
     gui.set_parent(self.tom_body, self.cam, false)
+    gui.set_visible(self.tom_body, false)
 
     -- 4. Timber Dining Table (in front of torsos, covering lower waists)
     self.table = gui.new_box_node(v3(0, -220, 0), v3(720, 400, 0))
@@ -339,13 +361,15 @@ function init(self)
     -- 5. Characters' Arms resting ON TOP of the table
     self.bob_arms = gui.new_box_node(v3(-190, -70, 0), v3(280, 130, 0))
     gui.set_texture(self.bob_arms, "cutscene4")
-    gui.play_flipbook(self.bob_arms, "c4_bob_arms_talk")
+    gui.play_flipbook(self.bob_arms, "c4_bob_seated_arms_talk")
     gui.set_parent(self.bob_arms, self.cam, false)
+    gui.set_visible(self.bob_arms, false)
 
     self.tom_arms = gui.new_box_node(v3(130, -70, 0), v3(280, 130, 0))
     gui.set_texture(self.tom_arms, "cutscene4")
-    gui.play_flipbook(self.tom_arms, "c4_tom_arms_listen")
+    gui.play_flipbook(self.tom_arms, "c4_tom_seated_arms_listen")
     gui.set_parent(self.tom_arms, self.cam, false)
+    gui.set_visible(self.tom_arms, false)
 
     -- 6. Tabletop Props (Lantern, Teapot, Steam - sit cleanly between characters)
     self.lamp_glow = gui.new_box_node(v3(10, -40, 0), v3(280, 280, 0))
@@ -387,7 +411,7 @@ function init(self)
 
     -- ── 8. UI Dialogue Box (Cutscene 1 Benchmark Standard) ──────────────────
     self.panel_grp = gui.new_box_node(v3(0, -470, 0), v3(720, 200, 0))
-    gui.set_color(self.panel_grp, v4(0, 0, 0, 0))
+    gui.set_color(self.panel_grp, v4(1, 1, 1, 0))
     gui.set_parent(self.panel_grp, self.root, false)
     gui.set_inherit_alpha(self.panel_grp, false)
 
@@ -574,6 +598,7 @@ function init(self)
 
         -- Beat 2: Bob begins his story (Paginated Step 1)
         set_bob_pose(self, "talk")
+        start_bob_speaking(self)
         show_subtitles(self, L.t("l4_speaker_bob") or "БОБ", true, 0.20)
         local line1a = L.t("l4_line_1a") or "13 ноября, как все, я собирался на работу..."
         typewrite(cs, self, line1a, T.line1a_type_speed, "bob_talk")
@@ -584,6 +609,7 @@ function init(self)
         typewrite(cs, self, line1b, T.line1b_type_speed, "bob_talk")
         wait_or_advance(cs, self, T.line1b_auto_wait)
 
+        stop_bob_speaking(self)
         hide_subtitles(self, 0.25)
         cs:wait(0.30)
 
@@ -597,16 +623,19 @@ function init(self)
 
         -- Expressions turn somber and weathered; Tom looks on attentively
         set_bob_pose(self, "serious")
+        stop_bob_speaking(self)
         set_tom_pose(self, "serious")
         cs:wait(T.shift_pause)
 
         -- Beat 5: Bob's Final Line (Paginated Step 3)
         print("[CUTSCENE4] Final line: ...как же я тогда ошибался.")
+        start_bob_speaking(self)
         show_subtitles(self, L.t("l4_speaker_bob") or "БОБ", true, 0.20)
         local line2 = L.t("l4_line_2") or "...как же я тогда ошибался."
         typewrite(cs, self, line2, T.line2_type_speed, "bob_talk")
         wait_or_advance(cs, self, T.line2_auto_wait)
 
+        stop_bob_speaking(self)
         hide_subtitles(self, 0.35)
         cs:wait(0.35)
 
@@ -822,3 +851,5 @@ function final(self)
     stop_sound("stinger")
     stop_sound("film_rewind")
 end
+
+

@@ -182,13 +182,13 @@ while total_time < 65.0 do
             end
         end
     end
-    if ctx.in_tbc then
-        print(string.format("t=%.2fs REACHED TO BE CONTINUED SCREEN!", total_time))
+    if last_msg_post and last_msg_post.msg_id == "show_level4" then
+        print(string.format("t=%.2fs REACHED LEVEL 4 TRANSITION!", total_time))
         break
     end
 end
 
-assert(ctx.in_tbc, "Failed: Cutscene 5 did not reach TBC end screen!")
+assert(last_msg_post and last_msg_post.msg_id == "show_level4", "Failed: Cutscene 5 did not reach level 4 transition!")
 
 -- Check all 8 required sounds were played
 local required_sounds = {
@@ -213,13 +213,17 @@ end
 assert(saved_data and saved_data.progress and saved_data.progress.cutscene5_done == true, "Failed: cutscene5_done was not saved!")
 print("[SUCCESS] Progress saved: cutscene5_done == true")
 
--- Test Menu button tap
-print("\\nTesting tap on Menu button...")
-local action = { pressed = true, x = 360, y = 570 }
-local handled = on_input(ctx, "touch", action)
-assert(handled == true, "Menu button tap was not handled!")
-assert(last_msg_post and last_msg_post.msg_id == "show_menu", "Failed: show_menu message was not sent!")
-print("[SUCCESS] Menu button returned to loader#show_menu")
+-- Test Menu button tap if in TBC screen
+if ctx.in_tbc then
+    print("\\nTesting tap on Menu button...")
+    local action = { pressed = true, x = 360, y = 570 }
+    local handled = on_input(ctx, "touch", action)
+    assert(handled == true, "Menu button tap was not handled!")
+    assert(last_msg_post and last_msg_post.msg_id == "show_menu", "Failed: show_menu message was not sent!")
+    print("[SUCCESS] Menu button returned to loader#show_menu")
+else
+    print("\\n[SUCCESS] Cutscene 5 transitions directly into story Level 4 as per canon flow.")
+end
 
 print("\\n=== Testing Tap-to-Advance & Fast-Forward ===")
 local tap_ctx = {}
@@ -259,8 +263,7 @@ local skip_action = { pressed = true, x = 360, y = 1150 }
 local skip_handled = on_input(skip_ctx, "touch", skip_action)
 assert(skip_handled == true, "Skip was not handled!")
 print("Skip handled:", skip_handled)
-print("in_tbc after skip:", skip_ctx.in_tbc)
-assert(skip_ctx.in_tbc == true, "Expected in_tbc to be true after skip!")
+assert(last_msg_post and last_msg_post.msg_id == "show_level4", "Expected show_level4 after skip!")
 print("[SUCCESS] Skip feature verified!")
 `;
 runLua(testLogic, "Test Logic");
