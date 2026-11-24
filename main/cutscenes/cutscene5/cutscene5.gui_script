@@ -373,8 +373,6 @@ function init(self)
     self.door_light = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
     gui.set_parent(self.door_light, self.cam, false)
     gui.set_color(self.door_light, v4(1.0, 0.47, 0.16, 0))
-    self.cabin = stage_sprite(self.cam, "c4_bg", full_frame, false, "backgrounds")
-
     self.alarm_clock = stage_sprite(self.cam, "c5_alarm_clock", STAGE.clock, true)
     self.alarm_rest = stage_position(STAGE.clock[1], STAGE.clock[2])
     self.bob_wake = stage_sprite(self.cam, "c5_wake_bob_01", STAGE.sleep, true)
@@ -416,15 +414,7 @@ function init(self)
     gui.set_parent(self.bob_door, self.cam, false)
     gui.set_visible(self.bob_door, false)
 
-    -- ── Narrative Coda Bridge with Tom (Reacting in Cabin) ─────────────────
-    self.tom_bridge = gui.new_box_node(v3(0, -25, 0), v3(540, 760, 0))
-    gui.set_texture(self.tom_bridge, "cutscene5")
-    gui.play_flipbook(self.tom_bridge, "c4_tom_hd_react")
-    gui.set_parent(self.tom_bridge, self.cam, false)
-    gui.set_visible(self.tom_bridge, false)
-
     -- ── Phase 3 Props (Wall Safe & Double-Barrel Shotgun) ───────────────────
-    self.cabin_table = stage_sprite(self.cam, "c4_table", { 360, 1048, 720, 400 }, false)
 
     -- Wall Safe (starts closed, x = 0, y = 40, 360x400)
     self.safe = gui.new_box_node(v3(0, 40, 0), v3(360, 400, 0))
@@ -839,19 +829,9 @@ function init(self)
         gui.set_visible(self.bg_street, true)
         cs:wait(T.door_street_reveal)
         gui.set_visible(self.bg_street, false)
-        self.in_present = true
-        self.shake_time = 0
-        gui.set_position(self.cam, self.cam_base_pos)
-        gui.set_visible(self.film_tint, false)
-        gui.set_visible(self.film_vignette, false)
-        gui.set_visible(self.film_grain, false)
-        gui.set_visible(self.film_scratches, false)
-        stop_all_sounds()
-        gui.set_visible(self.cabin, true)
-        gui.set_visible(self.tom_bridge, true)
-        gui.set_visible(self.cabin_table, true)
-        cs:wait(1.05)
 
+        -- Fade to black and transition directly into gameplay
+        stop_all_sounds()
         gui.animate(self.fader, "color.w", 1, gui.EASING_INOUTQUAD, T.fade_out)
         cs:wait(T.fade_out + T.fade_hold)
 
@@ -896,14 +876,12 @@ function update(self, dt)
         if self.shake_time <= 0 then
             gui.set_position(self.cam, self.cam_base_pos)
         end
-    elseif not self.in_present then
+    elseif not self.cs.done then
         -- Subtle mechanical projector gate weave (film carriage floating slightly)
         local gate_x = math.sin(self.time * 19.3) * 0.85 + (math.random() - 0.5) * 0.4
         local gate_y = math.cos(self.time * 13.7) * 0.65 + (math.random() - 0.5) * 0.4
         gui.set_position(self.cam, v3(self.cam_base_pos.x + gate_x, self.cam_base_pos.y + gate_y, 0))
     end
-
-    if self.in_present then return end
 
     -- Dynamic Animated 35mm Film Grain (18-24 fps)
     self.grain_timer = (self.grain_timer or 0) + dt
