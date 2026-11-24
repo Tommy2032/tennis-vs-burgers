@@ -6,6 +6,18 @@ local M = {}
 
 M.CANVAS = { w = 720, h = 1280 }
 
+-- Stage positions in source pixels measured from the top-left of the artwork.
+M.STAGING = {
+    clock = { 489, 648, 77, 77 },
+    sleep = { 152, 680, 306, 432 },
+    yawn = { 167, 681, 306, 432 },
+    blanket = { 250, 930, 500, 480 },
+    exercise = { 420, 934, 480, 678 },
+    briefcase = { 642, 1197, 91, 74 },
+    doorway = { 300, 872, 340, 480 },
+    doorway_step = { 360, 864 },
+}
+
 local v4 = vmath.vector4
 M.COLORS = {
     white            = v4(1, 1, 1, 1),
@@ -33,12 +45,9 @@ M.COLORS = {
 M.TIMINGS = {
     -- Phase 1: Morning routine (0–5s)
     fade_in           = 1.00,
-    alarm_wait        = 1.40,
-    alarm_shake       = 0.60,
-    wake_wait         = 1.10,
-    coffee_wait       = 1.20,
-    line1a_type_speed = 0.035,
-    line1a_auto_wait  = 2.20,
+    alarm_wait        = 0.68,
+    yawn_hold         = 0.38,
+    exercise_pose     = 0.48,
     line1b_type_speed = 0.035,
     line1b_auto_wait  = 2.20,
 
@@ -69,7 +78,13 @@ M.TIMINGS = {
     line3c_auto_wait  = 2.20,
 
     -- Phase 4: Bob on the threshold (17–20s)
-    door_kick_wait    = 0.35,
+    door_ready_hold   = 0.35,
+    door_windup       = 0.16,
+    door_impact_hold  = 0.40,
+    door_panel_fall   = 0.37,
+    door_recover      = 0.24,
+    door_step         = 0.32,
+    door_street_reveal = 0.54,
     door_shake_dur    = 0.55,
     line4a_type_speed = 0.035,
     line4a_auto_wait  = 2.00,

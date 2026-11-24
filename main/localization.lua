@@ -208,7 +208,7 @@ local STRINGS = {
         -- Cutscene 5 (main/cutscenes/cutscene5/)
         l5_speaker_bob   = "BOB",
         l5_line_1a       = "November 13th, 07:00 AM. Just a regular morning.",
-        l5_line_1b       = "Alarm ringing, hot coffee, briefcase packed...",
+        l5_line_1b       = "Alarm, a quick workout, then off to work...",
         l5_line_2a       = "Then suddenly — screeching tires and terrified screams!",
         l5_line_2b       = "The street swarmed with them... giant burgers!",
         l5_line_3a       = "Panic tore through the city. No time to lose.",
@@ -406,7 +406,7 @@ local STRINGS = {
         -- Cutscene 5 (main/cutscenes/cutscene5/)
         l5_speaker_bob   = "БОБ",
         l5_line_1a       = "13 ноября, 07:00. Самое обычное утро.",
-        l5_line_1b       = "Звонок будильника, кофе, портфель...",
+        l5_line_1b       = "Будильник, зарядка, портфель — и на работу...",
         l5_line_2a       = "И вдруг за окном — визг шин и крики ужаса!",
         l5_line_2b       = "Улицу заполонили они... гигантские бургеры!",
         l5_line_3a       = "Паника охватила город. Медлить было нельзя.",

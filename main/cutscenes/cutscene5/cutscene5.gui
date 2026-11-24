@@ -11,6 +11,10 @@ textures {
   name: "cutscene5"
   texture: "/main/cutscenes/cutscene5/cutscene5.atlas"
 }
+textures {
+  name: "backgrounds"
+  texture: "/main/cutscenes/cutscene5/cutscene5_backgrounds.atlas"
+}
 material: "/builtins/materials/gui.material"
 adjust_reference: ADJUST_REFERENCE_PARENT
 max_nodes: 512

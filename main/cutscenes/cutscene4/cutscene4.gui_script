@@ -7,6 +7,7 @@
 local cfg = require "main.cutscenes.cutscene4.cutscene4_config"
 local L = require "main.localization"
 local progression = require "main.progression"
+local gui_compat = require "main.gui_compat"
 
 local COL = cfg.COLORS
 local T = cfg.TIMINGS
@@ -45,6 +46,7 @@ function Cutscene:resume(...)
     if not ok then
         print("[Cutscene4 ERROR]", err)
         self.done = true
+        self.error = err  -- store for external inspection
     end
 end
 
@@ -151,7 +153,7 @@ local function show_arrow(self, on)
         gui.set_color(self.arrow, v4(1, 1, 1, 1))
         gui.animate(self.arrow, "color.w", 0.15, gui.EASING_INOUTSINE, 0.45, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
     else
-        pcall(gui.cancel_animation, self.arrow, "color.w")
+        gui_compat.cancel(self.arrow, "color.w")
         set_alpha(self.arrow, 0)
     end
 end
@@ -244,40 +246,57 @@ local function show_subtitles(self, speaker, is_bob, fade_duration)
 end
 
 -- ── Pose switching helpers ────────────────────────────────────────────────────
+local function safe_flipbook(node, anim)
+    local ok, err = pcall(gui.play_flipbook, node, anim)
+    if not ok then
+        print("[C4 FLIPBOOK ERROR]", anim, err)
+    end
+end
+
 local function set_bob_pose(self, pose)
+    self.bob_pose = pose
     if self.bob_hd then
         local body_pose = pose == "serious" and "serious" or "talk"
-        gui.play_flipbook(self.bob_hd, "c4_bob_seated_full_" .. body_pose)
+        safe_flipbook(self.bob_hd, "c4_bob_seated_full_" .. body_pose)
     end
-    gui.play_flipbook(self.bob_body, "c4_bob_body_" .. pose)
-    gui.play_flipbook(self.bob_arms, "c4_bob_seated_arms_" .. pose)
+    safe_flipbook(self.bob_body, "c4_bob_body_" .. pose)
+    safe_flipbook(self.bob_arms, "c4_bob_seated_arms_" .. pose)
     gui.set_size(self.bob_arms, v3(280, 180, 0))
     gui.set_position(self.bob_arms, v3(-190, -55, 0))
 end
 
 local function start_bob_speaking(self)
     if self.bob_hd then
-        gui.cancel_animation(self.bob_hd, "position.y")
-        gui.animate(self.bob_hd, "position.y", -41, gui.EASING_INOUTSINE, 0.24, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+        gui_compat.cancel(self.bob_hd, "position.y")
+        gui.set_position(self.bob_hd, v3(-190, -45, 0))
+        if self.bob_pose == "serious" then
+            safe_flipbook(self.bob_hd, "c4_bob_serious_anim")
+        else
+            safe_flipbook(self.bob_hd, "c4_bob_talk_anim")
+        end
     end
 end
 
 local function stop_bob_speaking(self)
     if self.bob_hd then
-        gui.cancel_animation(self.bob_hd, "position.y")
+        gui_compat.cancel(self.bob_hd, "position.y")
         gui.set_position(self.bob_hd, v3(-190, -45, 0))
+        if self.bob_pose == "serious" then
+            safe_flipbook(self.bob_hd, "c4_bob_seated_full_serious")
+        else
+            safe_flipbook(self.bob_hd, "c4_bob_seated_full_talk")
+        end
     end
 end
 
 local function set_tom_pose(self, pose)
-    local hd_pose = pose == "listen" and "listen" or (pose == "sip" and "sip" or "serious")
-    local arm_pose = hd_pose
+    self.tom_pose = pose
+    local hd_pose = pose == "sip" and "sip" or "listen"
     if self.tom_hd then
-        local body_pose = pose == "sip" and "sip" or "listen"
-        gui.play_flipbook(self.tom_hd, "c4_tom_seated_full_" .. body_pose)
+        safe_flipbook(self.tom_hd, "c4_tom_seated_full_" .. hd_pose)
     end
-    gui.play_flipbook(self.tom_body, "c4_tom_body_" .. pose)
-    gui.play_flipbook(self.tom_arms, "c4_tom_seated_arms_" .. arm_pose)
+    safe_flipbook(self.tom_body, "c4_tom_body_" .. pose)
+    safe_flipbook(self.tom_arms, "c4_tom_seated_arms_" .. (pose == "sip" and "sip" or "listen"))
     gui.set_size(self.tom_arms, v3(280, 180, 0))
     gui.set_position(self.tom_arms, v3(130, -55, 0))
 end
@@ -598,18 +617,20 @@ function init(self)
 
         -- Beat 2: Bob begins his story (Paginated Step 1)
         set_bob_pose(self, "talk")
-        start_bob_speaking(self)
         show_subtitles(self, L.t("l4_speaker_bob") or "БОБ", true, 0.20)
         local line1a = L.t("l4_line_1a") or "13 ноября, как все, я собирался на работу..."
+        start_bob_speaking(self)
         typewrite(cs, self, line1a, T.line1a_type_speed, "bob_talk")
+        stop_bob_speaking(self)
         wait_or_advance(cs, self, T.line1a_auto_wait)
 
         -- Beat 3: Bob continues his story (Paginated Step 2)
         local line1b = L.t("l4_line_1b") or "...и думал, что это будет самый обычный день."
+        start_bob_speaking(self)
         typewrite(cs, self, line1b, T.line1b_type_speed, "bob_talk")
+        stop_bob_speaking(self)
         wait_or_advance(cs, self, T.line1b_auto_wait)
 
-        stop_bob_speaking(self)
         hide_subtitles(self, 0.25)
         cs:wait(0.30)
 
@@ -629,13 +650,13 @@ function init(self)
 
         -- Beat 5: Bob's Final Line (Paginated Step 3)
         print("[CUTSCENE4] Final line: ...как же я тогда ошибался.")
-        start_bob_speaking(self)
         show_subtitles(self, L.t("l4_speaker_bob") or "БОБ", true, 0.20)
         local line2 = L.t("l4_line_2") or "...как же я тогда ошибался."
+        start_bob_speaking(self)
         typewrite(cs, self, line2, T.line2_type_speed, "bob_talk")
+        stop_bob_speaking(self)
         wait_or_advance(cs, self, T.line2_auto_wait)
 
-        stop_bob_speaking(self)
         hide_subtitles(self, 0.35)
         cs:wait(0.35)
 
@@ -689,6 +710,7 @@ function init(self)
         stop_sound("clink")
         stop_sound("stinger")
         stop_sound("film_rewind")
+        stop_bob_speaking(self)
         hide_subtitles(self, 0)
 
         -- Quick rewind flash directly to Cutscene 5
