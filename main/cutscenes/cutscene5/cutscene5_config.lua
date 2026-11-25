@@ -14,8 +14,9 @@ M.STAGING = {
     blanket = { 250, 930, 500, 480 },
     exercise = { 420, 934, 480, 678 },
     briefcase = { 642, 1197, 91, 74 },
-    doorway = { 300, 872, 340, 480 },
-    doorway_step = { 360, 864 },
+    doorway_start = { 360, 1120, 340, 480 },
+    doorway_ready = { 346, 888, 380, 480 },
+    doorway_exit = { 360, 748 },
 }
 
 local v4 = vmath.vector4
@@ -60,6 +61,10 @@ M.TIMINGS = {
     bystander_run_dur = 1.10,
     line2b_type_speed = 0.035,
     line2b_auto_wait  = 2.40,
+    line2c_type_speed = 0.035,
+    line2c_auto_wait  = 2.20,
+    line2d_type_speed = 0.035,
+    line2d_auto_wait  = 2.20,
     shock_zoom        = 0.80,
     shock_scale       = 1.18,
     shock_hold        = 1.00,
@@ -77,15 +82,14 @@ M.TIMINGS = {
     line3c_type_speed = 0.035,
     line3c_auto_wait  = 2.20,
 
-    -- Phase 4: Bob on the threshold (17–20s)
-    door_ready_hold   = 0.35,
-    door_windup       = 0.16,
-    door_impact_hold  = 0.40,
-    door_panel_fall   = 0.37,
-    door_recover      = 0.24,
-    door_step         = 0.32,
-    door_street_reveal = 0.54,
-    door_shake_dur    = 0.55,
+    -- Phase 4: Bob approaches, kicks down door, and steps outside
+    door_approach_dur  = 1.05,
+    door_windup        = 0.14,
+    door_impact_hold   = 0.24,
+    door_leaf_fly      = 0.42,
+    door_lunge_hold    = 0.20,
+    door_exit_walk     = 0.95,
+    door_street_hold   = 0.40,
     line4a_type_speed = 0.035,
     line4a_auto_wait  = 2.00,
     line4b_type_speed = 0.035,

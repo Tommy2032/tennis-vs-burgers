@@ -19,6 +19,14 @@ images {
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {
+  image: "/assets/cutscenes/cutscene5/c5_bg_hall_fg.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene5/c5_bg_corridor_scroll.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
   image: "/assets/cutscenes/cutscene4/c4_bg.png"
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }

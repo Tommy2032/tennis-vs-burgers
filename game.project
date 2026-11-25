@@ -1,6 +1,6 @@
 [project]
 title = Tennis vs Burgers
-version = 0.6 Turnaround
+version = 0.7 Fondness -TEST-
 
 [bootstrap]
 main_collection = /main/controller.collectionc
@@ -44,7 +44,7 @@ app_icon_144x144 = /assets/app_icons/icon_144.png
 app_icon_192x192 = /assets/app_icons/icon_192.png
 input_method = HiddenInputField
 minimum_sdk_version = 24
-version_code = 601
+version_code = 700
 package = ru.sevenom32.tennisvsburgers
 
 [script]

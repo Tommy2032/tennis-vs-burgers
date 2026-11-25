@@ -274,10 +274,80 @@ local function trigger_shake(self, duration, strength)
     self.shake_strength = strength or 10
 end
 
+local function visible_size()
+    if not window or not window.get_size then return 720, 1280 end
+    local w, h = window.get_size()
+    if not w or w <= 0 or h <= 0 then return 720, 1280 end
+    local s = math.min(w / 720, h / 1280)
+    return w / s, h / s
+end
+
+local function layout_scene(self)
+    local vw, vh = visible_size()
+    self.vw, self.vh = vw, vh
+
+    local cover = v3(math.max(4000, vw + 200), math.max(4000, vh + 200), 0)
+    if self.bg_filler then gui.set_size(self.bg_filler, cover) end
+    if self.fader then gui.set_size(self.fader, cover) end
+
+    -- Keep dialogue panel pinned at the very bottom of the screen
+    local bottom_pad = math.max(16, vh * 0.015)
+    local panel_y = -vh / 2 + bottom_pad + 74
+    if self.panel_grp then
+        gui.set_position(self.panel_grp, v3(0, panel_y, 0))
+    end
+    if self.panel_grad then
+        gui.set_position(self.panel_grad, v3(0, -16, 0))
+        gui.set_size(self.panel_grad, v3(vw + 40, 220, 0))
+    end
+
+    -- Top skip hint stays at the very top of the visible screen
+    if self.skip_hint then
+        gui.set_position(self.skip_hint, v3(0, vh / 2 - 26, 0))
+    end
+    if self.skip_area then
+        gui.set_position(self.skip_area, v3(0, vh / 2 - 60, 0))
+        gui.set_size(self.skip_area, v3(vw, 120, 0))
+    end
+
+    -- Cutscene viewport sits strictly above the dialogue panel (never overlapped by text)
+    local text_top_y = panel_y + 92
+    local scene_bottom_limit = text_top_y + 12
+    local top_reserve = (vh >= 1400) and math.min(54, math.max(40, (vh - 1280) * 0.30)) or 44
+    local scene_top_limit = vh / 2 - top_reserve
+    local avail_h = math.max(360, scene_top_limit - scene_bottom_limit)
+    local s = math.min(vw / cfg.CANVAS.w, avail_h / cfg.CANVAS.h)
+    local scene_center_y = (scene_top_limit + scene_bottom_limit) / 2
+
+    if self.stage_clip then
+        gui.set_scale(self.stage_clip, v3(s, s, 1))
+        gui.set_position(self.stage_clip, v3(0, scene_center_y, 0))
+    end
+end
+
 local function update_safe_prompt(self)
     if not self.safe_prompt_text then return end
     local fmt = L.t("l5_safe_prompt") or "НАЖМИ НА СЕЙФ: %d/5"
     gui.set_text(self.safe_prompt_text, string.format(fmt, self.safe_taps or 0))
+end
+
+local function hide_prompt_badge(grp, text_node)
+    if not grp then return end
+    pcall(gui.cancel_animation, grp, "color.w")
+    pcall(gui.cancel_animation, grp, "scale")
+    gui.set_visible(grp, false)
+    set_alpha(grp, 0)
+    if text_node then
+        gui.set_text(text_node, "")
+    end
+end
+
+local function hide_safe_prompt(self)
+    hide_prompt_badge(self.safe_prompt_grp, self.safe_prompt_text)
+end
+
+local function hide_door_prompt(self)
+    hide_prompt_badge(self.door_prompt_grp, self.door_prompt_text)
 end
 
 local function complete_cutscene(self)
@@ -307,6 +377,8 @@ function init(self)
     self.safe_interactive = false
     self.safe_taps = 0
     self.safe_required = 5
+    self.door_interactive = false
+    self.door_tapped = false
     self.grain_timer = 0
     self.scratch_timer = 0
 
@@ -316,14 +388,20 @@ function init(self)
     gui.set_adjust_mode(self.root, gui.ADJUST_FIT)
     gui.set_visible(self.root, false)
 
-    self.bg_filler = gui.new_box_node(v3(0, 0, 0), v3(2400, 2400, 0))
-    gui.set_color(self.bg_filler, v4(0.04, 0.04, 0.06, 1))
+    self.bg_filler = gui.new_box_node(v3(0, 0, 0), v3(4000, 4000, 0))
+    gui.set_color(self.bg_filler, v4(0.03, 0.03, 0.045, 1))
     gui.set_parent(self.bg_filler, self.root, false)
+
+    -- Clipped Scene Viewport (keeps entire cutscene above the bottom dialogue zone)
+    self.stage_clip = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
+    gui.set_parent(self.stage_clip, self.root, false)
+    gui.set_clipping_mode(self.stage_clip, gui.CLIPPING_MODE_STENCIL)
+    gui.set_clipping_visible(self.stage_clip, false)
 
     -- Dynamic Camera Stage Container (controls zoom, pan, and shake)
     self.cam = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
     gui.set_color(self.cam, v4(0, 0, 0, 0))
-    gui.set_parent(self.cam, self.root, false)
+    gui.set_parent(self.cam, self.stage_clip, false)
 
     -- ── Background Layers ──────────────────────────────────────────────────
     -- 1. Bob's Cozy Bedroom (Nov 13, 07:00 AM)
@@ -333,7 +411,8 @@ function init(self)
     gui.set_parent(self.bg_bedroom, self.cam, false)
 
     -- Localized Wall Calendar (November 13 / 13 Ноября)
-    self.calendar = gui.new_box_node(v3(-175, 380, 0), v3(150, 180, 0))
+    -- Perspective-matched wooden wall calendar mounted on the left wall above the bed.
+    self.calendar = gui.new_box_node(v3(-238, 355, 0), v3(220, 340, 0))
     gui.set_texture(self.calendar, "cutscene5")
     local cur_lang = (L.get_language and L.get_language()) or "ru"
     local cal_fb = (cur_lang == "ru") and "c5_calendar_ru" or "c5_calendar_en"
@@ -356,29 +435,29 @@ function init(self)
     gui.set_visible(self.bg_safe, false)
     set_alpha(self.bg_safe, 0)
 
-    -- ── Phase 1 Props & Characters (Bedroom) ───────────────────────────────
+    -- 4. Scrolling Hallway Corridor Background (Bob running to the safe room)
+    self.corridor_scroll = gui.new_box_node(v3(973, 100, 0), v3(2666, 1500, 0))
+    gui.set_size_mode(self.corridor_scroll, gui.SIZE_MODE_MANUAL)
+    gui.set_texture(self.corridor_scroll, "backgrounds")
+    gui.play_flipbook(self.corridor_scroll, "c5_bg_corridor_scroll")
+    gui.set_parent(self.corridor_scroll, self.cam, false)
+    gui.set_visible(self.corridor_scroll, false)
+
+    -- ── Phase 4 Hallway & Exit Door Layers (stacked back-to-front) ────────
     local full_frame = { 360, 640, 720, 1280 }
-    self.hall = stage_sprite(self.cam, "c5_bg_hall_closed", full_frame, false, "backgrounds")
+    self.hall = stage_sprite(self.cam, "c5_bg_hall_open", full_frame, false, "backgrounds")
+    self.exit_door_leaf = stage_sprite(self.cam, "c5_exit_door_leaf", { 356.5, 594, 307, 592 }, false, "cutscene5")
+    self.hall_fg = stage_sprite(self.cam, "c5_bg_hall_fg", full_frame, false, "backgrounds")
+    self.hall_closed = stage_sprite(self.cam, "c5_bg_hall_closed", full_frame, false, "backgrounds")
+    self.exit_door_highlight = stage_sprite(self.cam, "c5_exit_door_highlight", { 356.5, 594, 355, 640 }, false, "cutscene5")
 
-    -- Crop the lower leaf directly from the hallway painting so it matches the closed door.
-    local panel_pos = stage_position(418, 874)
-    self.door_panel = gui.new_box_node(panel_pos, v3(340, 365, 0))
-    gui.set_parent(self.door_panel, self.cam, false)
-    gui.set_clipping_mode(self.door_panel, gui.CLIPPING_MODE_STENCIL)
-    gui.set_clipping_visible(self.door_panel, false)
-    self.door_panel_art = stage_sprite(self.door_panel, "c5_bg_hall_closed",
-        { 360 - panel_pos.x, 640 + panel_pos.y, 720, 1280 }, true, "backgrounds")
-    gui.set_enabled(self.door_panel, false)
-
-    self.door_light = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
-    gui.set_parent(self.door_light, self.cam, false)
-    gui.set_color(self.door_light, v4(1.0, 0.47, 0.16, 0))
     self.alarm_clock = stage_sprite(self.cam, "c5_alarm_clock", STAGE.clock, true)
     self.alarm_rest = stage_position(STAGE.clock[1], STAGE.clock[2])
     self.bob_wake = stage_sprite(self.cam, "c5_wake_bob_01", STAGE.sleep, true)
     self.blanket = stage_sprite(self.cam, "c5_bed_blanket_front", STAGE.blanket, true)
     self.bob_exercise = stage_sprite(self.cam, "c5_bob_exercise_04", STAGE.exercise, false)
     self.briefcase = stage_sprite(self.cam, "c5_briefcase", STAGE.briefcase, false)
+    self.bob_run = stage_sprite(self.cam, "c5_bob_run_anim", { 330, 911, 442, 624 }, false)
     self.window_light = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
     gui.set_color(self.window_light, v4(1, 0.27, 0.06, 0))
     gui.set_parent(self.window_light, self.cam, false)
@@ -407,17 +486,32 @@ function init(self)
     gui.set_visible(self.speedlines, false)
     set_alpha(self.speedlines, 0)
 
-    -- ── Phase 4 Heroic Door Kick & Breach ──────────────────────────────────
-    self.bob_door = gui.new_box_node(stage_position(STAGE.doorway[1], STAGE.doorway[2]), v3(STAGE.doorway[3], STAGE.doorway[4], 0))
-    gui.set_texture(self.bob_door, "cutscene5")
-    gui.play_flipbook(self.bob_door, "c5_door_clean_01")
-    gui.set_parent(self.bob_door, self.cam, false)
-    gui.set_visible(self.bob_door, false)
+    -- ── Phase 4 Heroic Door Approach, Breach & Street Exit ─────────────────
+    self.bob_door = stage_sprite(self.cam, "c5_bob_back_walk_anim", STAGE.doorway_start, false, "cutscene5")
+    self.door_light = gui.new_box_node(v3(0, 0, 0), v3(720, 1280, 0))
+    gui.set_parent(self.door_light, self.cam, false)
+    gui.set_color(self.door_light, v4(1.0, 0.45, 0.14, 0))
+
+    -- Interactive Exit Door Tap Badge (positioned above doorframe lintel, never covering Bob)
+    self.door_prompt_grp = gui.new_box_node(v3(-3.5, 365, 0), v3(320, 52, 0))
+    gui.set_texture(self.door_prompt_grp, "cutscene5")
+    gui.play_flipbook(self.door_prompt_grp, "c5_panel")
+    gui.set_slice9(self.door_prompt_grp, v4(12, 12, 12, 12))
+    gui.set_color(self.door_prompt_grp, v4(0.14, 0.56, 0.94, 0.95))
+    gui.set_parent(self.door_prompt_grp, self.cam, false)
+    gui.set_visible(self.door_prompt_grp, false)
+
+    self.door_prompt_text = gui.new_text_node(v3(0, 0, 0), "")
+    gui.set_font(self.door_prompt_text, "bold")
+    gui.set_scale(self.door_prompt_text, v3(0.50, 0.50, 1))
+    gui.set_color(self.door_prompt_text, COL.white)
+    gui.set_pivot(self.door_prompt_text, gui.PIVOT_CENTER)
+    gui.set_parent(self.door_prompt_text, self.door_prompt_grp, false)
 
     -- ── Phase 3 Props (Wall Safe & Double-Barrel Shotgun) ───────────────────
 
     -- Wall Safe (starts closed, x = 0, y = 40, 360x400)
-    self.safe = gui.new_box_node(v3(0, 40, 0), v3(360, 400, 0))
+    self.safe = gui.new_box_node(v3(40, 40, 0), v3(300, 340, 0))
     gui.set_texture(self.safe, "cutscene5")
     gui.play_flipbook(self.safe, "c5_safe_closed")
     gui.set_parent(self.safe, self.cam, false)
@@ -425,7 +519,7 @@ function init(self)
     set_alpha(self.safe, 0)
 
     -- Interactive Safe Tap Badge (prompt displayed under safe)
-    self.safe_prompt_grp = gui.new_box_node(v3(0, -210, 0), v3(340, 52, 0))
+    self.safe_prompt_grp = gui.new_box_node(v3(40, -160, 0), v3(340, 52, 0))
     gui.set_texture(self.safe_prompt_grp, "cutscene5")
     gui.play_flipbook(self.safe_prompt_grp, "c5_panel")
     gui.set_slice9(self.safe_prompt_grp, v4(12, 12, 12, 12))
@@ -441,7 +535,7 @@ function init(self)
     gui.set_parent(self.safe_prompt_text, self.safe_prompt_grp, false)
 
     -- Double-Barrel Shotgun (retrieved from safe, x = 0, y = -200, 460x150)
-    self.shotgun = gui.new_box_node(v3(0, -200, 0), v3(460, 150, 0))
+    self.shotgun = gui.new_box_node(v3(40, -160, 0), v3(460, 150, 0))
     gui.set_texture(self.shotgun, "cutscene5")
     gui.play_flipbook(self.shotgun, "c5_shotgun")
     gui.set_parent(self.shotgun, self.cam, false)
@@ -487,7 +581,7 @@ function init(self)
     gui.set_texture(self.film_burn, "cutscene5")
     gui.play_flipbook(self.film_burn, "film_burn")
     gui.set_color(self.film_burn, v4(1, 1, 1, 1.0))
-    gui.set_parent(self.film_burn, self.root, false)
+    gui.set_parent(self.film_burn, self.stage_clip, false)
 
     -- ── UI Dialogue Box (Cutscene 1 Benchmark Quality) ───────────────────────
     self.panel_grp = gui.new_box_node(v3(0, -470, 0), v3(720, 200, 0))
@@ -568,9 +662,14 @@ function init(self)
     gui.set_color(self.skip_area, v4(0, 0, 0, 0))
 
     -- Fullscreen Black Fader
-    self.fader = gui.new_box_node(v3(0, 0, 0), v3(2400, 2400, 0))
+    self.fader = gui.new_box_node(v3(0, 0, 0), v3(4000, 4000, 0))
     gui.set_color(self.fader, v4(0, 0, 0, 1))
     gui.set_parent(self.fader, self.root, false)
+
+    layout_scene(self)
+    if window and window.get_size then
+        self.win_w, self.win_h = window.get_size()
+    end
 
     -- ── Directed Cutscene Sequence ──────────────────────────────────────────
     self.cs = Cutscene.new(function(cs)
@@ -657,6 +756,14 @@ function init(self)
         play_sound("burger_roar", 0.95)
         play_sound("scream", 0.75)
         trigger_shake(self, 0.45, 10)
+        show_subtitles(self, L.t("l5_speaker_bob") or "БОБ", 0.20)
+        local line2a = L.t("l5_line_2a") or "За окном — визг шин и крики ужаса!"
+        typewrite(cs, self, line2a, T.line2a_type_speed)
+        wait_or_advance(cs, self, T.line2a_auto_wait)
+        local line2b = L.t("l5_line_2b") or "Улицу заполонили гигантские бургеры!"
+        typewrite(cs, self, line2b, T.line2b_type_speed)
+        wait_or_advance(cs, self, T.line2b_auto_wait)
+        hide_subtitles(self, 0.15)
         gui.set_visible(self.bystander, true)
         gui.set_position(self.bystander, v3(-470, -213, 0))
         gui.play_flipbook(self.bystander, "c5_bystander_run_anim")
@@ -679,38 +786,69 @@ function init(self)
         trigger_shake(self, 0.6, 12)
         cs:wait(T.shock_hold)
 
+        -- The close-up is the emotional turn: Bob recognizes that Edith is trapped
+        -- in the bakery and his fear becomes a decision to go back for her.
+        show_subtitles(self, L.t("l5_speaker_bob") or "БОБ", 0.15)
+        local line2c = L.t("l5_line_2c") or "Эдит... Она в пекарне!"
+        typewrite(cs, self, line2c, T.line2c_type_speed)
+        wait_or_advance(cs, self, T.line2c_auto_wait)
+        local line2d = L.t("l5_line_2d") or "Я должен успеть к ней."
+        typewrite(cs, self, line2d, T.line2d_type_speed)
+        wait_or_advance(cs, self, T.line2d_auto_wait)
+
         hide_subtitles(self, 0.20)
         gui.animate(self.speedlines, "color.w", 0, gui.EASING_INQUAD, 0.25)
         gui.animate(self.bob_shock, "color.w", 0, gui.EASING_INQUAD, 0.25)
         gui.animate(self.cam, "scale", v3(1, 1, 1), gui.EASING_INQUAD, 0.25)
-        cs:wait(0.30)
+        cs:wait(0.28)
         gui.set_visible(self.speedlines, false)
         gui.set_visible(self.bob_shock, false)
         set_alpha(self.window_light, 0)
-        gui.set_visible(self.bob_exercise, true)
-        gui.play_flipbook(self.bob_exercise, "c5_bob_exercise_06")
-        gui.set_visible(self.briefcase, true)
-        gui.animate(self.bob_exercise, "position.x", -280, gui.EASING_INQUAD, 0.46)
-        cs:wait(0.46)
-        gui.set_visible(self.bob_exercise, false)
-        gui.set_visible(self.briefcase, false)
 
         -- ══════════════════════════════════════════════════════════════════════
-        -- PHASE 3: SAFE AND WEAPON (INTERACTIVE MINIGAME - 5 TAPS)
-        -- Pulsating colorful backdrop instead of the bedroom
+        -- PHASE 3: SAFE AND WEAPON (SCROLLING CORRIDOR RUN + INTERACTIVE SAFE)
+        -- Bob runs in place along the hallway floor while the corridor scrolls
+        -- smoothly behind him from the bedroom doorway to the utility alcove.
         -- ══════════════════════════════════════════════════════════════════════
         gui.set_visible(self.bg_bedroom, false)
         gui.set_visible(self.calendar, false)
+        gui.set_visible(self.alarm_clock, false)
+        gui.set_visible(self.bob_exercise, false)
+        gui.set_visible(self.briefcase, false)
         gui.set_visible(self.bg_street, false)
-        gui.set_visible(self.bg_safe, true)
-        set_alpha(self.bg_safe, 0)
-        gui.animate(self.bg_safe, "color.w", 1, gui.EASING_OUTQUAD, T.safe_fade)
 
-        -- Energetic pulsing animation on background (color pulse & subtle breathing scale)
+        gui.set_visible(self.corridor_scroll, true)
+        gui.set_position(self.corridor_scroll, v3(973, 100, 0))
+        gui.set_visible(self.bob_run, true)
+        gui.set_position(self.bob_run, v3(-160, -271, 0))
+        gui.set_scale(self.bob_run, v3(1, 1, 1))
+        gui.play_flipbook(self.bob_run, "c5_bob_run_anim")
+
+        gui.set_visible(self.speedlines, true)
+        set_alpha(self.speedlines, 0)
+        gui.animate(self.speedlines, "color.w", 0.24, gui.EASING_OUTQUAD, 0.20)
+        gui.animate(self.cam, "scale", v3(1.04, 1.04, 1), gui.EASING_OUTQUAD, 0.25)
+
+        gui.animate(self.bob_run, "position.x", -30, gui.EASING_OUTQUAD, 0.28)
+        gui.animate(self.corridor_scroll, "position.x", -760, gui.EASING_LINEAR, 1.35)
+        trigger_shake(self, 1.45, 2.5)
+        cs:wait(1.35)
+
+        gui.animate(self.corridor_scroll, "position.x", -973, gui.EASING_OUTQUAD, 0.35)
+        gui.animate(self.bob_run, "position.x", 85, gui.EASING_OUTQUAD, 0.35)
+        gui.animate(self.bob_run, "scale", v3(0.92, 0.92, 1), gui.EASING_OUTQUAD, 0.35)
+        gui.animate(self.speedlines, "color.w", 0, gui.EASING_INQUAD, 0.25)
+        gui.animate(self.cam, "scale", v3(1, 1, 1), gui.EASING_OUTQUAD, 0.35)
+        cs:wait(0.35)
+
+        gui.set_visible(self.speedlines, false)
+        gui.set_scale(self.bob_run, v3(1, 1, 1))
+        gui.set_visible(self.bob_run, false)
+        gui.set_visible(self.corridor_scroll, false)
+        -- The safe room stays grounded in the same perspective while the scene fades in.
+        gui.set_visible(self.bg_safe, true)
         gui.set_color(self.bg_safe, v4(1, 1, 1, 0))
-        gui.animate(self.bg_safe, "color.y", 0.70, gui.EASING_INOUTSINE, 0.50, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
-        gui.animate(self.bg_safe, "color.z", 0.85, gui.EASING_INOUTSINE, 0.50, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
-        gui.animate(self.bg_safe, "scale", v3(1.04, 1.04, 1), gui.EASING_INOUTSINE, 0.65, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+        gui.animate(self.bg_safe, "color.w", 1, gui.EASING_OUTQUAD, T.safe_fade)
 
         gui.set_visible(self.safe, true)
         set_alpha(self.safe, 0)
@@ -718,7 +856,7 @@ function init(self)
         cs:wait(0.20)
 
         show_subtitles(self, L.t("l5_speaker_bob") or "БОБ", 0.20)
-        local line3a = L.t("l5_line_3a") or "Паника охватила город. Медлить было нельзя."
+        local line3a = L.t("l5_line_3a") or "Эдит ждала меня в пекарне. Я не мог оставить её одну."
         typewrite(cs, self, line3a, T.line3a_type_speed)
         wait_or_advance(cs, self, T.line3a_auto_wait)
 
@@ -741,20 +879,28 @@ function init(self)
         end
 
         self.safe_interactive = false
-        gui.set_visible(self.safe_prompt_grp, false)
+        hide_safe_prompt(self)
 
         -- 5th tap: jammed latch breaks open with heavy mechanical impact!
         play_sound("door_kick", 0.95)
         trigger_shake(self, 0.35, 14)
         gui.play_flipbook(self.safe, "c5_safe_open")
+        gui.set_color(self.safe, v4(1.0, 0.78, 0.42, 1))
+        gui.animate(self.safe, "color", v4(1, 1, 1, 1), gui.EASING_OUTQUAD, 0.22)
+        gui.set_scale(self.safe, v3(1.12, 1.12, 1))
+        gui.animate(self.safe, "scale", v3(1, 1, 1), gui.EASING_OUTBACK, 0.30)
         cs:wait(0.25)
 
         -- Double-barrel shotgun falls out of the open safe!
         gui.set_visible(self.shotgun, true)
         set_alpha(self.shotgun, 0)
-        gui.set_position(self.shotgun, v3(0, -90, 0))
+        gui.set_position(self.shotgun, v3(40, -90, 0))
         gui.animate(self.shotgun, "color.w", 1, gui.EASING_OUTQUAD, 0.15)
         gui.animate(self.shotgun, "position.y", -200, gui.EASING_OUTQUAD, 0.35)
+        gui.set_scale(self.shotgun, v3(0.72, 0.72, 1))
+        gui.animate(self.shotgun, "scale", v3(1, 1, 1), gui.EASING_OUTBACK, 0.38)
+        gui.set_rotation(self.shotgun, vmath.quat_rotation_z(math.rad(-18)))
+        gui.animate(self.shotgun, "rotation", vmath.quat_rotation_z(0), gui.EASING_OUTQUAD, 0.38)
         cs:wait(0.40)
 
         -- Shotgun clack / bolt cocking sound
@@ -767,68 +913,132 @@ function init(self)
         typewrite(cs, self, line3c, T.line3c_type_speed)
         wait_or_advance(cs, self, T.line3c_auto_wait)
 
-        local line4b = L.t("l5_line_4b") or "С этого дня началась война за выживание!"
-        typewrite(cs, self, line4b, T.line4b_type_speed)
-        wait_or_advance(cs, self, T.line4b_auto_wait)
-
-        hide_subtitles(self, 0.30)
+        hide_subtitles(self, 0.25)
 
         -- ══════════════════════════════════════════════════════════════════════
-        -- PHASE 4: DOOR KICK & STEPPING INTO BATTLE (THE BREACH!)
+        -- PHASE 4: INTERACTIVE DOOR BREACH & STEPPING OUT TO BATTLE
+        -- 1. Bob (back view, shotgun in hand) walks up to the closed exit door
+        -- 2. Door highlights along its contour -> await player tap on door
+        -- 3. Player taps -> Bob kicks the door flying outward onto the burning street
+        -- 4. Bob steps over the threshold behind the doorframe into Level 4
         -- ══════════════════════════════════════════════════════════════════════
         if self.bg_safe then
             pcall(gui.cancel_animation, self.bg_safe, "scale")
-            pcall(gui.cancel_animation, self.bg_safe, "color.y")
-            pcall(gui.cancel_animation, self.bg_safe, "color.z")
             gui.set_visible(self.bg_safe, false)
         end
         gui.set_visible(self.safe, false)
         gui.set_visible(self.shotgun, false)
 
-        gui.set_visible(self.hall, true)
-        gui.set_visible(self.bob_door, true)
-        cs:wait(T.door_ready_hold)
-
-        -- Cut in close for the impact. The insert frames the boot and the door panel.
-        gui.play_flipbook(self.bob_door, "c5_door_clean_02")
-        cs:wait(T.door_windup)
-        local insert_zoom = 1.65
-        local contact = stage_position(474, 848)
-        self.cam_base_pos = v3(-contact.x * insert_zoom, -contact.y * insert_zoom, 0)
-        gui.set_position(self.cam, self.cam_base_pos)
-        gui.set_scale(self.cam, v3(insert_zoom, insert_zoom, 1))
-        gui.play_flipbook(self.bob_door, "c5_door_clean_03")
-        play_sound("door_kick", 1.0)
-        trigger_shake(self, 0.16, 8)
-        cs:wait(0.05)
-        gui.play_flipbook(self.hall, "c5_bg_hall_open")
-        gui.set_enabled(self.door_panel, true)
-        gui.animate(self.door_panel, "position", stage_position(525, 952), gui.EASING_OUTQUAD, T.door_panel_fall)
-        gui.animate(self.door_panel, "scale", v3(0.55, 0.64, 1), gui.EASING_OUTQUAD, T.door_panel_fall)
-        gui.animate(self.door_panel, "euler.z", -24, gui.EASING_OUTQUAD, T.door_panel_fall)
-        gui.animate(self.door_panel_art, "color.w", 0, gui.EASING_INQUAD, T.door_panel_fall)
-        set_alpha(self.door_light, 0.19)
-        gui.animate(self.door_light, "color.w", 0, gui.EASING_OUTQUAD, 0.24)
-        cs:wait(T.door_impact_hold)
-        gui.set_enabled(self.door_panel, false)
-
-        -- Return to the wide shot, then cut to the street as Bob crosses the threshold.
-        self.cam_base_pos = v3(0, 0, 0)
-        gui.set_position(self.cam, self.cam_base_pos)
-        gui.set_scale(self.cam, v3(1, 1, 1))
-        set_stage_pose(self.bob_door, "c5_door_clean_01", STAGE.doorway)
-        cs:wait(T.door_recover)
-        set_stage_pose(self.bob_door, "c5_door_clean_06", STAGE.doorway_step)
-        gui.animate(self.bob_door, "position", stage_position(430, 810), gui.EASING_LINEAR, T.door_step)
-        gui.animate(self.bob_door, "scale", v3(0.76, 0.76, 1), gui.EASING_LINEAR, T.door_step)
-        cs:wait(T.door_step)
-        gui.set_visible(self.bob_door, false)
+        gui.set_visible(self.hall_closed, true)
         gui.set_visible(self.hall, false)
-        gui.set_visible(self.bg_street, true)
-        cs:wait(T.door_street_reveal)
-        gui.set_visible(self.bg_street, false)
+        gui.set_visible(self.hall_fg, false)
+        gui.set_visible(self.exit_door_leaf, false)
+        gui.set_visible(self.exit_door_highlight, false)
 
-        -- Fade to black and transition directly into gameplay
+        pcall(gui.move_above, self.bob_door, self.hall_fg)
+        gui.set_visible(self.bob_door, true)
+        gui.set_color(self.bob_door, v4(1, 1, 1, 1))
+        gui.set_size(self.bob_door, v3(340, 480, 0))
+        gui.set_position(self.bob_door, v3(0, -340, 0))
+        gui.set_scale(self.bob_door, v3(1.15, 1.15, 1))
+        gui.play_flipbook(self.bob_door, "c5_bob_back_walk_anim")
+
+        -- 1. Approach closed exit door (back view)
+        gui.animate(self.bob_door, "position", v3(-4, -135, 0), gui.EASING_OUTQUAD, T.door_approach_dur)
+        gui.animate(self.bob_door, "scale", v3(0.95, 0.95, 1), gui.EASING_OUTQUAD, T.door_approach_dur)
+        gui.animate(self.cam, "scale", v3(1.04, 1.04, 1), gui.EASING_OUTQUAD, T.door_approach_dur)
+        cs:wait(T.door_approach_dur)
+
+        -- 2. Brace & illuminate door contour -> wait for player tap on the door
+        gui.set_size(self.bob_door, v3(380, 480, 0))
+        gui.set_position(self.bob_door, v3(-14, -128, 0))
+        gui.set_scale(self.bob_door, v3(0.95, 0.95, 1))
+        gui.play_flipbook(self.bob_door, "c5_bob_back_kick_01")
+
+        gui.set_visible(self.exit_door_highlight, true)
+        gui.set_color(self.exit_door_highlight, v4(1, 1, 1, 0.95))
+        gui.animate(self.exit_door_highlight, "color.w", 0.30, gui.EASING_INOUTSINE, 0.45, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+
+        if self.door_prompt_grp and self.door_prompt_text then
+            gui.set_text(self.door_prompt_text, L.t("l5_door_prompt") or "НАЖМИ НА ДВЕРЬ!")
+            gui.set_visible(self.door_prompt_grp, true)
+            set_alpha(self.door_prompt_grp, 0)
+            gui.animate(self.door_prompt_grp, "color.w", 1, gui.EASING_OUTQUAD, 0.20)
+        end
+
+        self.door_interactive = true
+        self.door_tapped = false
+        while not self.door_tapped do
+            cs:wait(0.05)
+        end
+        self.door_interactive = false
+
+        pcall(gui.cancel_animation, self.exit_door_highlight, "color.w")
+        gui.set_visible(self.exit_door_highlight, false)
+        hide_door_prompt(self)
+
+        -- 3. Windup & explosive foot kick!
+        gui.play_flipbook(self.bob_door, "c5_bob_back_kick_02")
+        gui.animate(self.cam, "scale", v3(1.08, 1.08, 1), gui.EASING_OUTQUAD, T.door_windup)
+        cs:wait(T.door_windup)
+
+        -- Kick Impact: door blasts open outward into the burning street behind hall_fg!
+        gui.play_flipbook(self.bob_door, "c5_bob_back_kick_03")
+        gui.set_position(self.bob_door, v3(-15, -120, 0))
+        gui.set_visible(self.hall_closed, false)
+        gui.set_visible(self.hall, true)
+        gui.set_visible(self.hall_fg, true)
+        gui.set_visible(self.exit_door_leaf, true)
+        gui.set_position(self.exit_door_leaf, v3(-3.5, 46, 0))
+        gui.set_scale(self.exit_door_leaf, v3(1, 1, 1))
+        gui.set_rotation(self.exit_door_leaf, vmath.quat_rotation_z(0))
+        gui.set_color(self.exit_door_leaf, v4(1, 1, 1, 1))
+
+        play_sound("door_kick", 1.0)
+        trigger_shake(self, 0.36, 13)
+        gui.animate(self.cam, "scale", v3(1.13, 1.13, 1), gui.EASING_OUTQUAD, 0.12)
+        gui.animate(self.exit_door_leaf, "position", v3(-165, 95, 0), gui.EASING_OUTQUAD, T.door_leaf_fly)
+        gui.animate(self.exit_door_leaf, "scale", v3(0.45, 0.55, 1), gui.EASING_OUTQUAD, T.door_leaf_fly)
+        gui.animate(self.exit_door_leaf, "euler.z", 16, gui.EASING_OUTQUAD, T.door_leaf_fly)
+        gui.animate(self.exit_door_leaf, "color.w", 0, gui.EASING_INQUAD, T.door_leaf_fly * 0.85, 0, function()
+            gui.set_visible(self.exit_door_leaf, false)
+        end)
+
+        set_alpha(self.door_light, 0.28)
+        gui.animate(self.door_light, "color.w", 0, gui.EASING_OUTQUAD, 0.28)
+        cs:wait(T.door_impact_hold)
+
+        -- 4. Breach lunge & walking OUT into the open street onto the next level!
+        gui.play_flipbook(self.bob_door, "c5_bob_back_kick_04")
+        gui.animate(self.cam, "scale", v3(1.06, 1.06, 1), gui.EASING_OUTQUAD, T.door_lunge_hold)
+        gui.animate(self.bob_door, "position", v3(-6, -98, 0), gui.EASING_OUTQUAD, T.door_lunge_hold)
+        gui.animate(self.bob_door, "scale", v3(0.84, 0.84, 1), gui.EASING_OUTQUAD, T.door_lunge_hold)
+        cs:wait(T.door_lunge_hold)
+
+        pcall(gui.move_below, self.bob_door, self.hall_fg)
+        gui.set_size(self.bob_door, v3(340, 480, 0))
+        gui.set_position(self.bob_door, v3(-6, -86, 0))
+        gui.set_scale(self.bob_door, v3(0.72, 0.72, 1))
+        gui.play_flipbook(self.bob_door, "c5_bob_back_walk_anim")
+
+        gui.animate(self.bob_door, "position", v3(0, -18, 0), gui.EASING_INOUTQUAD, T.door_exit_walk)
+        gui.animate(self.bob_door, "scale", v3(0.42, 0.42, 1), gui.EASING_INOUTQUAD, T.door_exit_walk)
+        gui.animate(self.bob_door, "color", v4(1.0, 0.85, 0.72, 1), gui.EASING_OUTQUAD, T.door_exit_walk)
+        gui.animate(self.cam, "scale", v3(1.16, 1.16, 1), gui.EASING_INOUTQUAD, T.door_exit_walk)
+
+        show_subtitles(self, L.t("l5_speaker_bob") or "БОБ", 0.18)
+        local line4a = L.t("l5_line_4a") or "Я вышиб дверь и шагнул в этот кошмар."
+        typewrite(cs, self, line4a, T.line4a_type_speed)
+        wait_or_advance(cs, self, T.line4a_auto_wait)
+
+        local line4b = L.t("l5_line_4b") or "Я доберусь до Эдит, сколько бы бургеров ни встало на пути!"
+        typewrite(cs, self, line4b, T.line4b_type_speed)
+        wait_or_advance(cs, self, T.line4b_auto_wait)
+
+        hide_subtitles(self, 0.25)
+        cs:wait(T.door_street_hold)
+
+        -- Fade to black and launch Level 4 immediately
         stop_all_sounds()
         gui.animate(self.fader, "color.w", 1, gui.EASING_INOUTQUAD, T.fade_out)
         cs:wait(T.fade_out + T.fade_hold)
@@ -841,7 +1051,17 @@ function init(self)
         self.alarm_started = nil
         gui.set_position(self.alarm_clock, self.alarm_rest)
         self.safe_interactive = false
-        gui.set_visible(self.safe_prompt_grp, false)
+        hide_safe_prompt(self)
+        self.door_interactive = false
+        self.door_tapped = false
+        hide_door_prompt(self)
+        pcall(gui.cancel_animation, self.exit_door_highlight, "color.w")
+        gui.set_visible(self.exit_door_highlight, false)
+        gui.set_visible(self.exit_door_leaf, false)
+        gui.set_visible(self.hall_fg, false)
+        gui.set_visible(self.hall_closed, false)
+        gui.set_visible(self.bob_run, false)
+        gui.set_visible(self.corridor_scroll, false)
         stop_all_sounds()
         hide_subtitles(self, 0)
         gui.set_visible(self.skip_hint, false)
@@ -857,6 +1077,13 @@ function init(self)
 end
 
 function update(self, dt)
+    if window and window.get_size then
+        local w, h = window.get_size()
+        if w ~= self.win_w or h ~= self.win_h then
+            self.win_w, self.win_h = w, h
+            layout_scene(self)
+        end
+    end
     self.time = self.time + dt
     if self.cs then self.cs:update(dt) end
 
@@ -949,6 +1176,17 @@ function on_input(self, action_id, action)
         if self.safe_taps == self.safe_required then
             self.safe_interactive = false
         end
+        return true
+    end
+
+    -- The exit door consumes taps while highlighted and awaiting kick breach.
+    if self.door_interactive then
+        local hit = gui.pick_node(self.exit_door_highlight, action.x, action.y)
+            or gui.pick_node(self.bob_door, action.x, action.y)
+            or (self.door_prompt_grp and gui.pick_node(self.door_prompt_grp, action.x, action.y))
+        if not hit then return true end
+        self.door_tapped = true
+        self.door_interactive = false
         return true
     end
 

@@ -7,31 +7,43 @@ images {
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {
-  image: "/assets/cutscenes/cutscene5/c5_door_clean_01.png"
+  image: "/assets/cutscenes/cutscene5/c5_exit_door_leaf.png"
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {
-  image: "/assets/cutscenes/cutscene5/c5_door_clean_02.png"
+  image: "/assets/cutscenes/cutscene5/c5_exit_door_highlight.png"
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {
-  image: "/assets/cutscenes/cutscene5/c5_door_clean_03.png"
+  image: "/assets/cutscenes/cutscene5/c5_bob_back_walk_01.png"
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {
-  image: "/assets/cutscenes/cutscene5/c5_door_clean_04.png"
+  image: "/assets/cutscenes/cutscene5/c5_bob_back_walk_02.png"
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {
-  image: "/assets/cutscenes/cutscene5/c5_door_clean_05.png"
+  image: "/assets/cutscenes/cutscene5/c5_bob_back_walk_03.png"
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {
-  image: "/assets/cutscenes/cutscene5/c5_door_clean_06.png"
+  image: "/assets/cutscenes/cutscene5/c5_bob_back_walk_04.png"
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {
-  image: "/assets/cutscenes/cutscene5/c5_door_clean_07.png"
+  image: "/assets/cutscenes/cutscene5/c5_bob_back_kick_01.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene5/c5_bob_back_kick_02.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene5/c5_bob_back_kick_03.png"
+  sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+}
+images {
+  image: "/assets/cutscenes/cutscene5/c5_bob_back_kick_04.png"
   sprite_trim_mode: SPRITE_TRIM_MODE_OFF
 }
 images {
@@ -288,40 +300,40 @@ animations {
   flip_vertical: 0
 }
 animations {
-  id: "c5_bob_door_anim"
-  images {
-    image: "/assets/cutscenes/cutscene5/c5_door_clean_01.png"
-    sprite_trim_mode: SPRITE_TRIM_MODE_OFF
-  }
-  images {
-    image: "/assets/cutscenes/cutscene5/c5_door_clean_02.png"
-    sprite_trim_mode: SPRITE_TRIM_MODE_OFF
-  }
-  images {
-    image: "/assets/cutscenes/cutscene5/c5_door_clean_03.png"
-    sprite_trim_mode: SPRITE_TRIM_MODE_OFF
-  }
-  images {
-    image: "/assets/cutscenes/cutscene5/c5_door_clean_04.png"
-    sprite_trim_mode: SPRITE_TRIM_MODE_OFF
-  }
-  images {
-    image: "/assets/cutscenes/cutscene5/c5_door_clean_05.png"
-    sprite_trim_mode: SPRITE_TRIM_MODE_OFF
-  }
-  images {
-    image: "/assets/cutscenes/cutscene5/c5_door_clean_06.png"
-    sprite_trim_mode: SPRITE_TRIM_MODE_OFF
-  }
-  images {
-    image: "/assets/cutscenes/cutscene5/c5_door_clean_07.png"
-    sprite_trim_mode: SPRITE_TRIM_MODE_OFF
-  }
-  playback: PLAYBACK_ONCE_FORWARD
-  fps: 12
+  id: "c5_bob_back_walk_anim"
+  images { image: "/assets/cutscenes/cutscene5/c5_bob_back_walk_01.png" sprite_trim_mode: SPRITE_TRIM_MODE_OFF }
+  images { image: "/assets/cutscenes/cutscene5/c5_bob_back_walk_02.png" sprite_trim_mode: SPRITE_TRIM_MODE_OFF }
+  images { image: "/assets/cutscenes/cutscene5/c5_bob_back_walk_03.png" sprite_trim_mode: SPRITE_TRIM_MODE_OFF }
+  images { image: "/assets/cutscenes/cutscene5/c5_bob_back_walk_04.png" sprite_trim_mode: SPRITE_TRIM_MODE_OFF }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 9
   flip_horizontal: 0
   flip_vertical: 0
 }
-margin: 2
+animations {
+  id: "c5_bob_back_kick_anim"
+  images { image: "/assets/cutscenes/cutscene5/c5_bob_back_kick_01.png" sprite_trim_mode: SPRITE_TRIM_MODE_OFF }
+  images { image: "/assets/cutscenes/cutscene5/c5_bob_back_kick_02.png" sprite_trim_mode: SPRITE_TRIM_MODE_OFF }
+  images { image: "/assets/cutscenes/cutscene5/c5_bob_back_kick_03.png" sprite_trim_mode: SPRITE_TRIM_MODE_OFF }
+  images { image: "/assets/cutscenes/cutscene5/c5_bob_back_kick_04.png" sprite_trim_mode: SPRITE_TRIM_MODE_OFF }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 10
+  flip_horizontal: 0
+  flip_vertical: 0
+}
+animations {
+  id: "c5_bob_run_anim"
+  images { image: "/assets/cutscenes/cutscene5/c5_bob_run_01.png" sprite_trim_mode: SPRITE_TRIM_MODE_OFF }
+  images { image: "/assets/cutscenes/cutscene5/c5_bob_run_02.png" sprite_trim_mode: SPRITE_TRIM_MODE_OFF }
+  images { image: "/assets/cutscenes/cutscene5/c5_bob_run_03.png" sprite_trim_mode: SPRITE_TRIM_MODE_OFF }
+  images { image: "/assets/cutscenes/cutscene5/c5_bob_run_04.png" sprite_trim_mode: SPRITE_TRIM_MODE_OFF }
+  images { image: "/assets/cutscenes/cutscene5/c5_bob_run_05.png" sprite_trim_mode: SPRITE_TRIM_MODE_OFF }
+  images { image: "/assets/cutscenes/cutscene5/c5_bob_run_06.png" sprite_trim_mode: SPRITE_TRIM_MODE_OFF }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 11
+  flip_horizontal: 0
+  flip_vertical: 0
+}margin: 2
 extrude_borders: 2
 inner_padding: 0
+
