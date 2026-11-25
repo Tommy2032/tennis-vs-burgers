@@ -66,8 +66,8 @@ local function apply_language(self)
     local ver_str = version.label()
     local ver_label = gui.get_node("version_label")
     gui.set_text(ver_label, ver_str)
-    gui.set_color(ver_label, vmath.vector4(1.0, 0.365, 0.635, 1.0))
-    local vs = L.fit(ver_label, 0.9, 520)
+    gui.set_color(ver_label, vmath.vector4(1.0, 1.0, 1.0, 1.0))
+    local vs = L.fit(ver_label, 0.9, 420)
     local v_scale = vmath.vector3(vs, vs, 1)
     if self.version_outlines then
         for _, n in ipairs(self.version_outlines) do
@@ -79,6 +79,16 @@ local function apply_language(self)
         gui.set_text(base_shadow, ver_str)
         gui.set_scale(base_shadow, v_scale)
     end
+    local m = L.metrics(ver_label)
+    local tw = (m and m.width or #ver_str * 16) * vs
+    local th = (m and m.height or 28) * vs
+    local pill_w = math.max(196, tw + 52)
+    local pill_h = math.max(44, th + 20)
+    local glow = 14
+    self.version_pill_w = pill_w
+    self.version_pill_h = pill_h
+    self.version_glow = glow
+    gui.set_size(gui.get_node("version_bg"), vmath.vector3(pill_w + glow * 2, pill_h + glow * 2, 0))
     gui.set_text(self.free_caption, L.t("menu_free_locked"))
     L.fit(self.free_caption, 0.58, 230)
     gui.set_text(self.toast_text, L.t("menu_free_toast"))
@@ -411,20 +421,20 @@ function init(self)
     pcall(progression.sync_unlocks)   -- skins covered by a record saved before the thresholds existed
     create_free_lock(self)
 
-    -- Maroon outline around the version label (#5c061e)
-    local MAROON = vmath.vector4(0.361, 0.024, 0.118, 1.0)
+    -- Crisp dark outline around the white version badge text (#080e0a)
+    local VER_OUTLINE = vmath.vector4(0.031, 0.055, 0.039, 1.0)
     local base_shadow = gui.get_node("version_shadow")
-    gui.set_color(base_shadow, MAROON)
-    gui.set_position(base_shadow, vmath.vector3(1.5, 578, 0))
+    gui.set_color(base_shadow, VER_OUTLINE)
+    gui.set_position(base_shadow, vmath.vector3(1.6, 578, 0))
     self.version_outlines = { base_shadow }
     local offsets = {
-        vmath.vector3(-1.5, 578, 0),
-        vmath.vector3( 0.0, 579.5, 0),
-        vmath.vector3( 0.0, 576.5, 0),
-        vmath.vector3(-1.1, 579.1, 0),
-        vmath.vector3( 1.1, 579.1, 0),
-        vmath.vector3(-1.1, 576.9, 0),
-        vmath.vector3( 1.1, 576.9, 0),
+        vmath.vector3(-1.6, 578, 0),
+        vmath.vector3( 0.0, 579.6, 0),
+        vmath.vector3( 0.0, 576.4, 0),
+        vmath.vector3(-1.2, 579.2, 0),
+        vmath.vector3( 1.2, 579.2, 0),
+        vmath.vector3(-1.2, 576.8, 0),
+        vmath.vector3( 1.2, 576.8, 0),
     }
     for _, pos in ipairs(offsets) do
         local n = gui.clone(base_shadow)
@@ -479,25 +489,24 @@ local function ease(k)
     return 1 - m * m * m / 2
 end
 
--- Pink shimmer on the version label (material main/menu/version_shimmer.material, constants in window pixels)
+-- Soft pale shimmer on the version badge background (material main/menu/version_shimmer.material, constants in window pixels)
 local function update_shimmer(self, dt)
     local cfg = menu_intro.SHIMMER
     self.shim_t = (self.shim_t + dt) % cfg.PERIOD
     local k = math.min(1, self.shim_t / cfg.SWEEP)
-    local pos = cfg.FROM + (cfg.TO - cfg.FROM) * (k < 0.5 and 2 * k * k or 1 - 2 * (1 - k) * (1 - k))   -- sine-ish in/out
+    local pos = cfg.FROM + (cfg.TO - cfg.FROM) * (k < 0.5 and 2 * k * k or 1 - 2 * (1 - k) * (1 - k))
 
-    local label = gui.get_node("version_label")
-    local m = L.metrics(label)
-    if not m then return end
+    local bg = gui.get_node("version_bg")
     local c = gui.get_screen_position(gui.get_node("content_container"))
     local p = gui.get_screen_position(self.probe)
-    local pl = gui.get_screen_position(label)
-    -- gui -> window scale along x (the probe sits 100 units to the right); text is drawn with the same uniform scale
+    local pb = gui.get_screen_position(bg)
     local fit = math.abs(p.x - c.x) / 100
-    local s = gui.get_scale(label).x * fit
-    local w, h = m.width * s, m.height * s
-    gui.set(label, "shim1", vmath.vector4(pl.x - w / 2, w, pl.y, h))
-    gui.set(label, "shim2", vmath.vector4(pos, cfg.BAND_HALF_WIDTH, cfg.SLANT, 0))
+    if fit <= 0 then return end
+    local hw = (self.version_pill_w or 280) * 0.5 * fit
+    local hh = (self.version_pill_h or 44) * 0.5 * fit
+    local glow = (self.version_glow or 14) * fit
+    gui.set(bg, "shim1", vmath.vector4(pb.x, pb.y, hw, hh))
+    gui.set(bg, "shim2", vmath.vector4(pos, cfg.BAND_HALF_WIDTH, cfg.SLANT, glow))
 end
 
 function update(self, dt)

@@ -125,7 +125,26 @@ nodes {
 }
 nodes {
   position {
-    x: 1.5
+    y: 578
+  }
+  size {
+    x: 320
+    y: 74
+  }
+  color {
+    x: 1
+    y: 1
+    z: 1
+  }
+  type: TYPE_BOX
+  id: "version_bg"
+  parent: "content_container"
+  inherit_alpha: false
+  material: "shimmer"
+}
+nodes {
+  position {
+    x: 1.6
     y: 578
   }
   scale {
@@ -137,12 +156,12 @@ nodes {
     y: 40
   }
   color {
-    x: 0.361
-    y: 0.024
-    z: 0.118
+    x: 0.031
+    y: 0.055
+    z: 0.039
   }
   type: TYPE_TEXT
-  text: "version 0.6 Turnaround"
+  text: "version 0.7 - FONDNESS -TEST-"
   font: "system_font"
   id: "version_shadow"
   parent: "content_container"
@@ -160,18 +179,12 @@ nodes {
     x: 700
     y: 40
   }
-  color {
-    x: 1
-    y: 0.365
-    z: 0.635
-  }
   type: TYPE_TEXT
-  text: "version 0.6 Turnaround"
+  text: "version 0.7 - FONDNESS -TEST-"
   font: "system_font"
   id: "version_label"
   parent: "content_container"
   inherit_alpha: false
-  material: "shimmer"
 }
 nodes {
   size {

@@ -1,7 +1,7 @@
 -- menu_intro.lua: settings and state of the menu's start-up effects (menu.gui_script).
 --   * on app launch the menu is black-and-white and turns to colour over DESAT_TIME seconds (the render script
 --     main/render/tvb.render_script does the desaturation, this file only says how long);
---   * the version label under the top edge has a looping silver shimmer.
+--   * the version badge under the top edge has a soft looping shimmer on its background pill.
 -- Times are in seconds.
 local M = {}
 
@@ -11,12 +11,12 @@ M.MENU_INTRO = {
 }
 
 M.SHIMMER = {
-    PERIOD = 2.5,              -- one sweep + pause
-    SWEEP = 1.3,               -- time the highlight needs to cross the text; the rest of the period is a pause
-    BAND_HALF_WIDTH = 0.13,    -- of the text width
-    SLANT = 0.45,              -- band tilt: shift along the text per text-height
-    FROM = -0.3,               -- band position (0 = left edge of the text, 1 = right edge) at the start/end of a sweep
-    TO = 1.3,
+    PERIOD = 3.6,              -- one gentle sweep + pause
+    SWEEP = 1.8,               -- time the pale highlight needs to cross the badge
+    BAND_HALF_WIDTH = 0.24,    -- soft wide sheen across the pill
+    SLANT = 0.42,              -- band tilt along the badge height
+    FROM = -0.35,              -- band position (0 = left edge, 1 = right edge)
+    TO = 1.35,
 }
 
 -- The Lua state survives menu reloads, so this stays true once the launch effect has played: coming back to the menu
